@@ -2799,4 +2799,40 @@ theorem bmor_of_deviations
   have h8 : (0 : Real) < (x : Real) / (840 * Real.log (x : Real)) := by positivity
   linarith [hb, h8]
 
+
+/-- **研究台任务包**：把三条可结算的显式输入打包成一个结构，
+下游只需提供一个 `DeskLedger` 实例，即可一次拿到三组结论。 -/
+structure DeskLedger where
+  /-- Büthe 型显式下界（`[10¹⁰, 10¹⁹]`）。 -/
+  buthe : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+    -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x
+  /-- BKLNW Table 8 的双侧显式界（`[e⁴⁰, e¹⁰⁰]`）。 -/
+  bklnw : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+    |Chebyshev.psi x - x| < 1.93378e-8 * x
+  /-- 逐类偏差（`31 ≤ q ≤ 105`，`x ≥ 10¹²`）。 -/
+  deviations : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+    (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+    |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      ≤ (x : Real) / (6720 * Real.log (x : Real))
+
+/-- 账本推论一：`PsiExplicit` 的下界侧（`[10¹², 10¹⁹]`）。 -/
+theorem ledger_psi_lower (L : DeskLedger) {x : Real}
+    (h1 : (10 : Real) ^ (12 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (19 : Nat)) :
+    -(x / (2520 * Real.log x)) ≤ Chebyshev.psi x - x :=
+  psi_lower_of_buthe L.buthe h1 h2
+
+/-- 账本推论二：`PsiExplicit` 的双侧形式（`[e⁴⁰, e¹⁰⁰]`）。 -/
+theorem ledger_psi_both (L : DeskLedger) {x : Real}
+    (h1 : Real.exp 40 ≤ x) (h2 : x ≤ Real.exp 100) :
+    |Chebyshev.psi x - x| ≤ x / (2520 * Real.log x) :=
+  psiExplicit_of_bklnw L.bklnw h1 h2
+
+/-- 账本推论三：BMOR（`31 ≤ q ≤ 105`，`x ≥ 10¹²`）。 -/
+theorem ledger_bmor (L : DeskLedger) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) :=
+  bmor_of_deviations L.deviations
+
 end GoldbachAP
