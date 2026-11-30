@@ -2574,4 +2574,22 @@ theorem class_lower_of_equi {x q a : Nat} [NeZero q] (hequi : EquidistributionEx
     exact hψ
   linarith [hneg, hψdiv]
 
+
+/-- **逐类夹逼**：在等分布假设下，每个既约类被"下界（等分布 + ψ 下界）"与"上界（ψ − C ≤ ψ）"夹住。 -/
+theorem class_sandwich {x q a : Nat} [NeZero q] (hequi : EquidistributionExplicit q)
+    (hq : 3 ≤ q) (hq' : q ≤ 105) (ha : a < q) (hcop : Nat.Coprime a q)
+    (hx : 8000000000 ≤ x) :
+    (0.692 : Real) * (x : Real) / (q.totient : Real)
+        - (2 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+        ≤ psiAP x q a
+      ∧ psiAP x q a ≤ 1.3883 * (x : Real) := by
+  constructor
+  · exact class_lower_of_equi hequi hq hq' ha hcop hx
+  · have h1 : psiAP x q a ≤ Chebyshev.psi (x : Real) - psiNonCoprime x q :=
+      psiAP_le_psi_sub_nonCoprime hcop
+    have h2 : (0 : Real) ≤ psiNonCoprime x q :=
+      Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
+    have h3 : Chebyshev.psi (x : Real) ≤ 1.3883 * (x : Real) := psi_upper_explicit_13883 hx
+    linarith [h1, h2, h3]
+
 end GoldbachAP
