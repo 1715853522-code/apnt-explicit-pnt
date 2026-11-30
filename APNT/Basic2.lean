@@ -1573,4 +1573,104 @@ theorem psiAP_le_psi_sub_nonCoprime {x q a : Nat} (h : Nat.Coprime a q) :
     exact Nat.coprime_iff_gcd_eq_one.mpr hgn
   · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
 
+
+/-- 三个不同素数的乘积至少是 `2·3·5 = 30`。 -/
+lemma prod_ge_30_of_three_primes (t : Finset Nat) (hp : ∀ p ∈ t, p.Prime) (hc : t.card = 3) :
+    30 ≤ t.prod id := by
+  let e := t.orderEmbOfFin hc
+  have hmem : ∀ i : Fin 3, e i ∈ t := fun i => Finset.orderEmbOfFin_mem t hc i
+  have hmono : ∀ i j : Fin 3, i < j → e i < e j := fun i j hij => e.strictMono hij
+  have hmap : Finset.univ.map e.toEmbedding = t := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
+      exact hmem i
+    · rw [Finset.card_map, Finset.card_univ, Fintype.card_fin, hc]
+  have hprod : (∏ i : Fin 3, e i) = t.prod id := by
+    rw [← hmap, Finset.prod_map]
+    simp
+  have h0 : 2 ≤ e 0 := (hp (e 0) (hmem 0)).two_le
+  have h01 : e 0 < e 1 := hmono 0 1 (by decide)
+  have h1 : 3 ≤ e 1 := by
+    have : 2 < e 1 := by omega
+    omega
+  have h12 : e 1 < e 2 := hmono 1 2 (by decide)
+  have h2 : 5 ≤ e 2 := by
+    have hgt : 3 < e 2 := by omega
+    have hp2 : (e 2).Prime := hp (e 2) (hmem 2)
+    rcases Nat.lt_or_ge (e 2) 5 with h | h
+    · have heq : e 2 = 4 := by omega
+      rw [heq] at hp2
+      exact absurd hp2 (by norm_num)
+    · exact h
+  rw [← hprod]
+  have hthree : (∏ i : Fin 3, e i) = e 0 * e 1 * e 2 := Fin.prod_univ_three e
+  rw [hthree]
+  have hA : 2 * 3 ≤ e 0 * e 1 := mul_le_mul h0 h1 (by norm_num) (by omega)
+  have hB : (30 : Nat) ≤ e 0 * e 1 * e 2 := by
+    calc (30 : Nat) = (2 * 3) * 5 := by norm_num
+      _ ≤ (e 0 * e 1) * e 2 := Nat.mul_le_mul hA h2
+  exact hB
+
+/-- `q ≤ 10` 时至多两个不同素因子。 -/
+theorem card_primeFactors_le_two {q : Nat} (hq : q ≤ 10) : q.primeFactors.card ≤ 2 := by
+  by_contra h
+  have h3 : 3 ≤ q.primeFactors.card := by omega
+  obtain ⟨t, htsub, htcard⟩ := Finset.exists_subset_card_eq h3
+  have hp : ∀ p ∈ t, p.Prime := fun p hp' => (Nat.mem_primeFactors.mp (htsub hp')).1
+  have hdvd : t.prod id ∣ q :=
+    (Finset.prod_dvd_prod_of_subset t q.primeFactors id htsub).trans
+      (Nat.prod_primeFactors_dvd q)
+  have hge : 30 ≤ t.prod id := prod_ge_30_of_three_primes t hp htcard
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    have hne : t.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨p, hp'⟩ := hne
+    exact (Nat.mem_primeFactors.mp (htsub hp')).2.2 rfl
+  have hq30 : 30 ≤ q := le_trans hge (Nat.le_of_dvd (Nat.pos_of_ne_zero hq0) hdvd)
+  omega
+
+/-- `q ≤ 10` 时修正项的计数界只用两份预算。 -/
+theorem psiNonCoprime_le_card_two {x q : Nat} (hx : 2 ≤ x) (hq : q ≠ 0)
+    (h2 : q.primeFactors.card ≤ 2) :
+    psiNonCoprime x q ≤ 2 * (Nat.log 2 x + 1) * Real.log (x : Real) := by
+  have hlog : 0 ≤ Real.log (x : Real) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ x))
+  have hcard := card_primePowers_le (x := x) (q := q) hq
+  have hmain := psiNonCoprime_le_card hx hq
+  have hcast : ((q.primeFactors.card : Nat) : Real) ≤ 2 := by exact_mod_cast h2
+  have hlog2 : (0 : Real) ≤ (Nat.log 2 x + 1 : Nat) := by positivity
+  calc psiNonCoprime x q
+      ≤ (q.primeFactors.card : Real) * (Nat.log 2 x + 1) * Real.log (x : Real) := hmain
+    _ ≤ 2 * (Nat.log 2 x + 1) * Real.log (x : Real) := by
+        have hL : (0 : Real) ≤ ((Nat.log 2 x : Real) + 1) := by positivity
+        have hstep : (q.primeFactors.card : Real) * ((Nat.log 2 x : Real) + 1) * Real.log (x : Real)
+            ≤ 2 * ((Nat.log 2 x : Real) + 1) * Real.log (x : Real) := by
+          apply mul_le_mul_of_nonneg_right _ hlog
+          exact mul_le_mul_of_nonneg_right hcast hL
+        simpa using hstep
+
+/-- **`q ≤ 10` 的加严修正界**：只需三分之二份预算。 -/
+theorem correction_q10 {x q : Nat} (hq3 : 3 ≤ q) (hq10 : q ≤ 10) (hq0 : q ≠ 0)
+    (hx : 8000000000 ≤ x) :
+    psiNonCoprime x q
+      ≤ (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) := by
+  have hx2 : 2 ≤ x := by omega
+  have h2 : q.primeFactors.card ≤ 2 := card_primeFactors_le_two hq10
+  have hC : psiNonCoprime x q ≤ 2 * (Nat.log 2 x + 1) * Real.log (x : Real) :=
+    psiNonCoprime_le_card_two hx2 hq0 h2
+  have hnum : (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := numeric_bound hx
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hlognn : (0 : Real) ≤ Real.log (x : Real) := le_of_lt hlog
+  have hlog2 : (0 : Real) ≤ ((Nat.log 2 x : Real) + 1) := by positivity
+  calc psiNonCoprime x q
+      ≤ 2 * (Nat.log 2 x + 1) * Real.log (x : Real) := hC
+    _ = (2 / 3) * ((3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)) := by ring
+    _ = (2 / 3) * (3 * ((Nat.log 2 x : Real) + 1) * Real.log (x : Real)) := by push_cast; ring
+    _ ≤ (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) := by
+        apply mul_le_mul_of_nonneg_left hnum (by norm_num)
+
 end GoldbachAP
