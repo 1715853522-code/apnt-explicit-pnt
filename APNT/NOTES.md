@@ -131,3 +131,16 @@ hds，或 open scoped Topology。
 
 **结论**：Chebyshev 型显式界的天花板是 1.386x，与 PsiExplicit 需要的 1.0000174x 相差
 约 **2.2·10⁴ 倍**。这一段差距只能由零点自由区（PNT 误差项）填平，不是放缩技巧能解决的。
+---
+
+## 新目标（第 40 轮后另起）：等分布 + 一元 PNT 的二路归约
+
+**主攻**：把 `BMORExplicit` 从"三路各 1/3 预算"改成"一元 PNT 1/3 + 等分布 2/3"的两路归约，
+并引入 `EquidistributionExplicit q`（`ψ_AP(x;q,a)` 与 `ψ(x)/φ(q)` 之差）作为文献标准形状的接口。
+
+**为什么可行**：`ψ_AP − x/φ = (ψ_AP − ψ/φ) + (ψ − x)/φ`，而 `φ(q) ≥ 1` 只会让误差变小；
+两块预算相加正好是 `x/(840·log x)`。所需材料全部来自已有定理（`psiAP_eq_main_add`、
+`correctionExplicit_holds`、`PsiExplicit`），不需要新的解析输入。
+
+**失败退路**：若常数配比在 Lean 里对不齐（例如 `φ ≥ 1` 的方向搞反），
+就退回三路归约，只交付 `EquidistributionExplicit` 的定义与 `q ∈ {1,2}` 的真空情形。
