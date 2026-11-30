@@ -1530,4 +1530,23 @@ theorem bmor_of_pnt_and_equi_via_budgets (hpsi : PsiExplicit)
       field_simp
     rwa [heq] at h
 
+
+/-- **非既约剩余类被修正项支配**：`¬Coprime a q` 时整个类 `n ≡ a (mod q)` 都落在非既约部分里，
+故 `ψ_AP(x;q,a) ≤ C(x,q)`（`psiAP_zero_le_nonCoprime` 的推广）。 -/
+theorem psiAP_le_nonCoprime_of_not_coprime {x q a : Nat} (h : ¬ Nat.Coprime a q) :
+    psiAP x q a ≤ psiNonCoprime x q := by
+  unfold psiAP psiNonCoprime
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnx, hmod⟩ := hn
+    refine ⟨hnx, ?_⟩
+    intro hcop
+    apply h
+    have hgcd1 : Nat.gcd n q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+    have hgcd2 : Nat.gcd n q = Nat.gcd a q := Nat.ModEq.gcd_eq hmod
+    rw [hgcd1] at hgcd2
+    exact Nat.coprime_iff_gcd_eq_one.mpr hgcd2.symm
+  · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
+
 end GoldbachAP
