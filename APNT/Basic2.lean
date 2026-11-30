@@ -2655,4 +2655,49 @@ theorem sum_psiAP_fin {x q : Nat} (hq : 0 < q) :
   rw [hmod]
   exact (Fin.ext_iff (a := (⟨n % q, Nat.mod_lt n hq⟩ : Fin q)) (b := a)).symm
 
+
+/-- **研究台任务 ⇒ 我们的接口**：Büthe 型显式下界 `-(0.94√x) ≤ ψ(x) − x`
+在 `[10¹², 10¹⁹]` 上蕴含 `PsiExplicit` 的下半侧
+`−(x/(2520·log x)) ≤ ψ(x) − x`（因为 `0.94√x ≤ x/(2520·log x)`）。 -/
+theorem psi_lower_of_buthe
+    (h : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x)
+    {x : Real} (h1 : (10 : Real) ^ (12 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (19 : Nat)) :
+    -(x / (2520 * Real.log x)) ≤ Chebyshev.psi x - x := by
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos (by linarith)
+  -- log x ≤ 256
+  have hlog : Real.log x ≤ 256 := by
+    have h16 : x ≤ (16 : Real) ^ (16 : Nat) := by
+      have hcmp : ((10 : Real) ^ (19 : Nat)) ≤ (16 : Real) ^ (16 : Nat) := by norm_num
+      linarith
+    have hpow : x ^ (1 / 16 : Real) ≤ 16 := by
+      have hmono := Real.rpow_le_rpow (le_of_lt hxpos) h16 (by norm_num : (0 : Real) ≤ 1 / 16)
+      have heq : ((16 : Real) ^ (16 : Nat)) ^ (1 / 16 : Real) = 16 := by
+        rw [← Real.rpow_natCast (16 : Real) 16, ← Real.rpow_mul (by norm_num : (0 : Real) ≤ 16)]
+        norm_num
+      rwa [heq] at hmono
+    have hb := Real.log_le_rpow_div (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 16)
+    have hEq : x ^ (1 / 16 : Real) / (1 / 16) = 16 * x ^ (1 / 16 : Real) := by
+      field_simp
+    nlinarith [hb, hEq, hpow]
+  -- √x ≥ 10⁶
+  have hsqrt : (1000000 : Real) ≤ Real.sqrt x := by
+    have hsq : (1000000 : Real) ^ 2 ≤ x := by
+      have : ((10 : Real) ^ (12 : Nat)) = 1000000000000 := by norm_num
+      linarith
+    calc (1000000 : Real) = Real.sqrt ((1000000 : Real) ^ 2) := by
+          rw [Real.sqrt_sq (by norm_num)]
+      _ ≤ Real.sqrt x := Real.sqrt_le_sqrt hsq
+  -- 0.94√x ≤ x/(2520 log x)
+  have hmain : 0.94 * Real.sqrt x ≤ x / (2520 * Real.log x) := by
+    rw [le_div_iff₀ (by positivity : (0 : Real) < 2520 * Real.log x)]
+    have hx_sq : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt (le_of_lt hxpos)
+    have hnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+    nlinarith [hlog, hsqrt, hnn, hx_sq]
+  have hb := h x (by linarith) h2
+  linarith [hb, hmain]
+
 end GoldbachAP
