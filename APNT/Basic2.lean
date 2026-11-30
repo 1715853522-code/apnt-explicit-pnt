@@ -2461,4 +2461,27 @@ theorem coprime_part_ge {x q : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' 
   rw [← hkey]
   linarith [hpsi, hC, hsmall, hxpos]
 
+
+/-- **鸽巢**：`x ≥ 8·10⁹` 时必有一个剩余类承担至少 `0.692·x/q` 的质量。 -/
+theorem exists_class_ge {x q : Nat} (hx : 8000000000 ≤ x) (hq : 1 ≤ q) :
+    ∃ a ∈ Finset.range q, (0.692 : Real) * (x : Real) / (q : Real) ≤ psiAP x q a := by
+  by_contra h
+  push_neg at h
+  have hq0 : q ≠ 0 := by omega
+  have hqR : (0 : Real) < (q : Real) := by exact_mod_cast (by omega : 0 < q)
+  have hsum := sum_psiAP_eq_psi x q (by omega : 0 < q)
+  have hpsi := psi_lower_explicit_692 hx
+  have hne : (Finset.range q).Nonempty := ⟨0, Finset.mem_range.mpr (by omega)⟩
+  have hlt : ∑ a ∈ Finset.range q, psiAP x q a
+      < ∑ _a ∈ Finset.range q, ((0.692 : Real) * (x : Real) / (q : Real)) := by
+    apply Finset.sum_lt_sum
+    · intro a ha
+      exact le_of_lt (h a ha)
+    · exact ⟨0, Finset.mem_range.mpr (by omega), h 0 (Finset.mem_range.mpr (by omega))⟩
+  rw [hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hlt
+  have hqeq : (q : Real) * ((0.692 : Real) * (x : Real) / (q : Real)) = 0.692 * (x : Real) := by
+    field_simp
+  rw [hqeq] at hlt
+  linarith [hpsi, hlt]
+
 end GoldbachAP
