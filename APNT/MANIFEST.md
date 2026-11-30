@@ -1,0 +1,83 @@
+# MANIFEST — APNT 工件归档
+
+## 环境
+
+| 项 | 值 |
+|---|---|
+| Lean | 4.36.0 (x86_64-w64-windows-gnu, commit 611c117b) |
+| Lake | 5.0.0-src+611c117 |
+| Mathlib | `fc4f59e577`（v4.36.0 钉版） |
+| olean 缓存 | 4.2 GB（`cache.mathlib.org`） |
+| 仓库 | `CGandGameEngineLearner/goldbach-proofs` @ `49c9ae6` |
+| 本地路径 | `D:\goldbach-work\lean\APNT` |
+
+## 文件
+
+| 文件 | 大小 | SHA-256（前 16 位） |
+|---|---|---|
+| `Basic2.lean` | 49.6 KB | `df94d32ab476dec6…` |
+| `CORRECTION.md` | 4 KB | `74f1a69b8dac9b47…` |
+| `ImportTest.lean` | 0.2 KB | `bf346cf640f50267…` |
+| `NOTES.md` | 3.5 KB | `987d530bfbd9e4b4…` |
+| `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
+| `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
+
+`Basic2.lean` 完整 SHA-256：`5FCDC2D415075E2679C91AC9A5CCD056EF06221167AA19657C435EA3C50292E6`
+
+## 验证记录（2026-11-30）
+
+    lake env lean APNT\Basic2.lean
+    → exit 0，约 33 s
+
+    lake build APNT        （临时注册 `[[lean_lib]]`，构建后还原 lakefile.toml）
+    → Build completed successfully (18254 jobs)，155 s
+    → git status 干净
+
+    import APNT.Basic2 + #check
+    → 通过（见 ImportTest.lean）
+
+    #print axioms（全部 68 条声明，逐条）
+    → 68/68 均为 [propext, Classical.choice, Quot.sound]
+    → 非标准公理 0 条，sorryAx 0 处
+
+## 规模
+
+| 指标 | 值 |
+|---|---|
+| 行数 | 1267 |
+| 声明数 | 68 |
+| 占位符 | 0 |
+| 公理 | 仅 Lean 标准三条 |
+
+## 定理清单（按层）
+
+1. 定义与边界：`psiAP`、`sum_range_vonMangoldt_eq_psi`、`psiAP_one_zero`、
+   `psiAP_eq_Icc`、`psiAP_zero`、`psiAP_one`、`psiAP_mono`、`psiAP_mod`、`psiAP_nonneg`
+2. 弱上界：`psiAP_le_psi`、`psiAP_le_primeCounting_mul_log`、`psiAP_le_log4`、`psiAP_le_log4_sqrt`、`psi_le_log4_add_sqrt`、`sum_psiAP_eq_psi`、`sum_psiAP_ge`
+3. 特征：`complexIsSepClosed`、`psiTwist`、`char_orthogonality`、`one_apply_nat`、
+   `psiTwist_one`、`norm_psiTwist_le_psi`、`psiTwist_one_eq`
+4. 分解：`totient_mul_psiAP`、`psiAP_eq_inv_totient_mul_sum`、`psiAP_eq_main_add`
+5. 修正项：`psiNonCoprime`、`psi_eq_coprime_add_not`、`exists_prime_pow_of_vonMangoldt_ne_zero`、
+   `exists_prime_dvd_of_not_coprime`、`card_primePowers_le`、`psiNonCoprime_le_card`、
+   `prod_ge_210_of_four_primes`、`card_primeFactors_le_three`、`natLog_add_one_le`、
+   `numeric_bound`、`correction_of_card_bound`、`correction_of_numeric`、`correctionExplicit_holds`
+6. 接口与归约：`PsiExplicit`、`NonPrincipalExplicit`、`CorrectionExplicit`、`BMORExplicit`、
+   `cut_of_bmor`、`cut_task_of_bmor`、`bmor_of_two`、`cut_task_of_two`、`bmor_of_components`、`nonPrincipal_of_each`、`nonPrincipal_one`、
+   `PsiExplicitMul`、`psiExplicit_iff_mul`、`psiExplicit_relative`
+7. 定性：`psiAP_tendsto`、`psiAP_asymptotic`、`psiAP_one_tendsto`、`psiAP_error_eventually`、`psi_div_tendsto_of_explicit`
+
+## 未闭合（研究级）
+
+* `PsiExplicit`：显式 PNT。相对误差形式为 `|ψ(x)−x|/x ≤ 1/(2520·log x)`（`psiExplicit_relative`），
+  阈值 `8·10⁹`。Mathlib 只有 `θ(x) ≤ log 4·x` 与定性的 PNT。
+* `NonPrincipalExplicit q`：逐特征显式界（等价于 Dirichlet L 函数的零点自由区）。
+  `nonPrincipal_of_each` 已把 χ-和归约到单特征，`nonPrincipal_one` 已闭合 `q = 1`。
+
+## 复现
+
+    git clone https://github.com/CGandGameEngineLearner/goldbach-proofs
+    cd goldbach-proofs/lean
+    lake exe cache get
+    lake env lean APNT/Basic2.lean
+
+`APNT/` 未提交到仓库（`.git/info/exclude` 中），本目录即完整副本。

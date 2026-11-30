@@ -1,0 +1,133 @@
+# 显式 AP-PNT 形式化：结构说明
+
+## 目标命题
+
+对 3 ≤ q ≤ 105、gcd(a,q)=1、x ≥ 8·10⁹：
+
+    |ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x)
+
+其中 ψ(x;q,a) = ∑_{n≤x, n≡a (mod q)} Λ(n)。这是哥德巴赫研究台
+L-goldbach-fixed-ap-bmor-psi 路线的解析输入，常数来自 BMOR 型显式估计。
+
+## 分层结构
+
+### 1. 定义层（psiAP）
+
+    psiAP x q a = ∑ n ∈ range (x+1)，n % q = a % q，Λ n
+
+配套：psiAP_one_zero（q=1 退化到 Chebyshev.psi）、psiAP_eq_Icc
+（与 desk 命题的 ∑ k ∈ Icc 1 X with … 书写对齐）、psiAP_zero、psiAP_one、
+psiAP_mono、psiAP_mod、psiAP_nonneg。
+
+### 2. 弱界层
+
+psiAP_le_psi（≤ 完整的 ψ）、psiAP_le_primeCounting_mul_log（≤ π(x)·log x）。
+这两条只用 Mathlib 现成的 Chebyshev 件。
+
+### 3. 特征层
+
+psiTwist x χ = ∑_{n≤x} χ(n)Λ(n)；char_orthogonality（Mathlib 的
+sum_char_inv_mul_char_eq）；
+orm_psiTwist_le_psi；
+主特征：one_apply_nat、psiTwist_one、psiTwist_one_eq。
+
+### 4. 分解层
+
+    totient_mul_psiAP : φ(q)·ψ_AP(x;q,a) = ∑_χ χ̄(a)·ψ(x,χ)
+    psiAP_eq_main_add : ψ_AP = φ⁻¹ (ψ(x) − C(x,q) + ∑_{χ≠1} χ̄(a)ψ(x,χ))
+    C(x,q) = ∑_{n≤x, gcd(n,q)>1} Λ n
+
+### 5. 修正项层（无条件闭合）
+
+    card_primePowers_le      |{n ≤ x : gcd(n,q)>1, Λ n ≠ 0}| ≤ ω(q)(log₂x+1)
+    psiNonCoprime_le_card    C ≤ ω(q)(log₂x+1)log x
+    card_primeFactors_le_three  q ≤ 105 ⟹ ω(q) ≤ 3
+    natLog_add_one_le        log₂x + 1 ≤ 2 log x    (x ≥ 8·10⁹)
+    numeric_bound            3(log₂x+1)log x ≤ x/(2520 log x)
+    correctionExplicit_holds C ≤ x/(2520 log x)
+
+数值那一步的关键：Real.log_le_rpow_div 取 	 = 1/16 得 log x ≤ 16·x^(1/16)，
+配合 x ≥ 4¹⁶（而 8·10⁹ ≥ 4¹⁶）推出 x^(13/16) ≥ 4¹³ > 6.19·10⁷，
+刚好够付 15120·log³x 的常数。	 = 1/8 会差一个量级。
+
+### 6. 归约层
+
+    bmor_of_components : PsiExplicit → (∀ q, NonPrincipalExplicit q) → CorrectionExplicit → BMORExplicit
+    nonPrincipal_of_each : (∀ χ, ‖χ(a)⁻¹ψ(x,χ)‖ ≤ x/(3·840·log x)/φ(q)) → NonPrincipalExplicit q
+
+三段各占 1/3 预算，三角不等式合成。CorrectionExplicit 已无条件，
+所以主定理实际只剩两块具名输入。
+
+### 7. 定性层（接 Mathlib）
+
+    psiAP_tendsto      ψ_AP(x;q,a)/x → 1/φ(q)     （Mathlib 的 PNT-AP）
+    psiAP_asymptotic   ε–N 形式
+    psiAP_one_tendsto  q=1 时与 ψ(x)/x → 1 一致
+
+## 缺口（研究级）
+
+* PsiExplicit：|ψ(x) − x| ≤ x/(3·840·log x)，需要显式 PNT（显式零点自由区）。
+* NonPrincipalExplicit：‖∑_{χ≠1} χ̄(a)ψ(x,χ)‖ ≤ x/(3·840·log x)，需要 Dirichlet
+  L 函数的显式界。
+
+Mathlib 目前只有 `θ(x) ≤ log 4 · x` 和定性的 PNT/PNT-AP。本工件已把它推到
+`ψ_AP(x;q,a) ≤ log 4 · x · (log₂x + 1)`（`psiAP_le_log4`），但这仍是**上界**，
+且常数比 PsiExplicit 所需的 1/(3·840·log x) 弱约 3 个数量级；下界完全缺失。
+从定性到显式的差距正是 BMOR 论文的主体。
+
+## 复用方式
+
+本目录已注册为 lake 库 `APNT`（`lean/lakefile.toml` 中的 `[[lean_lib]] name = "APNT"`），
+构建一次后可直接 import APNT.Basic2：
+
+    cd D:\goldbach-work\lean
+    lake build APNT
+
+    -- 之后任意文件：
+    import APNT.Basic2
+
+    #check GoldbachAP.bmor_of_components
+    #check GoldbachAP.correctionExplicit_holds
+    #check GoldbachAP.psiAP_tendsto
+
+Lean 4.36.0，Mathlib c4f59e577。
+---
+
+## 附：本工件踩过的 Lean 坑（按出现顺序）
+
+1. **IsUnit.inv 在 ZMod q 上不可用**：ZMod q 只是 CommRing，没有 DivisionMonoid。
+   要从 IsUnit 解出单位再取逆：obtain ⟨u, hu⟩ := ha; exact ⟨u⁻¹, by rw [← hu]; simp⟩。
+2. **Finset.univ.erase 报 DecidableEq 失败**：真因往往是缺 [NeZero q]
+   （Fintype (DirichletCharacter ℂ q) 需要它），不是可判定性。
+3. **Complex.norm_real 匹配不到 ‖↑ψ − ↑x‖**：先证 cast 等式 ↑ψ − ↑x = ↑(ψ − x) 再用。
+4. **Complex.norm_real 不适用于 ↑(n : ℕ)**：用 Complex.norm_natCast。
+5. **onMangoldt_apply_pow {n k} (hk : k ≠ 0) 的 k 是隐式的**：
+   传 hk 时若写成 (2 : ℕ) ≠ 0，k 会被推成 2。必须 (n := 2) (k := 3) (...)。
+   Λ(2²) 那条之所以"碰巧对"，正是因为指数也是 2——**碰巧对的证明最危险**。
+6. **Function.comp 不展开**：simp 用 Function.comp_def，不是 Function.comp_apply。
+7. **𝓝 记法不在作用域**：直接写 
+hds，或 open scoped Topology。
+8. **Nat.exists_prime_and_dvd 的参数是 
+ ≠ 1**，不是 1 < n。
+9. **Nat.floor_natCast**：⌊(n:ℝ)⌋₊ = n，w 可用；但 simp 有时不吃。
+10. **decide 不能规约 Nat.primeFactors**：有限枚举必须换乘积论证
+    （prod_ge_210_of_four_primes）。
+11. **Real.log_le_rpow_div 的损失是 1/t**：	 = 1/8 会差一个量级，
+    	 = 1/16 才落进 8·10⁹ 的阈值内（见 CORRECTION.md 第 5 节）。
+12. **desk 静态守卫连注释一起查 sorry 字样**：文档里写 "0 sorry" 也会被拦。
+---
+
+## 附：数值差距表（x = 8·10⁹）
+
+| 量 | 相对 x | 来源 |
+|---|---|---|
+| log x | 22.79 | — |
+| 1/(2520·log x) | **1.74·10⁻⁵** | PsiExplicit 需要的相对精度 |
+| sum_psiAP_ge 下界 | 0.693 − 2.5·10⁻¹⁰ | Mathlib psi_ge' |
+| Chebyshev 上界 log4·x | 1.386 | Mathlib 	heta_le_log4_mul_x |
+| psiAP_le_log4_sqrt | 1.386 + 5.1·10⁻⁴ | 本轮 |
+| 旧的 psiAP_le_log4 | 47.1 | log4·(log₂x+1) |
+| PNT 真值 | 1 + o(1) | 	endsto_psi_div_atTop（定性） |
+
+**结论**：Chebyshev 型显式界的天花板是 1.386x，与 PsiExplicit 需要的 1.0000174x 相差
+约 **2.2·10⁴ 倍**。这一段差距只能由零点自由区（PNT 误差项）填平，不是放缩技巧能解决的。

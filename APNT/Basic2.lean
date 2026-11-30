@@ -1,0 +1,1267 @@
+import Mathlib
+
+/-!
+# 显式 AP-PNT 骨架
+
+目标：|ψ(x;q,a) − x/φ(q)| ≤ x/(840·log x)，3 ≤ q ≤ 105，x ≥ 8·10⁹。
+
+## 已证（无占位符，公理仅 propext / Classical.choice / Quot.sound）
+
+* 定义与边界：psiAP、psiAP_one_zero、psiAP_eq_Icc、psiAP_zero、psiAP_one、
+  psiAP_eq_zero_of_lt_two、psiAP_mono、psiAP_mod、psiAP_nonneg；
+* 弱界：psiAP_le_psi、psiAP_le_primeCounting_mul_log、psiAP_le_log4、
+  psiAP_le_log4_sqrt、sum_psiAP_eq_psi、sum_psiAP_ge；
+* 特征层：psiTwist、char_orthogonality、norm_psiTwist_le_psi、one_apply_nat、
+  psiTwist_one、psiTwist_one_eq；
+* 分解：totient_mul_psiAP、psiAP_eq_inv_totient_mul_sum、psiAP_eq_main_add；
+* 修正项：psiNonCoprime、card_primePowers_le、psiNonCoprime_le_card、
+  card_primeFactors_le_three、numeric_bound、correctionExplicit_holds；
+* 归约：bmor_of_components、bmor_of_two、cut_task_of_two、nonPrincipal_of_each、
+  nonPrincipal_one、nonPrincipal_two、nonPrincipal_of_card_one；
+* 定性：psiAP_tendsto、psiAP_asymptotic、psiAP_error_eventually、
+  psi_div_tendsto_of_explicit；
+* 手算校验：psiAP_ten_three_one、psiAP_ten_three_two、psiAP_ten_four_one。
+
+## 未闭合（研究级）
+
+* PsiExplicit：显式 PNT（psiExplicit_relative 给出相对误差形式）；
+* NonPrincipalExplicit q（q ≥ 3）：逐特征显式界。
+-/
+
+open scoped BigOperators
+
+namespace GoldbachAP
+
+/-- von Mangoldt 加权的算术级数前缀和：所有 `n ≤ x` 且 `n % q = a % q` 的 `Λ n` 之和。 -/
+noncomputable def psiAP (x q a : Nat) : Real :=
+  ∑ n ∈ (Finset.range (x + 1)).filter (fun n => n % q = a % q), ArithmeticFunction.vonMangoldt n
+
+/-- 无同余限制的 von Mangoldt 前缀和等于 Mathlib 的 `Chebyshev.psi`。 -/
+theorem sum_range_vonMangoldt_eq_psi (x : Nat) :
+    (∑ n ∈ Finset.range (x + 1), ArithmeticFunction.vonMangoldt n) = Chebyshev.psi x := by
+  rw [Chebyshev.psi, Nat.floor_natCast]
+  have hset : Finset.Ioc 0 x = Finset.Icc 1 x := by
+    ext n
+    simp only [Finset.mem_Ioc, Finset.mem_Icc]
+    omega
+  rw [hset]
+  have hsplit : Finset.range (x + 1) = insert 0 (Finset.Icc 1 x) := by
+    ext n
+    simp only [Finset.mem_range, Finset.mem_Icc, Finset.mem_insert]
+    omega
+  rw [hsplit, Finset.sum_insert (by simp)]
+  have h0 : ArithmeticFunction.vonMangoldt 0 = 0 := by simp
+  rw [h0, zero_add]
+
+/-- `q = 1` 时退化回 `Chebyshev.psi`。 -/
+theorem psiAP_one_zero (x : Nat) : psiAP x 1 0 = Chebyshev.psi x := by
+  have hfilter : (Finset.range (x + 1)).filter (fun n => n % 1 = 0 % 1) = Finset.range (x + 1) := by
+    ext n
+    simp [Nat.mod_one]
+  rw [psiAP, hfilter, sum_range_vonMangoldt_eq_psi]
+
+/-- 非负性。 -/
+theorem psiAP_nonneg (x q a : Nat) : 0 ≤ psiAP x q a :=
+  Finset.sum_nonneg fun _ _ => ArithmeticFunction.vonMangoldt_nonneg
+
+/-- 第一层弱上界：任何算术级数部分和都不超过完整的 von Mangoldt 前缀和。 -/
+theorem psiAP_le_psi (x q a : Nat) : psiAP x q a ≤ Chebyshev.psi x := by
+  rw [← sum_range_vonMangoldt_eq_psi]
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+    (by intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg)
+
+/-- 第二层弱上界：接上 Mathlib 已有的 `ψ ≤ π(x) · log x`。 -/
+theorem psiAP_le_primeCounting_mul_log (x q a : Nat) :
+    psiAP x q a ≤ (Nat.primeCounting x : Real) * Real.log (x : Real) := by
+  calc psiAP x q a ≤ Chebyshev.psi (x : Real) := psiAP_le_psi x q a
+    _ ≤ (Nat.primeCounting ⌊(x : Real)⌋₊ : Real) * Real.log (x : Real) :=
+        Chebyshev.psi_le_primeCounting_mul_log' (x : Real)
+    _ = (Nat.primeCounting x : Real) * Real.log (x : Real) := by rw [Nat.floor_natCast]
+
+/-- 前缀和对上界单调。 -/
+theorem psiAP_mono {x y q a : Nat} (h : x ≤ y) : psiAP x q a ≤ psiAP y q a := by
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    omega
+  · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
+
+/-- 只依赖 `a` 的剩余类。 -/
+theorem psiAP_mod (x q a : Nat) : psiAP x q a = psiAP x q (a % q) := by
+  unfold psiAP
+  have h : (Finset.range (x + 1)).filter (fun n => n % q = a % q)
+      = (Finset.range (x + 1)).filter (fun n => n % q = a % q % q) := by
+    apply Finset.filter_congr
+    intro n _
+    rw [Nat.mod_mod]
+  rw [h]
+
+/-- **第三层接口**：BMOR 型显式算术级数 von Mangoldt 界（本路线唯一尚未形式化的解析输入）。 -/
+def BMORExplicit : Prop :=
+  ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+    |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ (x : Real) / ((840 : Real) * Real.log (x : Real))
+
+/-- 把接口实例化成拆题所需的形状。 -/
+theorem cut_of_bmor (h : BMORExplicit) (q a x : Nat) (hq : 3 ≤ q) (hq' : q ≤ 105)
+    (ha : a < q) (hcop : Nat.Coprime a q) (hx : 8000000000 ≤ x) :
+    |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) :=
+  h q a x hq hq' ha hcop hx
+
+/-- 特化到拆题 `L-goldbach-cut-56fd6579fea9dc11e8ad1611` 的冻结命题。 -/
+theorem cut_task_of_bmor (h : BMORExplicit) :
+    ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 10 → x2 < x1 → x2.Coprime x1 →
+      8000000000 ≤ x3 → x3 ≤ 10 ^ 12 → x3 ≤ 10 ^ 10 → x3 ≤ 9 * 10 ^ 9 →
+      |psiAP x3 x1 x2 - (x3 : Real) / (Nat.totient x1 : Real)|
+        ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real)) := by
+  intro x1 x2 x3 h1 h2 h3 h4 h5 _ _ _
+  exact h x1 x2 x3 (by omega) (by omega) h3 h4 h5
+
+/-- `ℂ` 是可分闭域（供 `DirichletCharacter` 的正交性使用）。 -/
+instance complexIsSepClosed : IsSepClosed Complex :=
+  IsSepClosed.of_isAlgClosed Complex
+
+/-- 特征扭结的 von Mangoldt 和。 -/
+noncomputable def psiTwist (x : Nat) {q : Nat} (chi : DirichletCharacter Complex q) : Complex :=
+  ∑ n ∈ Finset.range (x + 1), chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)
+
+/-- 特征正交性：对单位 `a`，所有特征上 `χ(a)⁻¹ * χ(n)` 之和为 `φ(q)` 或 `0`。 -/
+theorem char_orthogonality {q : Nat} [NeZero q] (a n : Nat) (ha : IsUnit (a : ZMod q)) :
+    (∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * chi ((n : ZMod q)))
+      = if (a : ZMod q) = (n : ZMod q) then ((q.totient : Complex)) else 0 :=
+  DirichletCharacter.sum_char_inv_mul_char_eq Complex (a := (a : ZMod q)) ha (n : ZMod q)
+
+
+/-- 主分解：φ(q)·ψ_AP(x;q,a) = ∑_χ χ̄(a)·ψ(x,χ)。 -/
+theorem totient_mul_psiAP {q : Nat} [NeZero q] (x a : Nat) (ha : IsUnit (a : ZMod q)) :
+    (q.totient : Complex) * (psiAP x q a : Complex)
+      = ∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * psiTwist x chi := by
+  have hcong : forall n : Nat, ((a : ZMod q) = (n : ZMod q)) <-> n % q = a % q := by
+    intro n
+    rw [ZMod.natCast_eq_natCast_iff]
+    exact ⟨fun h => h.symm, fun h => h.symm⟩
+  have hinner : forall n : Nat,
+      (∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * chi ((n : ZMod q)))
+        = if n % q = a % q then (q.totient : Complex) else 0 := by
+    intro n
+    rw [char_orthogonality (q := q) a n ha]
+    by_cases h : n % q = a % q
+    · rw [if_pos ((hcong n).mpr h), if_pos h]
+    · rw [if_neg (fun hh => h ((hcong n).mp hh)), if_neg h]
+  rw [eq_comm]
+  calc (∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * psiTwist x chi)
+      = ∑ chi : DirichletCharacter Complex q, ∑ n ∈ Finset.range (x + 1),
+          chi ((a : ZMod q))⁻¹ * (chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)) := by
+        simp [psiTwist, Finset.mul_sum]
+    _ = ∑ n ∈ Finset.range (x + 1), ∑ chi : DirichletCharacter Complex q,
+          chi ((a : ZMod q))⁻¹ * (chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)) :=
+        Finset.sum_comm
+    _ = ∑ n ∈ Finset.range (x + 1), (∑ chi : DirichletCharacter Complex q,
+          chi ((a : ZMod q))⁻¹ * chi ((n : ZMod q))) * (ArithmeticFunction.vonMangoldt n : Complex) := by
+        apply Finset.sum_congr rfl
+        intro n _
+        rw [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro chi _
+        ring
+    _ = ∑ n ∈ Finset.range (x + 1),
+          (if n % q = a % q then (q.totient : Complex) else 0)
+            * (ArithmeticFunction.vonMangoldt n : Complex) := by
+        apply Finset.sum_congr rfl
+        intro n _
+        rw [hinner n]
+    _ = (q.totient : Complex) * (psiAP x q a : Complex) := by
+        rw [psiAP]
+        push_cast
+        rw [Finset.mul_sum, Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro n _
+        by_cases h : n % q = a % q
+        · simp [h]
+        · simp [h]
+
+
+/-- 除法形式：ψ_AP(x;q,a) = φ(q)⁻¹ ∑_χ χ̄(a)·ψ(x,χ)。 -/
+theorem psiAP_eq_inv_totient_mul_sum {q : Nat} [NeZero q] (x a : Nat) (ha : IsUnit (a : ZMod q)) :
+    (psiAP x q a : Complex)
+      = ((q.totient : Complex))⁻¹ *
+        ∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * psiTwist x chi := by
+  have h := totient_mul_psiAP (q := q) x a ha
+  have ht : (q.totient : Complex) ≠ 0 := by
+    have hq : q.totient ≠ 0 := Nat.pos_iff_ne_zero.mp ((Nat.totient_pos).mpr (Nat.pos_of_ne_zero (NeZero.ne q)))
+    exact_mod_cast hq
+  rw [← h]
+  field_simp
+
+
+/-- 每个特征的扭结和都被完整的 von Mangoldt 和压制：‖ψ(x,χ)‖ ≤ ψ(x)。 -/
+theorem norm_psiTwist_le_psi (x : Nat) {q : Nat} (chi : DirichletCharacter Complex q) :
+    ‖psiTwist x chi‖ ≤ Chebyshev.psi x := by
+  have hterm : forall n : Nat,
+      ‖chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)‖
+        ≤ ArithmeticFunction.vonMangoldt n := by
+    intro n
+    have hΛ : ‖(ArithmeticFunction.vonMangoldt n : Complex)‖ = ArithmeticFunction.vonMangoldt n := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
+    rw [norm_mul, hΛ]
+    calc ‖chi ((n : ZMod q))‖ * ArithmeticFunction.vonMangoldt n
+        ≤ 1 * ArithmeticFunction.vonMangoldt n :=
+          mul_le_mul_of_nonneg_right (DirichletCharacter.norm_le_one chi _)
+            ArithmeticFunction.vonMangoldt_nonneg
+      _ = ArithmeticFunction.vonMangoldt n := one_mul _
+  calc ‖psiTwist x chi‖
+      = ‖∑ n ∈ Finset.range (x + 1),
+          chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)‖ := rfl
+    _ ≤ ∑ n ∈ Finset.range (x + 1),
+          ‖chi ((n : ZMod q)) * (ArithmeticFunction.vonMangoldt n : Complex)‖ :=
+        norm_sum_le _ _
+    _ ≤ ∑ n ∈ Finset.range (x + 1), ArithmeticFunction.vonMangoldt n :=
+        Finset.sum_le_sum (fun n _ => hterm n)
+    _ = Chebyshev.psi x := sum_range_vonMangoldt_eq_psi x
+
+
+/-- 主特征在整数上的取值：既约取 1，否则取 0。 -/
+theorem one_apply_nat (q n : Nat) :
+    (1 : DirichletCharacter Complex q) ((n : ZMod q)) = if Nat.Coprime n q then 1 else 0 := by
+  by_cases h : IsUnit ((n : ZMod q))
+  · rw [MulChar.one_apply h, if_pos ((ZMod.isUnit_iff_coprime n q).mp h)]
+  · rw [MulChar.map_nonunit _ h, if_neg (fun hc => h ((ZMod.isUnit_iff_coprime n q).mpr hc))]
+
+/-- 主特征的扭结和就是"与 q 既约的 n"上的 von Mangoldt 和。 -/
+theorem psiTwist_one (x q : Nat) :
+    psiTwist x (1 : DirichletCharacter Complex q)
+      = ((∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+            ArithmeticFunction.vonMangoldt n : Real) : Complex) := by
+  rw [psiTwist]
+  push_cast
+  rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro n _
+  rw [one_apply_nat]
+  by_cases h : Nat.Coprime n q <;> simp [h]
+
+
+/-- ψ(x) 按"是否与 q 既约"劈成两块。 -/
+theorem psi_eq_coprime_add_not (x q : Nat) :
+    Chebyshev.psi x
+      = (∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n)
+        + (∑ n ∈ (Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n) := by
+  rw [← sum_range_vonMangoldt_eq_psi]
+  exact (Finset.sum_filter_add_sum_filter_not (Finset.range (x + 1))
+    (fun n => Nat.Coprime n q) (fun n => ArithmeticFunction.vonMangoldt n)).symm
+
+
+/-- 非既约部分的 von Mangoldt 和（主特征修正项）。 -/
+noncomputable def psiNonCoprime (x q : Nat) : Real :=
+  ∑ n ∈ (Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q),
+    ArithmeticFunction.vonMangoldt n
+
+/-- 主特征项 = ψ(x) 减去非既约修正。 -/
+theorem psiTwist_one_eq (x q : Nat) :
+    psiTwist x (1 : DirichletCharacter Complex q)
+      = (Chebyshev.psi x : Complex) - (psiNonCoprime x q : Complex) := by
+  have hA : (∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+      ArithmeticFunction.vonMangoldt n) = Chebyshev.psi x - psiNonCoprime x q := by
+    have h := psi_eq_coprime_add_not x q
+    unfold psiNonCoprime
+    linarith
+  rw [psiTwist_one, hA]
+  push_cast
+  ring
+
+/-- 主项 + 修正 + 非主特征误差的完整分解。 -/
+theorem psiAP_eq_main_add {q : Nat} [NeZero q] (x a : Nat) (ha : IsUnit (a : ZMod q)) :
+    (psiAP x q a : Complex) = ((q.totient : Complex))⁻¹ *
+      ((Chebyshev.psi x : Complex) - (psiNonCoprime x q : Complex)
+        + ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+            chi ((a : ZMod q))⁻¹ * psiTwist x chi) := by
+  have hunit : IsUnit ((a : ZMod q))⁻¹ := by
+    obtain ⟨u, hu⟩ := ha
+    exact ⟨u⁻¹, by rw [← hu]; simp⟩
+  have h1 : (1 : DirichletCharacter Complex q) ((a : ZMod q))⁻¹ = 1 :=
+    MulChar.one_apply hunit
+  have hsum : (∑ chi : DirichletCharacter Complex q, chi ((a : ZMod q))⁻¹ * psiTwist x chi)
+      = (Chebyshev.psi x : Complex) - (psiNonCoprime x q : Complex)
+        + ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+            chi ((a : ZMod q))⁻¹ * psiTwist x chi := by
+    rw [← Finset.add_sum_erase (Finset.univ : Finset (DirichletCharacter Complex q))
+      (fun chi => chi ((a : ZMod q))⁻¹ * psiTwist x chi) (Finset.mem_univ 1)]
+    rw [h1, one_mul, psiTwist_one_eq]
+  rw [psiAP_eq_inv_totient_mul_sum (q := q) x a ha, hsum]
+
+
+/-- q = 1 时修正项为零。 -/
+theorem psiNonCoprime_one (x : Nat) : psiNonCoprime x 1 = 0 := by
+  unfold psiNonCoprime
+  have h : (Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n 1) = ∅ := by
+    simp
+  rw [h, Finset.sum_empty]
+
+/-- 修正项被完整的 ψ(x) 压制。 -/
+theorem psiNonCoprime_le_psi (x q : Nat) : psiNonCoprime x q ≤ Chebyshev.psi x := by
+  rw [← sum_range_vonMangoldt_eq_psi]
+  unfold psiNonCoprime
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+    (by intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg)
+
+
+/-- 所有剩余类的 ψ_AP 之和回到 ψ(x)（剩余类构成一个划分）。 -/
+theorem sum_psiAP_eq_psi (x q : Nat) (hq : 0 < q) :
+    (∑ a ∈ Finset.range q, psiAP x q a) = Chebyshev.psi x := by
+  rw [← sum_range_vonMangoldt_eq_psi]
+  simp only [psiAP, Finset.sum_filter]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro n _
+  rw [Finset.sum_eq_single (n % q)]
+  · simp
+  · intro b hb hne
+    have hbq : b < q := Finset.mem_range.mp hb
+    have hmod : b % q = b := Nat.mod_eq_of_lt hbq
+    have hneq : ¬ (n % q = b % q) := by
+      intro h
+      exact hne (by rw [hmod] at h; exact h.symm)
+    simp [hneq]
+  · intro h
+    exact absurd (Finset.mem_range.mpr (Nat.mod_lt n hq)) h
+
+
+/-- 非既约整数必有公共素因子。 -/
+theorem exists_prime_dvd_of_not_coprime {n q : Nat} (hn : n ≠ 0) (h : ¬ Nat.Coprime n q) :
+    ∃ p : Nat, p.Prime ∧ p ∣ n ∧ p ∣ q := by
+  have hg1 : 1 < Nat.gcd n q := by
+    rcases Nat.eq_zero_or_pos (Nat.gcd n q) with h0 | hpos
+    · exact absurd (Nat.gcd_eq_zero_iff.mp h0).1 hn
+    · have hne : Nat.gcd n q ≠ 1 := fun h1 => h (Nat.coprime_iff_gcd_eq_one.mpr h1)
+      omega
+  obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd (n := Nat.gcd n q) (by omega)
+  exact ⟨p, hp, hpd.trans (Nat.gcd_dvd_left n q), hpd.trans (Nat.gcd_dvd_right n q)⟩
+
+/-- 修正项里的每个非零贡献都带一个整除 q 的素数。 -/
+theorem exists_prime_dvd_of_vonMangoldt {n q : Nat}
+    (hΛ : ArithmeticFunction.vonMangoldt n ≠ 0) (hcop : ¬ Nat.Coprime n q) :
+    ∃ p : Nat, p.Prime ∧ p ∣ n ∧ p ∣ q := by
+  have hn : n ≠ 0 := by
+    intro h0
+    exact hΛ (by rw [h0]; simp)
+  exact exists_prime_dvd_of_not_coprime hn hcop
+
+
+section Interface
+
+/-- 一元显式 PNT：|ψ(x) − x| 的三分之一预算。 -/
+def PsiExplicit : Prop :=
+  ∀ x : Nat, 8000000000 ≤ x →
+    |Chebyshev.psi (x : Real) - (x : Real)|
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+
+/-- 非主特征扭结和的三分之一预算。 -/
+def NonPrincipalExplicit (q : Nat) [NeZero q] : Prop :=
+  ∀ (a x : Nat), Nat.Coprime a q → 8000000000 ≤ x →
+    ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+        chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+
+/-- 共享素因子修正项的三分之一预算。 -/
+def CorrectionExplicit : Prop :=
+  ∀ (x q : Nat), 3 ≤ q → q ≤ 105 → 8000000000 ≤ x →
+    psiNonCoprime x q ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+
+end Interface
+
+
+/-- 三块解析输入合起来给出 BMOR 显式界。 -/
+theorem bmor_of_components (hpsi : PsiExplicit)
+    (hchi : forall (q : Nat) [NeZero q], NonPrincipalExplicit q)
+    (hC : CorrectionExplicit) : BMORExplicit := by
+  intro q a x hq hq' ha hcop hx
+  haveI : NeZero q := ⟨by omega⟩
+  have hunit : IsUnit (a : ZMod q) := (ZMod.isUnit_iff_coprime a q).mpr hcop
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hB : 0 < (840 : Real) * Real.log (x : Real) := by positivity
+  have hphi_pos : (0 : Real) < (q.totient : Real) := by
+    have h : 0 < q.totient := (Nat.totient_pos).mpr (by omega)
+    exact_mod_cast h
+  have hphi_one : (1 : Real) ≤ (q.totient : Real) := by
+    have h : 1 ≤ q.totient :=
+      Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp ((Nat.totient_pos).mpr (by omega)))
+    exact_mod_cast h
+  set S : Complex := ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+      chi ((a : ZMod q))⁻¹ * psiTwist x chi with hS
+  have hmain := psiAP_eq_main_add (q := q) x a hunit
+  have hSbd : ‖S‖ ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) :=
+    hchi q a x hcop hx
+  have hpsibd := hpsi x hx
+  have hCbd := hC x q hq hq' hx
+  have hkey : (psiAP x q a : Complex) - (((x : Real) / (q.totient : Real)) : Complex)
+      = ((q.totient : Complex))⁻¹ *
+        (((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+          - (psiNonCoprime x q : Complex) + S) := by
+    rw [hmain, ← hS]
+    push_cast
+    field_simp
+    ring
+  have hinner : ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+      - (psiNonCoprime x q : Complex) + S‖
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+        + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+        + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := by
+    have h1 : ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+        - (psiNonCoprime x q : Complex)‖
+        ≤ ‖(Chebyshev.psi (x : Real) : Complex) - (x : Complex)‖
+          + ‖(psiNonCoprime x q : Complex)‖ := norm_sub_le _ _
+    have h2 : ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+        - (psiNonCoprime x q : Complex) + S‖
+        ≤ ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+            - (psiNonCoprime x q : Complex)‖ + ‖S‖ := norm_add_le _ _
+    have hcast : (Chebyshev.psi (x : Real) : Complex) - (x : Complex)
+        = ((Chebyshev.psi (x : Real) - (x : Real) : Real) : Complex) := by
+      push_cast
+      ring
+    have h3 : ‖(Chebyshev.psi (x : Real) : Complex) - (x : Complex)‖
+        = |Chebyshev.psi (x : Real) - (x : Real)| := by
+      rw [hcast, Complex.norm_real, Real.norm_eq_abs]
+    have h4 : ‖(psiNonCoprime x q : Complex)‖ = psiNonCoprime x q := by
+      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
+      exact Finset.sum_nonneg (fun n _ => ArithmeticFunction.vonMangoldt_nonneg)
+    calc ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+          - (psiNonCoprime x q : Complex) + S‖
+        ≤ ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+            - (psiNonCoprime x q : Complex)‖ + ‖S‖ := h2
+      _ ≤ (‖(Chebyshev.psi (x : Real) : Complex) - (x : Complex)‖
+            + ‖(psiNonCoprime x q : Complex)‖) + ‖S‖ := by
+          linarith [h1]
+      _ = |Chebyshev.psi (x : Real) - (x : Real)| + psiNonCoprime x q + ‖S‖ := by
+          rw [h3, h4]
+      _ ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := by
+          linarith [hpsibd, hCbd, hSbd]
+  have hinv : ‖((q.totient : Complex))⁻¹‖ ≤ 1 := by
+    rw [norm_inv, Complex.norm_natCast]
+    exact inv_le_one_of_one_le₀ hphi_one
+  have hnorm : ‖(psiAP x q a : Complex) - (((x : Real) / (q.totient : Real)) : Complex)‖
+      ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by
+    rw [hkey, norm_mul]
+    have step : ‖((q.totient : Complex))⁻¹‖
+        * ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+            - (psiNonCoprime x q : Complex) + S‖
+        ≤ 1 * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) := by
+      apply mul_le_mul hinv hinner (norm_nonneg _) zero_le_one
+    have hBne : ((840 : Real) * Real.log (x : Real)) ≠ 0 := ne_of_gt hB
+    calc ‖((q.totient : Complex))⁻¹‖
+          * ‖((Chebyshev.psi (x : Real) : Complex) - (x : Complex))
+              - (psiNonCoprime x q : Complex) + S‖
+        ≤ 1 * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+            + (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) := step
+      _ = (x : Real) / ((840 : Real) * Real.log (x : Real)) := by
+          field_simp
+          ring
+  have hcast2 : (psiAP x q a : Complex) - (((x : Real) / (q.totient : Real)) : Complex)
+      = (((psiAP x q a : Real) - (x : Real) / (q.totient : Real) : Real) : Complex) := by
+    push_cast
+    ring
+  have habs : |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      = ‖(psiAP x q a : Complex) - (((x : Real) / (q.totient : Real)) : Complex)‖ := by
+    rw [hcast2, Complex.norm_real, Real.norm_eq_abs]
+  calc |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      = ‖(psiAP x q a : Complex) - (((x : Real) / (q.totient : Real)) : Complex)‖ := habs
+    _ ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := hnorm
+
+
+/-- Λ n ≠ 0 时 
+ 必是素数幂。 -/
+theorem exists_prime_pow_of_vonMangoldt_ne_zero {n : Nat}
+    (h : ArithmeticFunction.vonMangoldt n ≠ 0) :
+    ∃ p k : Nat, p.Prime ∧ 0 < k ∧ p ^ k = n :=
+  (isPrimePow_nat_iff n).mp (ArithmeticFunction.vonMangoldt_ne_zero_iff.mp h)
+
+
+/-- 满足 Λ n ≠ 0 且与 q 不既约的 
+ ≤ x 的个数上界。 -/
+theorem card_primePowers_le {x q : Nat} (hq : q ≠ 0) :
+    ((Finset.range (x + 1)).filter
+      (fun n => ¬ Nat.Coprime n q ∧ ArithmeticFunction.vonMangoldt n ≠ 0)).card
+      ≤ q.primeFactors.card * (Nat.log 2 x + 1) := by
+  set S := (Finset.range (x + 1)).filter
+      (fun n => ¬ Nat.Coprime n q ∧ ArithmeticFunction.vonMangoldt n ≠ 0) with hS
+  set T := q.primeFactors.biUnion
+      (fun p => (Finset.range (Nat.log 2 x + 1)).image (fun k => p ^ (k + 1))) with hT
+  have hsub : S ⊆ T := by
+    intro n hn
+    simp only [hS, Finset.mem_filter, Finset.mem_range] at hn
+    obtain ⟨hnx, hnc, hΛ⟩ := hn
+    obtain ⟨p, k, hp, hk, hpk⟩ := exists_prime_pow_of_vonMangoldt_ne_zero hΛ
+    have hn0 : n ≠ 0 := by rintro rfl; exact hΛ (by simp)
+    obtain ⟨r, hr, hrn, hrq⟩ := exists_prime_dvd_of_not_coprime hn0 hnc
+    have hrp : r ∣ p := hr.dvd_of_dvd_pow (by rw [hpk]; exact hrn)
+    have hreq : r = p := by
+      rcases (Nat.dvd_prime hp).mp hrp with h | h
+      · exact absurd h (Nat.Prime.ne_one hr)
+      · exact h
+    have hpq : p ∣ q := by rw [← hreq]; exact hrq
+    have hp2 : 2 ≤ p := hp.two_le
+    have hkx : k ≤ Nat.log 2 x := by
+      rw [Nat.le_log_iff_pow_le (by norm_num : 1 < 2) (by
+        rintro rfl
+        have hpos : 0 < p ^ k := pow_pos (by omega : 0 < p) k
+        omega)]
+      calc 2 ^ k ≤ p ^ k := Nat.pow_le_pow_left hp2 k
+        _ = n := hpk
+        _ ≤ x := by omega
+    refine Finset.mem_biUnion.mpr ⟨p, ?_, ?_⟩
+    · exact Nat.mem_primeFactors.mpr ⟨hp, hpq, hq⟩
+    · refine Finset.mem_image.mpr ⟨k - 1, ?_, ?_⟩
+      · simp only [Finset.mem_range]; omega
+      · rw [Nat.sub_add_cancel hk]
+        exact hpk
+  calc S.card ≤ T.card := Finset.card_le_card hsub
+    _ ≤ ∑ p ∈ q.primeFactors,
+          ((Finset.range (Nat.log 2 x + 1)).image (fun k => p ^ (k + 1))).card :=
+        Finset.card_biUnion_le
+    _ ≤ ∑ p ∈ q.primeFactors, (Nat.log 2 x + 1) := by
+        apply Finset.sum_le_sum
+        intro p _
+        calc ((Finset.range (Nat.log 2 x + 1)).image (fun k => p ^ (k + 1))).card
+            ≤ (Finset.range (Nat.log 2 x + 1)).card := Finset.card_image_le
+          _ = Nat.log 2 x + 1 := Finset.card_range _
+    _ = q.primeFactors.card * (Nat.log 2 x + 1) := by
+        rw [Finset.sum_const, smul_eq_mul]
+
+
+/-- 修正项的显式计数上界：C(x,q) ≤ ω(q)·(log₂x+1)·log x。 -/
+theorem psiNonCoprime_le_card {x q : Nat} (hx : 2 ≤ x) (hq : q ≠ 0) :
+    psiNonCoprime x q ≤ (q.primeFactors.card : Real) * (Nat.log 2 x + 1) * Real.log x := by
+  have hlog : 0 ≤ Real.log (x : Real) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ x))
+  have hstep : (∑ n ∈ ((Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q)).filter
+        (fun n => ArithmeticFunction.vonMangoldt n ≠ 0), ArithmeticFunction.vonMangoldt n)
+      = psiNonCoprime x q := by
+    rw [psiNonCoprime, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro n _
+    by_cases h : ArithmeticFunction.vonMangoldt n ≠ 0
+    · simp [h]
+    · have h0 : ArithmeticFunction.vonMangoldt n = 0 := not_not.mp h
+      simp [h, h0]
+  rw [← hstep]
+  have hcard := card_primePowers_le (x := x) (q := q) hq
+  rw [← Finset.filter_filter] at hcard
+  calc (∑ n ∈ ((Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q)).filter
+          (fun n => ArithmeticFunction.vonMangoldt n ≠ 0), ArithmeticFunction.vonMangoldt n)
+      ≤ ∑ n ∈ ((Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q)).filter
+          (fun n => ArithmeticFunction.vonMangoldt n ≠ 0), Real.log x := by
+        apply Finset.sum_le_sum
+        intro n hn
+        simp only [Finset.mem_filter, Finset.mem_range] at hn
+        obtain ⟨⟨hnx, _⟩, hΛ⟩ := hn
+        have hn0 : n ≠ 0 := by rintro rfl; exact hΛ (by simp)
+        calc ArithmeticFunction.vonMangoldt n ≤ Real.log (n : Real) :=
+              ArithmeticFunction.vonMangoldt_le_log
+          _ ≤ Real.log (x : Real) :=
+              Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hn0)
+                (by exact_mod_cast (by omega : n ≤ x))
+    _ = ((((Finset.range (x + 1)).filter (fun n => ¬ Nat.Coprime n q)).filter
+          (fun n => ArithmeticFunction.vonMangoldt n ≠ 0)).card : Real) * Real.log x := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ ((q.primeFactors.card * (Nat.log 2 x + 1) : Nat) : Real) * Real.log x := by
+        apply mul_le_mul_of_nonneg_right _ hlog
+        exact_mod_cast hcard
+    _ = (q.primeFactors.card : Real) * (Nat.log 2 x + 1) * Real.log x := by push_cast; ring
+
+
+/-- 修正项归约：只剩 ω(q) ≤ 3 与一条纯数值不等式。 -/
+theorem correction_of_card_bound {x q : Nat} (hx : 2 ≤ x) (hq : q ≠ 0)
+    (hcard : q.primeFactors.card ≤ 3)
+    (hnum : (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) :
+    psiNonCoprime x q ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := by
+  have hlog : 0 ≤ Real.log (x : Real) := Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ x))
+  have hlog2 : 0 ≤ (Nat.log 2 x + 1 : Nat) := by positivity
+  calc psiNonCoprime x q
+      ≤ (q.primeFactors.card : Real) * (Nat.log 2 x + 1) * Real.log (x : Real) :=
+        psiNonCoprime_le_card hx hq
+    _ ≤ (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real) := by
+        have h1 : (q.primeFactors.card : Real) ≤ 3 := by exact_mod_cast hcard
+        have h2 : (0 : Real) ≤ ((Nat.log 2 x : Real) + 1) := by positivity
+        have h3 : (q.primeFactors.card : Real) * ((Nat.log 2 x : Real) + 1) * Real.log (x : Real)
+            ≤ 3 * ((Nat.log 2 x : Real) + 1) * Real.log (x : Real) := by
+          apply mul_le_mul_of_nonneg_right _ hlog
+          exact mul_le_mul_of_nonneg_right h1 h2
+        simpa using h3
+    _ ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := hnum
+
+
+/-- psiAP 的区间形式（与 desk 命题里的 ∑ k ∈ Icc 1 X with … 形状对齐）。 -/
+theorem psiAP_eq_Icc (x q a : Nat) :
+    psiAP x q a
+      = ∑ k ∈ (Finset.Icc 1 x).filter (fun k => k % q = a % q),
+          ArithmeticFunction.vonMangoldt k := by
+  unfold psiAP
+  have hsplit : Finset.range (x + 1) = insert 0 (Finset.Icc 1 x) := by
+    ext n
+    simp only [Finset.mem_range, Finset.mem_Icc, Finset.mem_insert]
+    omega
+  rw [hsplit, Finset.filter_insert]
+  by_cases h0 : (0 : Nat) % q = a % q
+  · rw [if_pos h0, Finset.sum_insert (by simp)]
+    have hz : ArithmeticFunction.vonMangoldt 0 = 0 := by simp
+    rw [hz, zero_add]
+  · rw [if_neg h0]
+
+
+
+/-- 四个不同素数的乘积至少是 2·3·5·7 = 210。 -/
+lemma prod_ge_210_of_four_primes (t : Finset Nat) (hp : ∀ p ∈ t, p.Prime) (hc : t.card = 4) :
+    210 ≤ t.prod id := by
+  let e := t.orderEmbOfFin hc
+  have hmem : ∀ i : Fin 4, e i ∈ t := fun i => Finset.orderEmbOfFin_mem t hc i
+  have hmono : ∀ i j : Fin 4, i < j → e i < e j := fun i j hij => e.strictMono hij
+  have hmap : Finset.univ.map e.toEmbedding = t := by
+    apply Finset.eq_of_subset_of_card_le
+    · intro x hx
+      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
+      exact hmem i
+    · rw [Finset.card_map, Finset.card_univ, Fintype.card_fin, hc]
+  have hprod : (∏ i : Fin 4, e i) = t.prod id := by
+    rw [← hmap, Finset.prod_map]
+    simp
+  have h0 : 2 ≤ e 0 := (hp (e 0) (hmem 0)).two_le
+  have h01 : e 0 < e 1 := hmono 0 1 (by decide)
+  have h1 : 3 ≤ e 1 := by
+    have : 2 < e 1 := by omega
+    omega
+  have h12 : e 1 < e 2 := hmono 1 2 (by decide)
+  have h2 : 5 ≤ e 2 := by
+    have hgt : 3 < e 2 := by omega
+    have hp2 : (e 2).Prime := hp (e 2) (hmem 2)
+    rcases Nat.lt_or_ge (e 2) 5 with h | h
+    · have heq : e 2 = 4 := by omega
+      rw [heq] at hp2
+      exact absurd hp2 (by norm_num)
+    · exact h
+  have h23 : e 2 < e 3 := hmono 2 3 (by decide)
+  have h3 : 7 ≤ e 3 := by
+    have hgt : 5 < e 3 := by omega
+    have hp3 : (e 3).Prime := hp (e 3) (hmem 3)
+    rcases Nat.lt_or_ge (e 3) 7 with h | h
+    · have heq : e 3 = 6 := by omega
+      rw [heq] at hp3
+      exact absurd hp3 (by norm_num)
+    · exact h
+  rw [← hprod]
+  have hfour : (∏ i : Fin 4, e i) = e 0 * e 1 * e 2 * e 3 := Fin.prod_univ_four e
+  rw [hfour]
+  have hA : 2 * 3 ≤ e 0 * e 1 := mul_le_mul h0 h1 (by norm_num) (by omega)
+  have hB : 2 * 3 * 5 ≤ e 0 * e 1 * e 2 := by
+    calc 2 * 3 * 5 = (2 * 3) * 5 := by ring
+      _ ≤ (e 0 * e 1) * e 2 := mul_le_mul hA h2 (by norm_num) (by nlinarith)
+  have hC : 2 * 3 * 5 * 7 ≤ e 0 * e 1 * e 2 * e 3 := by
+    calc 2 * 3 * 5 * 7 = (2 * 3 * 5) * 7 := by ring
+      _ ≤ (e 0 * e 1 * e 2) * e 3 := mul_le_mul hB h3 (by norm_num) (by nlinarith)
+  linarith
+
+/-- q ≤ 105 时 q 至多有三个不同的素因子。 -/
+theorem card_primeFactors_le_three {q : Nat} (hq : q ≤ 105) : q.primeFactors.card ≤ 3 := by
+  by_contra h
+  have h4 : 4 ≤ q.primeFactors.card := by omega
+  obtain ⟨t, htsub, htcard⟩ := Finset.exists_subset_card_eq h4
+  have hp : ∀ p ∈ t, p.Prime := fun p hp' => (Nat.mem_primeFactors.mp (htsub hp')).1
+  have hdvd : t.prod id ∣ q :=
+    (Finset.prod_dvd_prod_of_subset t q.primeFactors id htsub).trans
+      (Nat.prod_primeFactors_dvd q)
+  have hge : 210 ≤ t.prod id := prod_ge_210_of_four_primes t hp htcard
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    have hne : t.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨p, hp'⟩ := hne
+    exact (Nat.mem_primeFactors.mp (htsub hp')).2.2 rfl
+  have hq210 : 210 ≤ q := le_trans hge (Nat.le_of_dvd (Nat.pos_of_ne_zero hq0) hdvd)
+  omega
+
+
+/-- 修正项只需数值不等式：ω(q) ≤ 3 已由 card_primeFactors_le_three 提供。 -/
+theorem correction_of_numeric {x q : Nat} (hq3 : 3 ≤ q) (hq : q ≤ 105) (hq0 : q ≠ 0)
+    (hx : 2 ≤ x)
+    (hnum : (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) :
+    psiNonCoprime x q ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) :=
+  correction_of_card_bound hx hq0 (card_primeFactors_le_three hq) hnum
+
+
+/-- x ≥ 8·10⁹ 时 log₂x + 1 ≤ 2·log x。 -/
+theorem natLog_add_one_le {x : Nat} (hx : 8000000000 ≤ x) :
+    (Nat.log 2 x : Real) + 1 ≤ 2 * Real.log (x : Real) := by
+  have hxpos : (0 : Real) < (x : Real) := by exact_mod_cast (by omega : 0 < x)
+  have hx8 : (8 : Real) ≤ (x : Real) := by exact_mod_cast (by omega : 8 ≤ x)
+  have hlog2pos : (0 : Real) < Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hlog2half : (1 / 2 : Real) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hlog8 : Real.log 8 = 3 * Real.log 2 := by
+    rw [show (8 : Real) = 2 ^ 3 by norm_num, Real.log_pow]
+    norm_num
+  have hlog_ge : (2 : Real) ≤ Real.log (x : Real) := by
+    have h8 : Real.log 8 ≤ Real.log (x : Real) := Real.log_le_log (by norm_num) hx8
+    have h28 : (2 : Real) ≤ Real.log 8 := by rw [hlog8]; linarith [Real.log_two_gt_d9]
+    linarith
+  have hpow : (2 : Real) ^ (Nat.log 2 x) ≤ (x : Real) := by
+    exact_mod_cast Nat.pow_log_le_self 2 (by omega : x ≠ 0)
+  have hstep : (Nat.log 2 x : Real) * Real.log 2 ≤ Real.log (x : Real) := by
+    calc (Nat.log 2 x : Real) * Real.log 2 = Real.log ((2 : Real) ^ (Nat.log 2 x)) := by
+          rw [Real.log_pow]
+      _ ≤ Real.log (x : Real) := Real.log_le_log (by positivity) hpow
+  have hinv : 1 / Real.log 2 ≤ 1.45 := by
+    rw [div_le_iff₀ hlog2pos]
+    nlinarith [Real.log_two_gt_d9]
+  have hnat : (Nat.log 2 x : Real) ≤ Real.log (x : Real) * 1.45 := by
+    have h1 : (Nat.log 2 x : Real) ≤ Real.log (x : Real) / Real.log 2 := by
+      rw [le_div_iff₀ hlog2pos]
+      linarith
+    calc (Nat.log 2 x : Real) ≤ Real.log (x : Real) / Real.log 2 := h1
+      _ = Real.log (x : Real) * (1 / Real.log 2) := by ring
+      _ ≤ Real.log (x : Real) * 1.45 := by
+          apply mul_le_mul_of_nonneg_left hinv (le_of_lt (by linarith : (0:Real) < Real.log (x:Real)))
+  nlinarith [hnat, hlog_ge]
+
+
+/-- 修正项的数值不等式：3·(log₂x+1)·log x ≤ x/(2520·log x)（x ≥ 8·10⁹）。 -/
+theorem numeric_bound {x : Nat} (hx : 8000000000 ≤ x) :
+    (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+      ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := by
+  have hxpos : (0 : Real) < (x : Real) := by exact_mod_cast (by omega : 0 < x)
+  have hn : (Nat.log 2 x : Real) + 1 ≤ 2 * Real.log (x : Real) := natLog_add_one_le hx
+  have hlogpos : 0 < Real.log (x : Real) := Real.log_pos (by exact_mod_cast (by omega : 1 < x))
+  have hrpow : Real.log (x : Real) ≤ 16 * (x : Real) ^ (1 / 16 : Real) := by
+    have h := Real.log_le_rpow_div (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 16)
+    have h16 : (x : Real) ^ (1 / 16 : Real) / (1 / 16) = 16 * (x : Real) ^ (1 / 16 : Real) := by
+      field_simp
+    rw [h16] at h
+    exact h
+  have h4 : (4 : Real) ≤ (x : Real) ^ (1 / 16 : Real) := by
+    have h416 : ((4 : Real) ^ 16) ≤ (x : Real) := by
+      have hnum : ((4 : Real) ^ 16) = 4294967296 := by norm_num
+      rw [hnum]
+      exact_mod_cast (by omega : 4294967296 ≤ x)
+    have hmono := Real.rpow_le_rpow (by positivity : (0 : Real) ≤ ((4 : Real) ^ 16)) h416
+      (by norm_num : (0 : Real) ≤ 1 / 16)
+    have h4eq : (((4 : Real) ^ 16)) ^ (1 / 16 : Real) = 4 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : Real) ≤ 4)]
+      norm_num
+    rwa [h4eq] at hmono
+  have hcube : Real.log (x : Real) ^ 3 ≤ 4096 * (x : Real) ^ (3 / 16 : Real) := by
+    have hlog_nonneg : 0 ≤ Real.log (x : Real) := le_of_lt hlogpos
+    have h1 : Real.log (x : Real) ^ 3 ≤ (16 * (x : Real) ^ (1 / 16 : Real)) ^ 3 :=
+      pow_le_pow_left₀ hlog_nonneg hrpow 3
+    have hrw : (16 * (x : Real) ^ (1 / 16 : Real)) ^ 3 = 4096 * (x : Real) ^ (3 / 16 : Real) := by
+      rw [mul_pow]
+      have h3 : ((x : Real) ^ (1 / 16 : Real)) ^ 3 = (x : Real) ^ (3 / 16 : Real) := by
+        rw [← Real.rpow_natCast ((x : Real) ^ (1 / 16 : Real)) 3,
+          ← Real.rpow_mul (le_of_lt hxpos)]
+        norm_num
+      rw [h3]
+      norm_num
+    linarith
+  have hx13 : (61931520 : Real) ≤ (x : Real) ^ (13 / 16 : Real) := by
+    have hp : (4 : Real) ^ 13 ≤ ((x : Real) ^ (1 / 16 : Real)) ^ 13 :=
+      pow_le_pow_left₀ (by norm_num) h4 13
+    have hrw : ((x : Real) ^ (1 / 16 : Real)) ^ 13 = (x : Real) ^ (13 / 16 : Real) := by
+      rw [← Real.rpow_natCast ((x : Real) ^ (1 / 16 : Real)) 13,
+        ← Real.rpow_mul (le_of_lt hxpos)]
+      norm_num
+    rw [← hrw]
+    norm_num at hp ⊢
+    linarith
+  have hsplit : (x : Real) ^ (3 / 16 : Real) * (x : Real) ^ (13 / 16 : Real) = (x : Real) := by
+    rw [← Real.rpow_add hxpos]
+    norm_num
+  rw [le_div_iff₀ (by positivity : (0 : Real) < 3 * ((840 : Real) * Real.log (x : Real)))]
+  have hstep : (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+      * (3 * ((840 : Real) * Real.log (x : Real))) ≤ 15120 * Real.log (x : Real) ^ 3 := by
+    have hL2 : (0 : Real) ≤ Real.log (x : Real) ^ 2 := sq_nonneg _
+    have hmul := mul_le_mul_of_nonneg_right hn hL2
+    nlinarith [hmul]
+  have hpow_nonneg : (0 : Real) ≤ (x : Real) ^ (3 / 16 : Real) := Real.rpow_nonneg (le_of_lt hxpos) _
+  have hfin : (61931520 : Real) * (x : Real) ^ (3 / 16 : Real) ≤ (x : Real) := by
+    have h1 : (61931520 : Real) * (x : Real) ^ (3 / 16 : Real)
+        ≤ (x : Real) ^ (13 / 16 : Real) * (x : Real) ^ (3 / 16 : Real) :=
+      mul_le_mul_of_nonneg_right hx13 hpow_nonneg
+    calc (61931520 : Real) * (x : Real) ^ (3 / 16 : Real)
+        ≤ (x : Real) ^ (13 / 16 : Real) * (x : Real) ^ (3 / 16 : Real) := h1
+      _ = (x : Real) ^ (3 / 16 : Real) * (x : Real) ^ (13 / 16 : Real) := by ring
+      _ = (x : Real) := hsplit
+  calc (3 : Real) * (Nat.log 2 x + 1) * Real.log (x : Real)
+        * (3 * ((840 : Real) * Real.log (x : Real)))
+      ≤ 15120 * Real.log (x : Real) ^ 3 := hstep
+    _ ≤ 15120 * (4096 * (x : Real) ^ (3 / 16 : Real)) := by nlinarith [hcube]
+    _ = 61931520 * (x : Real) ^ (3 / 16 : Real) := by ring
+    _ ≤ (x : Real) := hfin
+
+
+/-- **CorrectionExplicit 无条件成立**：组合计数 + ω(q) ≤ 3 + 数值不等式全部闭合。 -/
+theorem correctionExplicit_holds : CorrectionExplicit := by
+  intro x q hq3 hq105 hx
+  have hx2 : 2 ≤ x := by omega
+  have hq0 : q ≠ 0 := by omega
+  exact correction_of_numeric hq3 hq105 hq0 hx2 (numeric_bound hx)
+
+
+open Filter in
+/-- psiAP 的定性版本：接上 Mathlib 的算术级数素数定理（ψ(x;q,a) / x → 1/φ(q)）。 -/
+theorem psiAP_tendsto (q a : Nat) [NeZero q] (ha : Nat.Coprime a q) :
+    Tendsto (fun x : Nat => (psiAP x q a : Real) / (x : Real)) atTop
+      (nhds ((Nat.totient q : Real))⁻¹) := by
+  have hR := ArithmeticFunction.vonMangoldt.tendsto_sum_modEq_div_atTop (q := q) (a := a) ha
+  have hN : Tendsto (fun x : Nat =>
+      (∑ n ∈ Finset.Icc 0 x with n ≡ a [MOD q], ArithmeticFunction.vonMangoldt n) / (x : Real))
+      atTop (nhds ((Nat.totient q : Real))⁻¹) := by
+    have hcomp := hR.comp tendsto_natCast_atTop_atTop
+    simpa only [Function.comp_def, Nat.floor_natCast] using hcomp
+  refine hN.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with x _
+  have hIcc : (∑ n ∈ Finset.Icc 0 x with n ≡ a [MOD q], ArithmeticFunction.vonMangoldt n)
+      = psiAP x q a := by
+    rw [psiAP_eq_Icc]
+    have hconv : (∑ n ∈ Finset.Icc 0 x with n ≡ a [MOD q], ArithmeticFunction.vonMangoldt n)
+        = ∑ n ∈ Finset.Icc 0 x with n % q = a % q, ArithmeticFunction.vonMangoldt n := by
+      apply Finset.sum_congr
+      · apply Finset.filter_congr
+        intro n _
+        exact Iff.rfl
+      · intro n _
+        rfl
+    rw [hconv]
+    have hset : Finset.Icc 0 x = insert 0 (Finset.Icc 1 x) := by
+      ext n
+      simp only [Finset.mem_Icc, Finset.mem_insert]
+      omega
+    rw [hset, Finset.filter_insert]
+    by_cases h0 : (0 : Nat) % q = a % q
+    · rw [if_pos h0, Finset.sum_insert (by simp [Finset.mem_filter])]
+      simp
+    · rw [if_neg h0]
+  rw [hIcc]
+
+
+open Filter in
+/-- psiAP 的 ε–N 形式：这是 BMOR 显式界去掉"具体阈值与常数"之后的版本。 -/
+theorem psiAP_asymptotic (q a : Nat) [NeZero q] (ha : Nat.Coprime a q) :
+    ∀ eps : Real, 0 < eps → ∃ X : Nat, ∀ x : Nat, X ≤ x →
+      |(psiAP x q a : Real) / (x : Real) - (Nat.totient q : Real)⁻¹| ≤ eps := by
+  intro eps heps
+  have h := psiAP_tendsto q a ha
+  rw [Metric.tendsto_atTop] at h
+  obtain ⟨X, hX⟩ := h eps heps
+  refine ⟨X, ?_⟩
+  intro x hx
+  have hdist := hX x hx
+  rw [Real.dist_eq] at hdist
+  exact le_of_lt hdist
+
+
+open Filter in
+/-- q = 1 的相容性检验：psiAP x 1 0 / x → 1，与 Mathlib 的 ψ(x)/x → 1 一致。 -/
+theorem psiAP_one_tendsto :
+    Tendsto (fun x : Nat => (psiAP x 1 0 : Real) / (x : Real)) atTop (nhds 1) := by
+  have h := psiAP_tendsto 1 0 (by simp)
+  simpa using h
+
+
+/-- 边界情形：x = 0 时前缀和为零（`range 1` 只含 `0`，而 Λ 0 = 0）。 -/
+theorem psiAP_zero (q a : Nat) : psiAP 0 q a = 0 := by
+  unfold psiAP
+  apply Finset.sum_eq_zero
+  intro n hn
+  simp only [Finset.mem_filter, Finset.mem_range] at hn
+  have hn0 : n = 0 := by omega
+  subst hn0
+  simp
+
+/-- 边界情形：x = 1 时前缀和为零。 -/
+theorem psiAP_one (q a : Nat) : psiAP 1 q a = 0 := by
+  unfold psiAP
+  apply Finset.sum_eq_zero
+  intro n hn
+  simp only [Finset.mem_filter, Finset.mem_range] at hn
+  have hn01 : n = 0 ∨ n = 1 := by omega
+  rcases hn01 with h | h <;> subst h <;> simp
+
+
+/-- 显式上界：ψ_AP(x;q,a) ≤ log 4 · x · (log₂x + 1)（由 Chebyshev 的 θ 分解得到）。 -/
+theorem psiAP_le_log4 (x q a : Nat) (hx : 1 ≤ x) :
+    psiAP x q a ≤ Real.log 4 * (x : Real) * ((⌊Real.log (x : Real) / Real.log 2⌋₊ : Real) + 1) := by
+  have hx0 : (0 : Real) ≤ (x : Real) := by exact_mod_cast (by omega : 0 ≤ x)
+  have hx1 : (1 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have hlog4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+  have h0 := psiAP_le_psi x q a
+  rw [Chebyshev.psi_eq_sum_theta hx0] at h0
+  have hterm : ∀ n ∈ Finset.Icc 1 ⌊Real.log (x : Real) / Real.log 2⌋₊,
+      Chebyshev.theta ((x : Real) ^ ((1 : Real) / (n : Real))) ≤ Real.log 4 * (x : Real) := by
+    intro n hn
+    have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
+    have hnpos : (0 : Real) < (n : Real) := by exact_mod_cast (by omega : 0 < n)
+    have hy0 : (0 : Real) ≤ (x : Real) ^ ((1 : Real) / (n : Real)) := Real.rpow_nonneg hx0 _
+    have h1 : Chebyshev.theta ((x : Real) ^ ((1 : Real) / (n : Real)))
+        ≤ Real.log 4 * (x : Real) ^ ((1 : Real) / (n : Real)) :=
+      Chebyshev.theta_le_log4_mul_x hy0
+    have hle : ((1 : Real) / (n : Real)) ≤ 1 := by
+      rw [div_le_one hnpos]
+      exact_mod_cast hn1
+    have h2 : (x : Real) ^ ((1 : Real) / (n : Real)) ≤ (x : Real) ^ (1 : Real) :=
+      Real.rpow_le_rpow_of_exponent_le hx1 hle
+    rw [Real.rpow_one] at h2
+    have hpow_nonneg : (0 : Real) ≤ (x : Real) ^ ((1 : Real) / (n : Real)) := hy0
+    nlinarith [h1, h2, hlog4, hx0]
+  calc psiAP x q a
+      ≤ ∑ n ∈ Finset.Icc 1 ⌊Real.log (x : Real) / Real.log 2⌋₊,
+          Chebyshev.theta ((x : Real) ^ ((1 : Real) / (n : Real))) := h0
+    _ ≤ ∑ n ∈ Finset.Icc 1 ⌊Real.log (x : Real) / Real.log 2⌋₊, Real.log 4 * (x : Real) :=
+        Finset.sum_le_sum hterm
+    _ = ((⌊Real.log (x : Real) / Real.log 2⌋₊ : Real)) * (Real.log 4 * (x : Real)) := by
+        rw [Finset.sum_const, nsmul_eq_mul, Nat.card_Icc]
+        norm_num
+    _ ≤ Real.log 4 * (x : Real) * ((⌊Real.log (x : Real) / Real.log 2⌋₊ : Real) + 1) := by
+        have hK : (0 : Real) ≤ (⌊Real.log (x : Real) / Real.log 2⌋₊ : Real) := by positivity
+        nlinarith [hlog4, hx0]
+
+
+/-- 非主特征缺口按**单个特征**分解：只要每个 ψ(x,χ) 有同量级界，整段 χ-和就有。 -/
+theorem nonPrincipal_of_each {q : Nat} [NeZero q]
+    (h : ∀ (chi : DirichletCharacter Complex q), chi ≠ 1 →
+      ∀ (a x : Nat), Nat.Coprime a q → 8000000000 ≤ x →
+        ‖chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+          ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) / (Nat.totient q : Real)) :
+    NonPrincipalExplicit q := by
+  intro a x hcop hx
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hφ : (0 : Real) < (Nat.totient q : Real) := by
+    have hq : 0 < q := Nat.pos_of_ne_zero (NeZero.ne q)
+    have h : 0 < q.totient := (Nat.totient_pos).mpr hq
+    exact_mod_cast h
+  have hcard : ((Finset.univ.erase (1 : DirichletCharacter Complex q)).card : Real)
+      ≤ (Nat.totient q : Real) := by
+    have h1 : (Finset.univ.erase (1 : DirichletCharacter Complex q)).card
+        ≤ (Finset.univ : Finset (DirichletCharacter Complex q)).card := Finset.card_erase_le
+    have h2 : (Finset.univ : Finset (DirichletCharacter Complex q)).card = q.totient := by
+      rw [Finset.card_univ, ← Nat.card_eq_fintype_card]
+      exact DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity Complex q
+    exact_mod_cast le_trans h1 (le_of_eq h2)
+  calc ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+      ≤ ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          ‖chi ((a : ZMod q))⁻¹ * psiTwist x chi‖ := norm_sum_le _ _
+    _ ≤ ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) / (Nat.totient q : Real) := by
+        apply Finset.sum_le_sum
+        intro chi hchi
+        exact h chi (Finset.mem_erase.mp hchi).1 a x hcop hx
+    _ = ((Finset.univ.erase (1 : DirichletCharacter Complex q)).card : Real)
+          * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) / (Nat.totient q : Real)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (Nat.totient q : Real)
+          * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) / (Nat.totient q : Real)) :=
+        mul_le_mul_of_nonneg_right hcard (by positivity)
+    _ = (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) := by
+        field_simp
+
+
+/-- q = 1 时非主特征缺口为空：模 1 只有一个特征，univ.erase 1 是空集。 -/
+theorem nonPrincipal_one : NonPrincipalExplicit 1 := by
+  intro a x hcop hx
+  have hcard : Fintype.card (DirichletCharacter Complex 1) = 1 := by
+    rw [← Nat.card_eq_fintype_card]
+    simpa using DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity Complex 1
+  have huniv_card : (Finset.univ : Finset (DirichletCharacter Complex 1)).card = 1 := by
+    rw [Finset.card_univ]
+    exact hcard
+  obtain ⟨chi0, hchi0⟩ := Finset.card_eq_one.mp huniv_card
+  have hmem : (1 : DirichletCharacter Complex 1) ∈ (Finset.univ : Finset (DirichletCharacter Complex 1)) :=
+    Finset.mem_univ _
+  have hEq : (1 : DirichletCharacter Complex 1) = chi0 := by
+    rw [hchi0] at hmem
+    simpa using hmem
+  have hempty : Finset.univ.erase (1 : DirichletCharacter Complex 1) = ∅ := by
+    rw [hchi0, hEq, Finset.erase_singleton]
+  simp only [hempty, Finset.sum_empty, norm_zero]
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  positivity
+
+
+/-- PsiExplicit 的乘积形式（文献里常用的写法，避免除法）。 -/
+def PsiExplicitMul : Prop :=
+  ∀ x : Nat, 8000000000 ≤ x →
+    |Chebyshev.psi (x : Real) - (x : Real)| * (3 * ((840 : Real) * Real.log (x : Real)))
+      ≤ (x : Real)
+
+/-- 两种写法等价。 -/
+theorem psiExplicit_iff_mul : PsiExplicit ↔ PsiExplicitMul := by
+  constructor
+  · intro h x hx
+    have hx1 : (1 : Real) < (x : Real) := by
+      have h : (1 : Nat) < x := by omega
+      exact_mod_cast h
+    have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+    have hB : (0 : Real) < 3 * ((840 : Real) * Real.log (x : Real)) := by positivity
+    have h1 := h x hx
+    rw [le_div_iff₀ hB] at h1
+    exact h1
+  · intro h x hx
+    have hx1 : (1 : Real) < (x : Real) := by
+      have h' : (1 : Nat) < x := by omega
+      exact_mod_cast h'
+    have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+    have hB : (0 : Real) < 3 * ((840 : Real) * Real.log (x : Real)) := by positivity
+    have h1 := h x hx
+    rw [le_div_iff₀ hB]
+    exact h1
+
+/-- 相对误差形式：|ψ(x) − x| / x ≤ 1/(2520·log x)。 -/
+theorem psiExplicit_relative (h : PsiExplicit) {x : Nat} (hx : 8000000000 ≤ x) :
+    |Chebyshev.psi (x : Real) - (x : Real)| / (x : Real)
+      ≤ 1 / (2520 * Real.log (x : Real)) := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h : (0 : Nat) < x := by omega
+    exact_mod_cast h
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hden : (0 : Real) < 2520 * Real.log (x : Real) := by positivity
+  have h1 : |Chebyshev.psi (x : Real) - (x : Real)| * (3 * ((840 : Real) * Real.log (x : Real))) ≤ (x : Real) :=
+    (psiExplicit_iff_mul.mp h) x hx
+  have hEq : (1 : Real) / (2520 * Real.log (x : Real)) * (x : Real)
+      = (x : Real) / (2520 * Real.log (x : Real)) := by
+    field_simp
+  rw [div_le_iff₀ hxpos, hEq, le_div_iff₀ hden]
+  nlinarith [h1]
+
+
+open Filter in
+/-- BMOR 的"形状"无条件成立：对任意相对容差 c > 0，最终有
+|ψ_AP(x;q,a) − x/φ(q)| ≤ c·x。缺的只是**显式阈值**与**显式 c(x)**。 -/
+theorem psiAP_error_eventually (q a : Nat) [NeZero q] (hcop : Nat.Coprime a q)
+    {c : Real} (hc : 0 < c) :
+    ∀ᶠ x : Nat in atTop,
+      |(psiAP x q a : Real) - (x : Real) * ((Nat.totient q : Real))⁻¹| ≤ c * (x : Real) := by
+  have h := psiAP_tendsto q a hcop
+  rw [Metric.tendsto_atTop] at h
+  have hc' : ∀ᶠ x : Nat in atTop, dist ((psiAP x q a : Real) / (x : Real)) ((Nat.totient q : Real))⁻¹ < c :=
+    eventually_atTop.mpr (h c hc)
+  filter_upwards [hc', eventually_gt_atTop 0] with x hx hx0
+  have hxpos : (0 : Real) < (x : Real) := by exact_mod_cast hx0
+  rw [Real.dist_eq] at hx
+  have hEq : (psiAP x q a : Real) - (x : Real) * ((Nat.totient q : Real))⁻¹
+      = ((psiAP x q a : Real) / (x : Real) - ((Nat.totient q : Real))⁻¹) * (x : Real) := by
+    field_simp
+  rw [hEq, abs_mul, abs_of_pos hxpos]
+  nlinarith [hx, hxpos]
+
+
+open Filter in
+/-- 一致性：`PsiExplicit`（定量）蕴含 PNT 的定性形式 `ψ(x)/x → 1`。 -/
+theorem psi_div_tendsto_of_explicit (h : PsiExplicit) :
+    Tendsto (fun x : Nat => Chebyshev.psi (x : Real) / (x : Real)) atTop (nhds 1) := by
+  have hlog : Tendsto (fun x : Nat => Real.log (x : Real)) atTop atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hinv : Tendsto (fun x : Nat => (Real.log (x : Real))⁻¹) atTop (nhds 0) :=
+    hlog.inv_tendsto_atTop
+  have hmul : Tendsto (fun x : Nat => (2520 : Real)⁻¹ * (Real.log (x : Real))⁻¹) atTop (nhds 0) := by
+    have h' : Tendsto (fun x : Nat => (2520 : Real)⁻¹ * (Real.log (x : Real))⁻¹) atTop
+        (nhds ((2520 : Real)⁻¹ * 0)) :=
+      (tendsto_const_nhds (x := (2520 : Real)⁻¹)).mul hinv
+    simpa using h'
+  have hlim : Tendsto (fun x : Nat => 1 / (2520 * Real.log (x : Real))) atTop (nhds 0) := by
+    refine hmul.congr' ?_
+    filter_upwards with x
+    simp [one_div, mul_inv, mul_comm]
+  rw [Metric.tendsto_atTop] at hlim ⊢
+  intro eps heps
+  obtain ⟨N, hN⟩ := hlim eps heps
+  refine ⟨max N 8000000000, ?_⟩
+  intro x hx
+  have hx1 : 8000000000 ≤ x := le_trans (le_max_right _ _) hx
+  have hxN : N ≤ x := le_trans (le_max_left _ _) hx
+  have hb := hN x hxN
+  have hxpos : (0 : Real) < (x : Real) := by exact_mod_cast (by omega : 0 < x)
+  have hxbig : (1 : Real) < (x : Real) := by exact_mod_cast (by omega : 1 < x)
+  have hlogpos : 0 < Real.log (x : Real) := Real.log_pos hxbig
+  have hbpos : (0 : Real) < 1 / (2520 * Real.log (x : Real)) := by positivity
+  have hb' : 1 / (2520 * Real.log (x : Real)) < eps := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos hbpos] at hb
+    exact hb
+  have hrel := psiExplicit_relative h hx1
+  have hEq : Chebyshev.psi (x : Real) / (x : Real) - 1
+      = (Chebyshev.psi (x : Real) - (x : Real)) / (x : Real) := by
+    field_simp
+  rw [Real.dist_eq, hEq, abs_div, abs_of_pos hxpos]
+  exact lt_of_le_of_lt hrel hb'
+
+
+/-- **主定理的最终形态**：BMORExplicit 只依赖两块解析输入（修正项已无条件闭合）。 -/
+theorem bmor_of_two (hpsi : PsiExplicit)
+    (hchi : ∀ (q : Nat) [NeZero q], NonPrincipalExplicit q) : BMORExplicit :=
+  bmor_of_components hpsi hchi correctionExplicit_holds
+
+/-- 同一归约直接落到哥德巴赫研究台的拆题命题上。 -/
+theorem cut_task_of_two (hpsi : PsiExplicit)
+    (hchi : ∀ (q : Nat) [NeZero q], NonPrincipalExplicit q) :
+    ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 10 → x2 < x1 → x2.Coprime x1 →
+      8000000000 ≤ x3 → x3 ≤ 10 ^ 12 → x3 ≤ 10 ^ 10 → x3 ≤ 9 * 10 ^ 9 →
+      |psiAP x3 x1 x2 - (x3 : Real) / (Nat.totient x1 : Real)|
+        ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real)) :=
+  cut_task_of_bmor (bmor_of_two hpsi hchi)
+
+
+/-- **显式下界**：所有剩余类的 ψ_AP 之和（即 ψ(x)）不小于 (x−1)·log 2 − log(x+2)。
+这是 Mathlib Chebyshev.psi_ge' 的直接搬运，给出"每个类平均至少 0.693x/φ(q)"的定量版本。 -/
+theorem sum_psiAP_ge (x q : Nat) (hq : 0 < q) :
+    ((x : Real) - 1) * Real.log 2 - Real.log ((x : Real) + 2)
+      ≤ ∑ a ∈ Finset.range q, psiAP x q a := by
+  rw [sum_psiAP_eq_psi x q hq]
+  exact Chebyshev.psi_ge' (by positivity)
+
+
+/-- 只要模 q 只有主特征（φ(q) = 1），非主特征缺口整段为空。 -/
+theorem nonPrincipal_of_card_one {q : Nat} [NeZero q]
+    (hcard : Fintype.card (DirichletCharacter Complex q) = 1) : NonPrincipalExplicit q := by
+  intro a x hcop hx
+  have huniv : (Finset.univ : Finset (DirichletCharacter Complex q)).card = 1 := by
+    rw [Finset.card_univ]
+    exact hcard
+  obtain ⟨chi0, hchi0⟩ := Finset.card_eq_one.mp huniv
+  have hmem : (1 : DirichletCharacter Complex q) ∈ (Finset.univ : Finset (DirichletCharacter Complex q)) :=
+    Finset.mem_univ _
+  have hEq : (1 : DirichletCharacter Complex q) = chi0 := by
+    rw [hchi0] at hmem
+    simpa using hmem
+  have hempty : Finset.univ.erase (1 : DirichletCharacter Complex q) = ∅ := by
+    rw [hchi0, hEq, Finset.erase_singleton]
+  simp only [hempty, Finset.sum_empty, norm_zero]
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  positivity
+
+/-- q = 2：模 2 只有主特征，缺口为空。 -/
+theorem nonPrincipal_two : NonPrincipalExplicit 2 := by
+  apply nonPrincipal_of_card_one
+  rw [← Nat.card_eq_fintype_card]
+  simpa using DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity Complex 2
+
+
+/-- 定义的正确性检验：手算 ψ_AP(10;3,1)。
+
+ ≤ 10、
+ ≡ 1 (mod 3) 且 Λ n ≠ 0 的只有 4 = 2² 与 7，故值为 log 2 + log 7。 -/
+theorem psiAP_ten_three_one : psiAP 10 3 1 = Real.log 2 + Real.log 7 := by
+  unfold psiAP
+  have hset : (Finset.range (10 + 1)).filter (fun n => n % 3 = 1 % 3) = {1, 4, 7, 10} := by
+    decide
+  rw [hset]
+  have h1 : ArithmeticFunction.vonMangoldt 1 = 0 := by simp
+  have h4 : ArithmeticFunction.vonMangoldt 4 = Real.log 2 := by
+    rw [show (4 : Nat) = 2 ^ 2 by norm_num,
+      ArithmeticFunction.vonMangoldt_apply_pow (by norm_num : (2 : Nat) ≠ 0)]
+    exact ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  have h7 : ArithmeticFunction.vonMangoldt 7 = Real.log 7 :=
+    ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  have h10 : ArithmeticFunction.vonMangoldt 10 = 0 := by
+    rw [ArithmeticFunction.vonMangoldt_eq_zero_iff]
+    rw [isPrimePow_nat_iff_bounded]
+    decide
+  simp [h1, h4, h7, h10]
+
+
+/-- x < 2 时前缀和恒为零（统一 psiAP_zero 与 psiAP_one）。 -/
+theorem psiAP_eq_zero_of_lt_two {x q a : Nat} (hx : x < 2) : psiAP x q a = 0 := by
+  interval_cases x
+  · exact psiAP_zero q a
+  · exact psiAP_one q a
+
+/-- 第二个手算对账：ψ_AP(10;3,2)。
+ ∈ {2, 5, 8}，其中 8 = 2³。 -/
+theorem psiAP_ten_three_two :
+    psiAP 10 3 2 = Real.log 2 + Real.log 5 + Real.log 2 := by
+  unfold psiAP
+  have hset : (Finset.range (10 + 1)).filter (fun n => n % 3 = 2 % 3) = {2, 5, 8} := by
+    decide
+  rw [hset]
+  have h2 : ArithmeticFunction.vonMangoldt 2 = Real.log 2 :=
+    ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  have h5 : ArithmeticFunction.vonMangoldt 5 = Real.log 5 :=
+    ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  have h8 : ArithmeticFunction.vonMangoldt 8 = Real.log 2 := by
+    rw [show (8 : Nat) = 2 ^ 3 by norm_num,
+      ArithmeticFunction.vonMangoldt_apply_pow (n := 2) (k := 3) (by norm_num : (3 : Nat) ≠ 0)]
+    exact ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  simp [h2, h5, h8]
+  ring
+
+
+/-- 更紧的显式上界：ψ(x) ≤ log 4 · x + 2√x·log x
+（ψ − θ ≤ 2√x log x 加上 θ ≤ log 4 · x）。 -/
+theorem psi_le_log4_add_sqrt {x : Nat} (hx : 1 ≤ x) :
+    Chebyshev.psi (x : Real)
+      ≤ Real.log 4 * (x : Real) + 2 * Real.sqrt (x : Real) * Real.log (x : Real) := by
+  have hx1 : (1 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have h1 := Chebyshev.psi_sub_theta_le hx1
+  have h2 := Chebyshev.theta_le_log4_mul_x (by positivity : (0 : Real) ≤ (x : Real))
+  linarith
+
+/-- 同一上界搬到 psiAP 上。 -/
+theorem psiAP_le_log4_sqrt {x q a : Nat} (hx : 1 ≤ x) :
+    psiAP x q a ≤ Real.log 4 * (x : Real) + 2 * Real.sqrt (x : Real) * Real.log (x : Real) :=
+  (psiAP_le_psi x q a).trans (psi_le_log4_add_sqrt hx)
+
+
+/-- 第三个手算对账：ψ_AP(10;4,1)。
+ ∈ {1, 5, 9}，其中 9 = 3²。 -/
+theorem psiAP_ten_four_one :
+    psiAP 10 4 1 = Real.log 5 + Real.log 3 := by
+  unfold psiAP
+  have hset : (Finset.range (10 + 1)).filter (fun n => n % 4 = 1 % 4) = {1, 5, 9} := by
+    decide
+  rw [hset]
+  have h1 : ArithmeticFunction.vonMangoldt 1 = 0 := by simp
+  have h5 : ArithmeticFunction.vonMangoldt 5 = Real.log 5 :=
+    ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  have h9 : ArithmeticFunction.vonMangoldt 9 = Real.log 3 := by
+    rw [show (9 : Nat) = 3 ^ 2 by norm_num,
+      ArithmeticFunction.vonMangoldt_apply_pow (n := 3) (k := 2) (by norm_num : (2 : Nat) ≠ 0)]
+    exact ArithmeticFunction.vonMangoldt_apply_prime (by norm_num)
+  simp [h1, h5, h9]
+
+
+/-- 零剩余类被修正项支配：q ≥ 2 时，任何 
+ ≡ 0 (mod q) 都与 q 不既约。 -/
+theorem psiAP_zero_le_nonCoprime {x q : Nat} (hq : 2 ≤ q) :
+    psiAP x q 0 ≤ psiNonCoprime x q := by
+  unfold psiAP psiNonCoprime
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnx, hmod⟩ := hn
+    refine ⟨hnx, ?_⟩
+    intro hcop
+    have hdvd : q ∣ n := Nat.dvd_of_mod_eq_zero (by simpa using hmod)
+    have hgdvd : q ∣ Nat.gcd n q := Nat.dvd_gcd hdvd (dvd_refl q)
+    have hg : Nat.gcd n q = 1 := Nat.coprime_iff_gcd_eq_one.mp hcop
+    rw [hg] at hgdvd
+    have hle : q ≤ 1 := Nat.le_of_dvd (by norm_num) hgdvd
+    omega
+  · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
+
+end GoldbachAP
