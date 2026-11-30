@@ -439,3 +439,18 @@ structure DeskLedger where
 
 也就是说：**整个 BMOR 路线的剩余义务，现在是一个含三个字段的结构体**。
 谁填满它，谁就一次性拿到本工件的全部结论；没填满，也知道差在哪一块。
+## 可打印的工单（元数据层）
+
+```lean
+structure TaskMeta where
+  id : String        -- 研究台任务 id
+  points : Nat       -- 分值
+  range_ : String    -- 适用区间
+  constant_ : String -- 冻结常数
+  feeds : String     -- 喂养本工件的哪条接口
+```
+
+四条实例：`butheTask`(740)、`bklnwTask`(632)、`deviationPosTask`(548)、`deviationNegTask`(548)，
+合计 `ledgerPoints = 2468` 分。
+
+取消注释文件末尾的 `#eval ledgerReport` 即可在编译时打印整张工单。
