@@ -1504,4 +1504,30 @@ theorem bmor_of_budgets {a b : Real} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b 
         exact mul_le_mul_of_nonneg_right hab hX
     _ = (x : Real) / ((840 : Real) * Real.log (x : Real)) := one_mul _
 
+
+/-- 一致性检验：`bmor_of_pnt_and_equi` 正是 `bmor_of_budgets` 在 `a = 1/3, b = 2/3` 时的实例。 -/
+theorem bmor_of_pnt_and_equi_via_budgets (hpsi : PsiExplicit)
+    (hequi : ∀ (q : Nat) [NeZero q], EquidistributionExplicit q) : BMORExplicit := by
+  refine bmor_of_budgets (a := 1 / 3) (b := 2 / 3) (by norm_num) (by norm_num) (by norm_num) ?_ ?_
+  · intro x hx
+    have hx1 : (1 : Real) < (x : Real) := by
+      have h : (1 : Nat) < x := by omega
+      exact_mod_cast h
+    have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+    have h := hpsi x hx
+    have heq : (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+        = (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+      field_simp
+    rwa [heq] at h
+  · intro q _ a' x hq hq' ha' hcop hx
+    have hx1 : (1 : Real) < (x : Real) := by
+      have h : (1 : Nat) < x := by omega
+      exact_mod_cast h
+    have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+    have h := hequi q a' x hq hq' ha' hcop hx
+    have heq : 2 * (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+        = (2 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+      field_simp
+    rwa [heq] at h
+
 end GoldbachAP
