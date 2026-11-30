@@ -196,3 +196,26 @@ a（PNT） + b（χ-和） + 2/9（修正项） ≤ 1   ⟺   a + b ≤ 7/9
 这条前沿**把 PNT 的可用预算从 3/9 提高到最多 5/9**（视 χ 的强度而定）。
 
 全量公理检查（89 条逐条）：全部 `propext / Classical.choice / Quot.sound`，非标准 0 条。
+---
+
+## 归约总表（91 条声明时的最终形态）
+
+| 定理 | 需要的输入 | 结论域 | 预算形式 |
+|---|---|---|---|
+| `bmor_of_components` | PNT 1/3、χ 1/3、修正项 1/3 | q ≤ 105 | 固定 |
+| `bmor_of_two` | PNT 1/3、χ 1/3 | q ≤ 105 | 修正项已消 |
+| `bmor_of_pnt_and_equi` | PNT 1/3、等分布 2/3 | q ≤ 105 | 二路 |
+| `bmor_of_pnt_and_chi` | PNT 1/3、χ 1/3 | q ≤ 105 | 经等分布中转 |
+| `bmor_of_budgets` | PNT a、等分布 b，`a+b ≤ 1` | q ≤ 105 | 二路自由 |
+| `bmor_of_three_budgets` | PNT a、χ b、修正项 c，`a+b+c ≤ 1` | q ≤ 105 | 三路自由 |
+| `bmor_q10_budgets` | PNT a、χ b，`a+b ≤ 7/9` | q ≤ 10 | 修正项固定 2/9 |
+| `bmor_q10_relaxed` | (4/9, 1/3) | q ≤ 10 | 实例 |
+| `bmor_q10_pnt59` | (5/9, 2/9) | q ≤ 10 | 实例 |
+
+**引擎**：`psiAP_sub_psi_div_le`（`‖S‖ ≤ A`、`C ≤ B` ⇒ `|ψ_AP − ψ/φ| ≤ A+B`）
+与其预算包装 `equi_budget`。
+
+**已无条件闭合**：`correctionExplicit_holds`（1/3 预算，q ≤ 105）、
+`correction_q10`（2/9 预算，q ≤ 10）、`nonPrincipal_of_card_one`（q ∈ {1,2}）。
+
+**唯一未闭合**：`PsiExplicit`（显式 PNT）、`NonPrincipalExplicit q`（q ≥ 3）。
