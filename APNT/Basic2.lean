@@ -1673,4 +1673,151 @@ theorem correction_q10 {x q : Nat} (hq3 : 3 ≤ q) (hq10 : q ≤ 10) (hq0 : q �
     _ ≤ (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) := by
         apply mul_le_mul_of_nonneg_left hnum (by norm_num)
 
+
+/-- **三路预算**：`|ψ−x| ≤ a·X`、`‖S‖ ≤ b·X`、`C ≤ c·X` 且 `a+b+c ≤ 1` ⇒ `BMORExplicit`。
+`X = x/(840·log x)`，`S` 是非主特征和。`bmor_of_two` 是 `a=b=c=1/3` 的实例。 -/
+theorem bmor_of_three_budgets {a b c : Real} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (habc : a + b + c ≤ 1)
+    (hpsi : ∀ x : Nat, 8000000000 ≤ x →
+      |Chebyshev.psi (x : Real) - (x : Real)|
+        ≤ a * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hS : ∀ (q : Nat) [NeZero q] (a' x : Nat), 3 ≤ q → q ≤ 105 → a' < q → Nat.Coprime a' q →
+      8000000000 ≤ x →
+      ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a' : ZMod q))⁻¹ * psiTwist x chi‖
+        ≤ b * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hC : ∀ (x q : Nat), 3 ≤ q → q ≤ 105 → 8000000000 ≤ x →
+      psiNonCoprime x q ≤ c * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) :
+    BMORExplicit := by
+  intro q a' x hq hq' ha' hcop hx
+  haveI : NeZero q := ⟨by omega⟩
+  have hunit : IsUnit (a' : ZMod q) := (ZMod.isUnit_iff_coprime a' q).mpr hcop
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hphi_pos : (0 : Real) < (q.totient : Real) := by
+    have h : 0 < q.totient := (Nat.totient_pos).mpr (by omega)
+    exact_mod_cast h
+  have hphi_one : (1 : Real) ≤ (q.totient : Real) := by
+    have h : 1 ≤ q.totient :=
+      Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp ((Nat.totient_pos).mpr (by omega)))
+    exact_mod_cast h
+  have hX : (0 : Real) ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by positivity
+  have hp := hpsi x hx
+  have hs := hS q a' x hq hq' ha' hcop hx
+  have hc' := hC x q hq hq' hx
+  have hengine : |(psiAP x q a' : Real) - Chebyshev.psi (x : Real) / (q.totient : Real)|
+      ≤ b * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+        + c * ((x : Real) / ((840 : Real) * Real.log (x : Real))) :=
+    psiAP_sub_psi_div_le (x := x) (q := q) (a := a')
+      (A := b * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+      (B := c * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+      hunit hs hc' (by positivity) (by positivity)
+  have hsplit : (psiAP x q a' : Real) - (x : Real) / (q.totient : Real)
+      = ((psiAP x q a' : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))
+        + ((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real)) := by
+    ring
+  rw [hsplit]
+  have h3 : |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real)
+      ≤ a * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+    calc |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real)
+        ≤ (a * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) / (q.totient : Real) :=
+          div_le_div_of_nonneg_right hp (le_of_lt hphi_pos)
+      _ ≤ a * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+          apply div_le_self
+          · positivity
+          · exact hphi_one
+  calc |((psiAP x q a' : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))
+        + ((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real))|
+      ≤ |((psiAP x q a' : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))|
+        + |((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real))| := abs_add_le _ _
+    _ = |((psiAP x q a' : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))|
+        + |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real) := by
+        rw [abs_div, abs_of_pos hphi_pos]
+    _ ≤ (b * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+          + c * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+        + a * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+        linarith [hengine, h3]
+    _ = (a + b + c) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by ring
+    _ ≤ 1 * ((x : Real) / ((840 : Real) * Real.log (x : Real))) :=
+        mul_le_mul_of_nonneg_right habc hX
+    _ = (x : Real) / ((840 : Real) * Real.log (x : Real)) := one_mul _
+
+
+/-- **`q ≤ 10` 的松弛版**：PNT 只需 `4/9` 份预算（通用版要 `1/3`），
+省下的来自 `correction_q10`（修正项只吃 `2/9`）。 -/
+theorem bmor_q10_relaxed
+    (hpsi : ∀ x : Nat, 8000000000 ≤ x →
+      |Chebyshev.psi (x : Real) - (x : Real)|
+        ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hS : ∀ (q : Nat) [NeZero q] (a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q →
+      8000000000 ≤ x →
+      ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+        ≤ (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by
+  intro q a x hq hq10 ha hcop hx
+  haveI : NeZero q := ⟨by omega⟩
+  have hunit : IsUnit (a : ZMod q) := (ZMod.isUnit_iff_coprime a q).mpr hcop
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hphi_pos : (0 : Real) < (q.totient : Real) := by
+    have h : 0 < q.totient := (Nat.totient_pos).mpr (by omega)
+    exact_mod_cast h
+  have hphi_one : (1 : Real) ≤ (q.totient : Real) := by
+    have h : 1 ≤ q.totient :=
+      Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp ((Nat.totient_pos).mpr (by omega)))
+    exact_mod_cast h
+  have hX : (0 : Real) ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by positivity
+  have hp := hpsi x hx
+  have hs := hS q a x hq hq10 ha hcop hx
+  have hc := correction_q10 hq hq10 (by omega) hx
+  have hengine : |(psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real)|
+      ≤ (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+        + (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) :=
+    psiAP_sub_psi_div_le (x := x) (q := q) (a := a)
+      (A := (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+      (B := (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))))
+      hunit hs hc (by positivity) (by positivity)
+  have hsplit : (psiAP x q a : Real) - (x : Real) / (q.totient : Real)
+      = ((psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))
+        + ((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real)) := by
+    ring
+  rw [hsplit]
+  have h3 : |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real)
+      ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+    calc |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real)
+        ≤ ((4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) / (q.totient : Real) :=
+          div_le_div_of_nonneg_right hp (le_of_lt hphi_pos)
+      _ ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+          apply div_le_self
+          · positivity
+          · exact hphi_one
+  have hXeq : (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real))))
+      = (2 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+    field_simp
+    ring
+  calc |((psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))
+        + ((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real))|
+      ≤ |((psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))|
+        + |((Chebyshev.psi (x : Real) - (x : Real)) / (q.totient : Real))| := abs_add_le _ _
+    _ = |((psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real))|
+        + |Chebyshev.psi (x : Real) - (x : Real)| / (q.totient : Real) := by
+        rw [abs_div, abs_of_pos hphi_pos]
+    _ ≤ ((1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+          + (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))))
+        + (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+        linarith [hengine, h3]
+    _ = (1 / 3 + 2 / 9 + 4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+        rw [hXeq]
+        ring
+    _ = (x : Real) / ((840 : Real) * Real.log (x : Real)) := by
+        have h1 : (1 / 3 + 2 / 9 + 4 / 9 : Real) = 1 := by norm_num
+        rw [h1, one_mul]
+
 end GoldbachAP
