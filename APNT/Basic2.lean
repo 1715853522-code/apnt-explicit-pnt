@@ -2538,4 +2538,40 @@ theorem psiAP_zero_class_le {x q : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (
   rw [h3] at h2
   linarith [h1, h2]
 
+
+/-- **逐类下界（在等分布假设下）**：`EquidistributionExplicit q` 成立时，
+每个既约类至少承担 `0.692·x/φ(q) − (2/3)·x/(840·log x)`。 -/
+theorem class_lower_of_equi {x q a : Nat} [NeZero q] (hequi : EquidistributionExplicit q)
+    (hq : 3 ≤ q) (hq' : q ≤ 105) (ha : a < q) (hcop : Nat.Coprime a q)
+    (hx : 8000000000 ≤ x) :
+    (0.692 : Real) * (x : Real) / (q.totient : Real)
+        - (2 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+      ≤ psiAP x q a := by
+  have hphi : (0 : Real) < (q.totient : Real) := by
+    have h : 0 < q.totient := (Nat.totient_pos).mpr (Nat.pos_of_ne_zero (NeZero.ne q))
+    exact_mod_cast h
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have h := hequi a x hq hq' ha hcop hx
+  have hneg : -((2 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+      ≤ (psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real) := by
+    have h1 := (abs_le.mp h).1
+    have hEq : (2 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+        = 2 * (x : Real) / (3 * (840 * Real.log (x : Real))) := by
+      field_simp
+    rw [hEq]
+    linarith [h1]
+  have hψ := psi_lower_explicit_692 hx
+  have hψdiv : (0.692 : Real) * (x : Real) / (q.totient : Real)
+      ≤ Chebyshev.psi (x : Real) / (q.totient : Real) := by
+    rw [div_le_iff₀ hphi]
+    have hEq : Chebyshev.psi (x : Real) / (q.totient : Real) * (q.totient : Real)
+        = Chebyshev.psi (x : Real) := by
+      field_simp
+    rw [hEq]
+    exact hψ
+  linarith [hneg, hψdiv]
+
 end GoldbachAP
