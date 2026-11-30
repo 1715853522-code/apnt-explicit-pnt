@@ -465,3 +465,15 @@ structure TaskMeta where
 
 四条都是 `rfl` / `decide` 级别的编译期事实：**改任何分值、删任何一条任务，都会编译失败**。
 文档的完整性从此由编译器负责。
+## 账本扩展：五条任务覆盖全模数
+
+新增字段 `DeskLedger.small`（`3 ≤ q ≤ 30`）与定理：
+
+| 定理 | 覆盖 |
+|---|---|
+| `bmor_of_deviations_small` | `3 ≤ q ≤ 30` 的偏差 ⇒ BMOR |
+| `ledger_bmor_small` | 小模数推论 |
+| **`ledger_bmor_all`** | **`3 ≤ q ≤ 105` 全模数推论**（`rcases Nat.lt_or_ge q 31` 分段） |
+
+工单变为五条：`[740, 632, 548, 548, 968]`，合计 **3436** 分；
+`ledger_size`、`ledger_total`、`ledger_point_list` 已同步（编译期锁定）。
