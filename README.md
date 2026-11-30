@@ -21,7 +21,7 @@
 
 | 项 | 数值 |
 |---|---|
-| 主文件 | `APNT/Basic2.lean`，2809 行，142 条声明 |
+| 主文件 | `APNT/Basic2.lean`，2859 行，146 条声明 |
 | 占位符 | 0 |
 | 公理 | 声明逐一核验：`propext` / `Classical.choice` / `Quot.sound` |
 | 已证的显式界 | `0.692 ≤ ψ(x)/x ≤ 1.3883`（x ≥ 8·10⁹） |
@@ -34,9 +34,11 @@ structure DeskLedger where
   buthe      : ∀ x, 10^10 ≤ x → x ≤ 10^19 → -(0.94√x) ≤ ψ x - x
   bklnw      : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x - x| < 1.93378e-8 * x
   deviations : ∀ q a x, 31 ≤ q ≤ 105 → … → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
+  small      : ∀ q a x, 3 ≤ q ≤ 30 → … → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
 ```
 
-填满这三个字段，`ledger_psi_lower` / `ledger_psi_both` / `ledger_bmor` 三条推论自动到手。
+填满这四个字段，`ledger_psi_lower` / `ledger_psi_both` / `ledger_bmor` / `ledger_bmor_all` 四条推论自动到手
+（`ledger_bmor_all` 覆盖 **3 ≤ q ≤ 105 全模数**）。
 
 | 研究台任务 | 分值 | 区间 | 常数 |
 |---|---|---|---|
@@ -44,8 +46,9 @@ structure DeskLedger where
 | BKLNW Table 8 | 632 | [e⁴⁰, e¹⁰⁰] | 1.93378e-8·x |
 | 逐类正偏差 | 548 | 31≤q≤105, x≥10¹² | x/(6720 log x) |
 | 逐类负偏差 | 548 | 同上 | x/(6720 log x) |
+| 小模数偏差 | 968 | 3≤q≤30, x≥10¹² | x/(6720 log x)（显式零点表） |
 
-合计 2468 分（`ledgerPoints`，由 `ledger_total : ledgerPoints = 2468` 在编译期锁定）。
+合计 **3436** 分（`ledgerPoints`，由 `ledger_total : ledgerPoints = 3436` 在编译期锁定）。
 
 ## 四层结构
 
