@@ -2700,4 +2700,54 @@ theorem psi_lower_of_buthe
   have hb := h x (by linarith) h2
   linarith [hb, hmain]
 
+
+/-- **研究台任务 ⇒ 我们的接口（下界侧）**：BKLNW 型显式下界
+`x − ψ(x) < 1.93378e-8·x`（`e⁴⁰ ≤ x ≤ e⁴⁵`）蕴含
+`−(x/(2520·log x)) ≤ ψ(x) − x`，因为 `1.93378e-8·2520·log x ≤ 1`（`log x ≤ 45`）。 -/
+theorem psi_lower_of_bklnw
+    (h : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 45 →
+      x - Chebyshev.psi x < 1.93378e-8 * x)
+    {x : Real} (h1 : Real.exp 40 ≤ x) (h2 : x ≤ Real.exp 45) :
+    -(x / (2520 * Real.log x)) ≤ Chebyshev.psi x - x := by
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < Real.exp 40 := Real.exp_pos 40
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos (by
+    have : (1 : Real) < Real.exp 40 := by
+      have := Real.exp_pos 40
+      nlinarith [Real.one_lt_exp_iff.mpr (by norm_num : (0 : Real) < 40)]
+    linarith)
+  have hlog45 : Real.log x ≤ 45 := by
+    have := Real.log_le_log hxpos h2
+    rwa [Real.log_exp] at this
+  have hmain : 1.93378e-8 * x ≤ x / (2520 * Real.log x) := by
+    rw [le_div_iff₀ (by positivity : (0 : Real) < 2520 * Real.log x)]
+    nlinarith [hlog45, hlogpos, hxpos]
+  have hb := h x h1 h2
+  have hb' : -(1.93378e-8 * x) ≤ Chebyshev.psi x - x := by linarith [hb]
+  linarith [hb', hmain]
+
+
+/-- **双向桥**：研究台的 Table 8 任务（`|ψ(x) − x| < 1.93378e-8·x`，`e⁴⁰ ≤ x ≤ e¹⁰⁰`）
+蕴含我们的 `PsiExplicit` 在该区间上成立（双侧）。 -/
+theorem psiExplicit_of_bklnw
+    (h : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| < 1.93378e-8 * x)
+    {x : Real} (h1 : Real.exp 40 ≤ x) (h2 : x ≤ Real.exp 100) :
+    |Chebyshev.psi x - x| ≤ x / (2520 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < Real.exp 40 := Real.exp_pos 40
+    linarith
+  have hlogpos : 0 < Real.log x := by
+    have h1' : (1 : Real) < Real.exp 40 := Real.one_lt_exp_iff.mpr (by norm_num)
+    exact Real.log_pos (by linarith)
+  have hlog100 : Real.log x ≤ 100 := by
+    have := Real.log_le_log hxpos h2
+    rwa [Real.log_exp] at this
+  have hb := h x h1 h2
+  have hmain : 1.93378e-8 * x ≤ x / (2520 * Real.log x) := by
+    rw [le_div_iff₀ (by positivity : (0 : Real) < 2520 * Real.log x)]
+    nlinarith [hlog100, hlogpos, hxpos]
+  linarith [hb.le, hmain]
+
 end GoldbachAP
