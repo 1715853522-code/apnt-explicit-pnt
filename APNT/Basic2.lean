@@ -2618,4 +2618,41 @@ theorem apnt_main_bounds {x : Nat} (hx : 8000000000 ≤ x) :
   · intro q hq
     exact exists_class_ge hx hq
 
+
+/-- **既约性只依赖剩余类**：`Coprime (n % q) q ↔ Coprime n q`。 -/
+theorem coprime_mod (n q : Nat) : Nat.Coprime (n % q) q ↔ Nat.Coprime n q := by
+  unfold Nat.Coprime
+  rw [show Nat.gcd (n % q) q = Nat.gcd n q from Nat.ModEq.gcd_eq (Nat.mod_modEq n q)]
+
+
+/-- 非既约类的统一上界：`¬Coprime a q` 时 `ψ_AP(x;q,a) ≤ x/(2520·log x)`。 -/
+theorem psiAP_nonCoprime_le {x q a : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 105)
+    (h : ¬ Nat.Coprime a q) :
+    psiAP x q a ≤ (x : Real) / (2520 * Real.log (x : Real)) := by
+  have h1 : psiAP x q a ≤ psiNonCoprime x q := psiAP_le_nonCoprime_of_not_coprime h
+  have h2 : psiNonCoprime x q ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) :=
+    correctionExplicit_holds x q hq hq' hx
+  have h3 : (3 : Real) * ((840 : Real) * Real.log (x : Real)) = 2520 * Real.log (x : Real) := by ring
+  rw [h3] at h2
+  linarith [h1, h2]
+
+/-- 用 `Fin q` 索引的类分解：`∑_{a : Fin q} ψ_AP(x;q,a) = ψ(x)`。 -/
+theorem sum_psiAP_fin {x q : Nat} (hq : 0 < q) :
+    ∑ a : Fin q, psiAP x q a.val = Chebyshev.psi x := by
+  classical
+  have hfib := Finset.sum_fiberwise (Finset.range (x + 1))
+    (fun n => (⟨n % q, Nat.mod_lt n hq⟩ : Fin q))
+    (fun n => ArithmeticFunction.vonMangoldt n)
+  rw [sum_range_vonMangoldt_eq_psi] at hfib
+  rw [← hfib]
+  refine Finset.sum_congr rfl ?_
+  intro a _
+  unfold psiAP
+  congr 1
+  apply Finset.filter_congr
+  intro n _
+  have hmod : a.val % q = a.val := Nat.mod_eq_of_lt a.isLt
+  rw [hmod]
+  exact (Fin.ext_iff (a := (⟨n % q, Nat.mod_lt n hq⟩ : Fin q)) (b := a)).symm
+
 end GoldbachAP
