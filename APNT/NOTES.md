@@ -420,3 +420,22 @@ Büthe 界 (-(0.94√x) ≤ ψ−x)  ⇒  PsiExplicit 的下半侧 (-(x/(2520 lo
 
 `6720 = 8 × 840`，所以研究台这条任务比 BMOR 需要的紧 **8 倍**；桥只需一次 `field_simp`。
 定义域：`31 ≤ q ≤ 105`、`a` 与 `q` 既约、`x ≥ 10¹²`。
+## DeskLedger：一句话的下游接口
+
+```lean
+structure DeskLedger where
+  buthe      : ∀ x, 10^10 ≤ x → x ≤ 10^19 → -(0.94√x) ≤ ψ x - x
+  bklnw      : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x - x| < 1.93378e-8 * x
+  deviations : ∀ q a x, 31 ≤ q ≤ 105 → ... → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
+```
+
+三条推论：
+
+| 定理 | 从账本得到 |
+|---|---|
+| `ledger_psi_lower` | `-(x/(2520 log x)) ≤ ψ x - x`（[10¹²,10¹⁹]） |
+| `ledger_psi_both` | `\|ψ x - x\| ≤ x/(2520 log x)`（[e⁴⁰,e¹⁰⁰]） |
+| `ledger_bmor` | `\|ψ_AP - x/φ\| ≤ x/(840 log x)`（31≤q≤105，x≥10¹²） |
+
+也就是说：**整个 BMOR 路线的剩余义务，现在是一个含三个字段的结构体**。
+谁填满它，谁就一次性拿到本工件的全部结论；没填满，也知道差在哪一块。
