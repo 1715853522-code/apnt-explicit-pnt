@@ -2963,4 +2963,52 @@ theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
 /-- 工单分值清单（编译期事实）。 -/
 theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548, 968] := rfl
 
+
+/-- 低段数值事实：`x ∈ [8·10⁹, 9·10⁹]` 时 `4√x + log x ≤ x/(840·log x)`。
+用 `log x ≤ 34·log 2 ≤ 23.57`（因 `x ≤ 9·10⁹ ≤ 2³⁴`）与 `√x ≥ 89442`。 -/
+theorem four_sqrt_add_log_le {x : Real} (h1 : (8 : Real) * 10 ^ (9 : Nat) ≤ x)
+    (h2 : x ≤ (9 : Real) * 10 ^ (9 : Nat)) :
+    4 * Real.sqrt x + Real.log x ≤ x / (840 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < (8 : Real) * 10 ^ (9 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < x := by
+    have : (1 : Real) < (8 : Real) * 10 ^ (9 : Nat) := by norm_num
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos hx1
+  have hx34 : x ≤ (2 : Real) ^ (34 : Nat) := by
+    have : (9 : Real) * 10 ^ (9 : Nat) ≤ (2 : Real) ^ (34 : Nat) := by norm_num
+    linarith
+  have hlog : Real.log x ≤ 34 * Real.log 2 := by
+    have h := Real.log_le_log hxpos hx34
+    rwa [Real.log_pow] at h
+  have hlog2 : Real.log 2 ≤ 0.69315 := log_two_bounds.2
+  have hlog23 : Real.log x ≤ 23.57 := by linarith
+  have hsqrt : (89442 : Real) ≤ Real.sqrt x := by
+    have hsq : (89442 : Real) ^ 2 ≤ x := by
+      have : ((89442 : Real)) ^ 2 = 7999871364 := by norm_num
+      linarith [h1]
+    calc (89442 : Real) = Real.sqrt ((89442 : Real) ^ 2) := by
+          rw [Real.sqrt_sq (by norm_num)]
+      _ ≤ Real.sqrt x := Real.sqrt_le_sqrt hsq
+  rw [le_div_iff₀ (by positivity : (0 : Real) < 840 * Real.log x)]
+  have hx_sq : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt (le_of_lt hxpos)
+  have hnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+  nlinarith [hlog23, hsqrt, hnn, hx_sq, hlogpos]
+
+/-- **低段桥**：研究台 `cut-09d6deb0…` 的 `4√x + log x` 界 ⇒ 低段的 BMOR。 -/
+theorem bmor_of_low_range
+    (h : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (9 : Real) * 10 ^ (9 : Nat) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real)) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (9 : Real) * 10 ^ (9 : Nat) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop h1 h2
+  have hb := h q a x hq hq' ha hcop h1 h2
+  have hnum := four_sqrt_add_log_le h1 h2
+  linarith [hb, hnum]
+
 end GoldbachAP
