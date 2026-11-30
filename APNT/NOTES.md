@@ -454,3 +454,14 @@ structure TaskMeta where
 合计 `ledgerPoints = 2468` 分。
 
 取消注释文件末尾的 `#eval ledgerReport` 即可在编译时打印整张工单。
+## 工单自校验
+
+| 定理 | 内容 |
+|---|---|
+| `ledger_size` | `ledgerReport.length = 4` |
+| `ledger_total` | `ledgerPoints = 2468` |
+| `ledger_feeds` | 四条任务分别喂：`PsiExplicit lower` / `both sides` / `BMOR` / `BMOR` |
+| `ledger_point_list` | 分值列表 `[740, 632, 548, 548]` |
+
+四条都是 `rfl` / `decide` 级别的编译期事实：**改任何分值、删任何一条任务，都会编译失败**。
+文档的完整性从此由编译器负责。
