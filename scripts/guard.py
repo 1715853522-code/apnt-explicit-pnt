@@ -16,7 +16,7 @@ LEAN = ROOT / "APNT" / "Basic2.lean"
 MANIFEST = ROOT / "APNT" / "MANIFEST.md"
 NOTES = ROOT / "APNT" / "NOTES.md"
 
-EXPECTED_POINTS = [740, 632, 548, 548]
+EXPECTED_POINTS = [740, 632, 548, 548, 968]
 failures = []
 
 
