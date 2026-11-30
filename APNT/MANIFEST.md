@@ -22,7 +22,7 @@
 | `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
 | `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`917D125222F0AC0397985BBAA9A04148268F5F9DBF702A7029C1F95CBD1A953D`
+`Basic2.lean` 完整 SHA-256：`6029A006CC40729F7854DC3D12FFD4B3FA878EFCDBA529CB8D2C21480B0D6795`
 
 ## 验证记录（2026-11-30）
 
@@ -36,16 +36,16 @@
     import APNT.Basic2 + #check
     → 通过（见 ImportTest.lean）
 
-    #print axioms（全部 89 条声明，逐条）
-    → 89/89 均为 [propext, Classical.choice, Quot.sound]
+    #print axioms（全部 91 条声明，逐条）
+    → 91/91 均为 [propext, Classical.choice, Quot.sound]
     → 非标准公理 0 条，sorryAx 0 处
 
 ## 规模
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 1934 |
-| 声明数 | 89 |
+| 行数 | 1955 |
+| 声明数 | 91 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
 
