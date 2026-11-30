@@ -1820,4 +1820,62 @@ theorem bmor_q10_relaxed
         have h1 : (1 / 3 + 2 / 9 + 4 / 9 : Real) = 1 := by norm_num
         rw [h1, one_mul]
 
+
+/-- 预算版的等分布界：`‖S‖ ≤ b·X`、`C ≤ c·X` ⇒ `|ψ_AP − ψ/φ| ≤ (b + c)·X`。 -/
+theorem equi_budget {x q a : Nat} [NeZero q] (hunit : IsUnit (a : ZMod q)) {b c : Real}
+    (hS : ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+        chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+      ≤ b * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hC : psiNonCoprime x q ≤ c * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hb : 0 ≤ b) (hc : 0 ≤ c) :
+    |(psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real)|
+      ≤ (b + c) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+  have h := psiAP_sub_psi_div_le (x := x) (q := q) (a := a)
+    (A := b * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (B := c * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    hunit hS hC (by positivity) (by positivity)
+  calc |(psiAP x q a : Real) - Chebyshev.psi (x : Real) / (q.totient : Real)|
+      ≤ b * ((x : Real) / ((840 : Real) * Real.log (x : Real)))
+        + c * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := h
+    _ = (b + c) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by ring
+
+/-- `PsiExplicit` 蕴含 `q ≤ 10` 松弛版所需的 `4/9` 预算。 -/
+theorem psi_explicit_fourNinths (h : PsiExplicit) :
+    ∀ x : Nat, 8000000000 ≤ x →
+      |Chebyshev.psi (x : Real) - (x : Real)|
+        ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+  intro x hx
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h' : (1 : Nat) < x := by omega
+    exact_mod_cast h'
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hX : (0 : Real) ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by positivity
+  have h1 := h x hx
+  have hEq : (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+      = (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+    field_simp
+  rw [hEq] at h1
+  calc |Chebyshev.psi (x : Real) - (x : Real)|
+      ≤ (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := h1
+    _ ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) :=
+        mul_le_mul_of_nonneg_right (by norm_num) hX
+
+/-- 一致性：`PsiExplicit` + 非主特征界 ⇒ `q ≤ 10` 的 BMOR 结论（走松弛版）。 -/
+theorem bmor_q10_of_psi (hpsi : PsiExplicit)
+    (hchi : ∀ (q : Nat) [NeZero q], NonPrincipalExplicit q) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) := by
+  refine bmor_q10_relaxed (psi_explicit_fourNinths hpsi) ?_
+  intro q _ a x hq hq10 ha hcop hx
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h' : (1 : Nat) < x := by omega
+    exact_mod_cast h'
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have h := hchi q a x hcop hx
+  have hEq : (x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))
+      = (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real))) := by
+    field_simp
+  rwa [hEq] at h
+
 end GoldbachAP
