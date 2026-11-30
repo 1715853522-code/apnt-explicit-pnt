@@ -2592,4 +2592,30 @@ theorem class_sandwich {x q a : Nat} [NeZero q] (hequi : EquidistributionExplici
     have h3 : Chebyshev.psi (x : Real) ≤ 1.3883 * (x : Real) := psi_upper_explicit_13883 hx
     linarith [h1, h2, h3]
 
+
+/-- **首页定理**：把当前可证的显式界一次说清（`x ≥ 8·10⁹`）。
+
+* `ψ(x)/x ∈ [0.692, 1.3883]`；
+* 零类 `ψ_AP(x;q,0) ≤ x/(2520·log x)`（`3 ≤ q ≤ 105`）；
+* 既约池子 `≥ 0.69x`；
+* 鸽巢：存在一个类 `≥ 0.692x/q`。 -/
+theorem apnt_main_bounds {x : Nat} (hx : 8000000000 ≤ x) :
+    ((0.692 : Real) ≤ Chebyshev.psi (x : Real) / (x : Real)
+      ∧ Chebyshev.psi (x : Real) / (x : Real) ≤ 1.3883)
+    ∧ (∀ (q : Nat), 3 ≤ q → q ≤ 105 →
+        psiAP x q 0 ≤ (x : Real) / (2520 * Real.log (x : Real)))
+    ∧ (∀ (q : Nat), 3 ≤ q → q ≤ 105 →
+        (0.69 : Real) * (x : Real)
+          ≤ ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+              ArithmeticFunction.vonMangoldt n)
+    ∧ (∀ (q : Nat), 1 ≤ q →
+        ∃ a ∈ Finset.range q, (0.692 : Real) * (x : Real) / (q : Real) ≤ psiAP x q a) := by
+  refine ⟨psi_ratio_bounds hx, ?_, ?_, ?_⟩
+  · intro q hq hq'
+    exact psiAP_zero_class_le hx hq hq'
+  · intro q hq hq'
+    exact coprime_part_ge hx hq hq'
+  · intro q hq
+    exact exists_class_ge hx hq
+
 end GoldbachAP
