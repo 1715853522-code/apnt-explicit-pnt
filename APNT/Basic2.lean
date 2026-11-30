@@ -1977,4 +1977,35 @@ theorem bmor_q10_budgets {a b : Real} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b
         linarith [hab]
     _ = (x : Real) / ((840 : Real) * Real.log (x : Real)) := one_mul _
 
+
+/-- 前沿的另一端点：`a = 5/9`（PNT 更松）、`b = 2/9`（χ 更严）。 -/
+theorem bmor_q10_pnt59
+    (hpsi : ∀ x : Nat, 8000000000 ≤ x →
+      |Chebyshev.psi (x : Real) - (x : Real)|
+        ≤ (5 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hS : ∀ (q : Nat) [NeZero q] (a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q →
+      8000000000 ≤ x →
+      ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+        ≤ (2 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) :=
+  bmor_q10_budgets (a := 5 / 9) (b := 2 / 9) (by norm_num) (by norm_num) (by norm_num) hpsi hS
+
+/-- 一致性：`bmor_q10_relaxed` 正是前沿在 `a = 4/9, b = 1/3` 的实例。 -/
+theorem bmor_q10_relaxed_via_frontier
+    (hpsi : ∀ x : Nat, 8000000000 ≤ x →
+      |Chebyshev.psi (x : Real) - (x : Real)|
+        ≤ (4 / 9) * ((x : Real) / ((840 : Real) * Real.log (x : Real))))
+    (hS : ∀ (q : Nat) [NeZero q] (a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q →
+      8000000000 ≤ x →
+      ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+        ≤ (1 / 3) * ((x : Real) / ((840 : Real) * Real.log (x : Real)))) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 10 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / ((840 : Real) * Real.log (x : Real)) :=
+  bmor_q10_budgets (a := 4 / 9) (b := 1 / 3) (by norm_num) (by norm_num) (by norm_num) hpsi hS
+
 end GoldbachAP
