@@ -1549,4 +1549,28 @@ theorem psiAP_le_nonCoprime_of_not_coprime {x q a : Nat} (h : ¬ Nat.Coprime a q
     exact Nat.coprime_iff_gcd_eq_one.mpr hgcd2.symm
   · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
 
+
+/-- **既约类被"既约部分"支配**：`Coprime a q` 时，整个类 `n ≡ a (mod q)` 都既约，
+于是 `ψ_AP(x;q,a) ≤ ψ(x) − C(x,q)`（即类和对修正项取补）。 -/
+theorem psiAP_le_psi_sub_nonCoprime {x q a : Nat} (h : Nat.Coprime a q) :
+    psiAP x q a ≤ Chebyshev.psi x - psiNonCoprime x q := by
+  have hA : Chebyshev.psi x - psiNonCoprime x q
+      = ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n := by
+    have hsum := psi_eq_coprime_add_not x q
+    unfold psiNonCoprime
+    linarith
+  rw [hA]
+  unfold psiAP
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnx, hmod⟩ := hn
+    refine ⟨hnx, ?_⟩
+    have hga : Nat.gcd a q = 1 := Nat.coprime_iff_gcd_eq_one.mp h
+    have hgn : Nat.gcd n q = Nat.gcd a q := Nat.ModEq.gcd_eq hmod
+    rw [hga] at hgn
+    exact Nat.coprime_iff_gcd_eq_one.mpr hgn
+  · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
+
 end GoldbachAP
