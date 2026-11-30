@@ -1,119 +1,33 @@
 # APNT — 显式 AP-PNT 的 Lean 4 骨架
 
-目标命题：`|ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x)`，`3 ≤ q ≤ 105`，`x ≥ 8·10⁹`
-（哥德巴赫研究台 `L-goldbach-fixed-ap-bmor-psi` 路线的解析输入）。
+目标命题：`|ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x)`，`3 ≤ q ≤ 105`，`x ≥ 8·10⁹`。
 
-## 构建与复用
+## 构建
 
-    cd D:\goldbach-work\lean
-    lake env lean APNT\Basic2.lean      # 直接检查
-    lake build APNT                     # 生成 olean 后可 import APNT.Basic2
+    cd goldbach-work/lean
+    lake build APNT          # 然后 import APNT.Basic2
+    lake env lean APNT/Basic2.lean
 
 Lean 4.36.0 + Mathlib `fc4f59e577`。
 
 ## 状态
 
-* 行数 1205，声明 68，占位符 0
-* 公理：`propext`、`Classical.choice`、`Quot.sound`
-* SHA-256：`1A09919E850101A6BF53EB3686BAAC9A34276C4A1BAC02E7C6AB801EB880B617`
+* 1955 行，91 条声明，0 占位符
+* 公理：`propext`、`Classical.choice`、`Quot.sound`（91 条逐条核验）
+* SHA-256：`6029A006CC40729F7854DC3D12FFD4B3FA878EFCDBA529CB8D2C21480B0D6795`
 
-## 主定理
+## 归约结构（九条路径）
 
-    bmor_of_two      : PsiExplicit → (∀ q, NonPrincipalExplicit q) → BMORExplicit
-    cut_task_of_two  : 同上 ⇒ 研究台下发的拆题冻结命题
+| 定理 | 输入 | 结论域 |
+|---|---|---|
+| `bmor_of_components` | PNT 1/3、χ 1/3、C 1/3 | q ≤ 105 |
+| `bmor_of_two` | PNT 1/3、χ 1/3 | q ≤ 105 |
+| `bmor_of_pnt_and_equi` | PNT 1/3、等分布 2/3 | q ≤ 105 |
+| `bmor_of_pnt_and_chi` | PNT、χ | q ≤ 105 |
+| `bmor_of_budgets` | `a + b ≤ 1` | q ≤ 105 |
+| `bmor_of_three_budgets` | `a + b + c ≤ 1` | q ≤ 105 |
+| `bmor_q10_budgets` | `a + b ≤ 7/9` | q ≤ 10 |
+| `bmor_q10_relaxed` / `bmor_q10_pnt59` | 前沿的两个端点 | q ≤ 10 |
 
-## 已闭合（无条件）
-
-* `correctionExplicit_holds`：修正项 `C(x,q) ≤ x/(2520·log x)`（组合计数 + ω≤3 + 数值不等式）
-* `nonPrincipal_of_card_one` / `nonPrincipal_two`：平凡特征情形（q ∈ {1,2}）
-* `psiAP_tendsto` / `psiAP_asymptotic` / `psiAP_error_eventually`：定性侧（接 Mathlib 的 PNT-AP）
-* `psi_div_tendsto_of_explicit`：定量 ⇒ 定性
-* `sum_psiAP_ge`：类平均的显式下界 `0.693x − log(x+2)`
-* `psiAP_le_log4_sqrt`：显式上界 `1.386x + 2√x·log x`
-
-## 未闭合（研究级）
-
-* `PsiExplicit`：显式 PNT，相对精度 `1/(2520·log x)`（`psiExplicit_relative`）
-* `NonPrincipalExplicit q`（q ≥ 3）：逐特征显式界（`nonPrincipal_of_each` 已归约）
-
-## 文件
-
-| 文件 | 作用 |
-|---|---|
-| `Basic2.lean` | Lean 主体 |
-| `MANIFEST.md` | 哈希、环境、验证记录 |
-| `CORRECTION.md` | 修正项完整证明链 |
-| `NOTES.md` | 七层结构 + 复用方式 + 踩坑清单 + 数值差距表 |
-| `README.md` / `README.en.md` | 中英文清单 |
-| `ImportTest.lean` | `import APNT.Basic2` 冒烟测试 |
-
-## 声明清单
-
-- `psiAP`
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- `:`
-- ``
-- ``
-- `:`
-- `psiTwist`
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- `psiNonCoprime`
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- `:`
-- ``
-- `:`
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- `:`
-- ``
-- ``
-- `:`
-- ``
-- ``
-- ``
-- ``
-- `:`
-- `:`
-- `:`
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- ``
-- `:`
-- `:`
-- ``
-- `:`
-- ``
-- ``
-- `:`
-- ``
+无条件闭合：`correctionExplicit_holds`、`correction_q10`、`nonPrincipal_of_card_one`。
+未闭合（研究级）：`PsiExplicit`、`NonPrincipalExplicit q`（q ≥ 3）。
