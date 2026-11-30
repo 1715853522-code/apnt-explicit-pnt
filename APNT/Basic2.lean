@@ -2484,4 +2484,58 @@ theorem exists_class_ge {x q : Nat} (hx : 8000000000 ≤ x) (hq : 1 ≤ q) :
   rw [hqeq] at hlt
   linarith [hpsi, hlt]
 
+
+/-- **`q ≤ 10` 的既约池子下界**：用 `2/9` 的修正预算，常数提到 `0.6919`。 -/
+theorem coprime_part_ge_q10 {x q : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 10) :
+    (0.6919 : Real) * (x : Real)
+      ≤ ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h : (0 : Nat) < x := by omega
+    exact_mod_cast h
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hlog1 : (22 : Real) ≤ Real.log (x : Real) := by
+    have h2p : ((2 : Real) ^ 32) = 4294967296 := by norm_num
+    have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
+    have hle : ((2 : Real) ^ 32) ≤ (x : Real) := by
+      rw [h2p]
+      linarith [hxR]
+    have hlog_le : Real.log ((2 : Real) ^ 32) ≤ Real.log (x : Real) :=
+      Real.log_le_log (by positivity) hle
+    have heq : Real.log ((2 : Real) ^ 32) = 32 * Real.log 2 := by
+      rw [Real.log_pow]
+      norm_num
+    rw [heq] at hlog_le
+    linarith [Real.log_two_gt_d9, hlog_le]
+  have hsum := psi_eq_coprime_add_not x q
+  have hpsi : (0.692 : Real) * (x : Real) ≤ Chebyshev.psi (x : Real) := psi_lower_explicit_692 hx
+  have hC : psiNonCoprime x q ≤ (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real)))) :=
+    correction_q10 hq hq' (by omega) hx
+  have hsmall : (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real))))
+      ≤ (0.0001 : Real) * (x : Real) := by
+    rw [show (2 / 3) * ((x : Real) / (3 * ((840 : Real) * Real.log (x : Real))))
+        = (x : Real) / (3780 * Real.log (x : Real)) from by field_simp; ring]
+    rw [div_le_iff₀ (by positivity : (0 : Real) < 3780 * Real.log (x : Real))]
+    nlinarith [hxpos, hlog1]
+  have hkey : Chebyshev.psi (x : Real) - psiNonCoprime x q
+      = ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n := by
+    unfold psiNonCoprime
+    linarith [hsum]
+  rw [← hkey]
+  linarith [hpsi, hC, hsmall, hxpos]
+
+/-- **零类的强上界**：`ψ_AP(x;q,0) ≤ x/(2520·log x)`（零类被修正项整体吸收）。 -/
+theorem psiAP_zero_class_le {x q : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 105) :
+    psiAP x q 0 ≤ (x : Real) / (2520 * Real.log (x : Real)) := by
+  have h1 : psiAP x q 0 ≤ psiNonCoprime x q := psiAP_zero_le_nonCoprime (by omega)
+  have h2 : psiNonCoprime x q ≤ (x : Real) / (3 * ((840 : Real) * Real.log (x : Real))) :=
+    correctionExplicit_holds x q hq hq' hx
+  have h3 : (3 : Real) * ((840 : Real) * Real.log (x : Real)) = 2520 * Real.log (x : Real) := by ring
+  rw [h3] at h2
+  linarith [h1, h2]
+
 end GoldbachAP
