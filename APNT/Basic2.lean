@@ -2750,4 +2750,53 @@ theorem psiExplicit_of_bklnw
     nlinarith [hlog100, hlogpos, hxpos]
   linarith [hb.le, hmain]
 
+
+/-- 研究台的两条"偏差"任务（正/负各一条）合起来就是逐类双侧界。 -/
+theorem abs_deviation_of_one_sided
+    (hpos : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      (psiAP x q a : Real) - (x : Real) / (q.totient : Real)
+        ≤ (x : Real) / (6720 * Real.log (x : Real)))
+    (hneg : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      -((psiAP x q a : Real) - (x : Real) / (q.totient : Real))
+        ≤ (x : Real) / (6720 * Real.log (x : Real))) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  have hlo : -((x : Real) / (6720 * Real.log (x : Real)))
+      ≤ (psiAP x q a : Real) - (x : Real) / (q.totient : Real) := by
+    have h' := hneg q a x hq hq' ha hcop hx
+    linarith [h']
+  exact abs_le.mpr ⟨hlo, hpos q a x hq hq' ha hcop hx⟩
+
+/-- **研究台逐类偏差 ⇒ BMOR**：`x/(6720·log x)` 比 BMOR 所需的 `x/(840·log x)` 紧 8 倍。 -/
+theorem bmor_of_deviations
+    (h : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real))) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  have hxpos : (0 : Real) < (x : Real) := by
+    have : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < (x : Real) := by
+    have : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hb := h q a x hq hq' ha hcop hx
+  have hEq : (x : Real) / (6720 * Real.log (x : Real))
+      = (x : Real) / (840 * Real.log (x : Real)) / 8 := by
+    field_simp
+    ring
+  rw [hEq] at hb
+  have h8 : (0 : Real) < (x : Real) / (840 * Real.log (x : Real)) := by positivity
+  linarith [hb, h8]
+
 end GoldbachAP
