@@ -2421,4 +2421,44 @@ theorem psi_ratio_bounds {x : Nat} (hx : 8000000000 ≤ x) :
       Chebyshev.psi (x : Real) / (x : Real) ≤ 1.3883 :=
   ⟨psi_ratio_lower_692 hx, psi_ratio_upper_13883 hx⟩
 
+
+/-- **既约部分的下界**：`q ≤ 105`、`x ≥ 8·10⁹` 时，与 `q` 既约的素数幂质量至少 `0.69·x`。
+（`ψ = 既约部分 + 修正项`，而修正项至多 `x/(2520·log x)`，远小于 `0.002x`。） -/
+theorem coprime_part_ge {x q : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 105) :
+    (0.69 : Real) * (x : Real)
+      ≤ ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h : (0 : Nat) < x := by omega
+    exact_mod_cast h
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h : (1 : Nat) < x := by omega
+    exact_mod_cast h
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hlog1 : (1 : Real) ≤ Real.log (x : Real) := by
+    have h8 : Real.log 8 ≤ Real.log (x : Real) :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast (by omega : 8 ≤ x))
+    have hl8 : Real.log 8 = 3 * Real.log 2 := by
+      rw [show (8 : Real) = 2 ^ 3 by norm_num, Real.log_pow]
+      norm_num
+    rw [hl8] at h8
+    linarith [Real.log_two_gt_d9, h8]
+  have hsum := psi_eq_coprime_add_not x q
+  have hpsi : (0.692 : Real) * (x : Real) ≤ Chebyshev.psi (x : Real) := psi_lower_explicit_692 hx
+  have hC : psiNonCoprime x q ≤ (x : Real) / (2520 * Real.log (x : Real)) := by
+    have h := correctionExplicit_holds x q hq hq' hx
+    have h3 : (3 : Real) * ((840 : Real) * Real.log (x : Real)) = 2520 * Real.log (x : Real) := by
+      ring
+    rwa [h3] at h
+  have hsmall : (x : Real) / (2520 * Real.log (x : Real)) ≤ (0.002 : Real) * (x : Real) := by
+    rw [div_le_iff₀ (by positivity : (0 : Real) < 2520 * Real.log (x : Real))]
+    nlinarith [hxpos, hlog1]
+  have hkey : Chebyshev.psi (x : Real) - psiNonCoprime x q
+      = ∑ n ∈ (Finset.range (x + 1)).filter (fun n => Nat.Coprime n q),
+          ArithmeticFunction.vonMangoldt n := by
+    unfold psiNonCoprime
+    linarith [hsum]
+  rw [← hkey]
+  linarith [hpsi, hC, hsmall, hxpos]
+
 end GoldbachAP
