@@ -2300,4 +2300,125 @@ theorem psi_lower_explicit_69199 {x : Nat} (hx : 8000000000 ≤ x) :
   have hxbig : (70000 : Real) ≤ (x : Real) := by linarith
   nlinarith [h1, hlog2, h4, hxbig]
 
+
+/-- `x ≥ 8·10⁹ ⇒ x^(1/16) ≥ 4`（`4¹⁶ = 4294967296`）。 -/
+theorem rpow_sixteenth_ge_four {x : Real} (hx : 8000000000 ≤ x) : 4 ≤ x ^ (1 / 16 : Real) := by
+  have h4 : ((4 : Real) ^ 16) = 4294967296 := by norm_num
+  have hle : ((4 : Real) ^ 16) ≤ x := by rw [h4]; linarith
+  have hmono := Real.rpow_le_rpow (by positivity : (0 : Real) ≤ (4 : Real) ^ 16) hle
+    (by norm_num : (0 : Real) ≤ 1 / 16)
+  have heq : ((4 : Real) ^ 16) ^ (1 / 16 : Real) = 4 := by
+    rw [← Real.rpow_natCast (4 : Real) 16, ← Real.rpow_mul (by norm_num : (0 : Real) ≤ 4)]
+    norm_num
+  rwa [heq] at hmono
+
+/-- 显式上界第三档：`ψ(x) ≤ 1.3883·x`（`t = 1/16` 的 log 估计）。 -/
+theorem psi_upper_explicit_13883 {x : Nat} (hx : 8000000000 ≤ x) :
+    Chebyshev.psi (x : Real) ≤ 1.3883 * (x : Real) := by
+  have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have hx0 : (0 : Real) < (x : Real) := by linarith
+  have hx1 : (1 : Nat) ≤ x := by omega
+  have hbase := psi_le_log4_add_sqrt (x := x) hx1
+  have hlog4 : Real.log 4 ≤ 1.3863 := by
+    have h4eq : Real.log 4 = 2 * Real.log 2 := by
+      rw [show (4 : Real) = 2 ^ 2 by norm_num, Real.log_pow]
+      norm_num
+    rw [h4eq]
+    linarith [log_two_bounds.2]
+  have hlogx : Real.log (x : Real) ≤ 16 * (x : Real) ^ (1 / 16 : Real) := by
+    have h := Real.log_le_rpow_div (le_of_lt hx0) (by norm_num : (0 : Real) < 1 / 16)
+    have hEq : (x : Real) ^ (1 / 16 : Real) / (1 / 16) = 16 * (x : Real) ^ (1 / 16 : Real) := by
+      field_simp
+    linarith [h, hEq]
+  have hx716 : (16384 : Real) ≤ (x : Real) ^ (7 / 16 : Real) := by
+    have h4 : (4 : Real) ≤ (x : Real) ^ (1 / 16 : Real) := rpow_sixteenth_ge_four hxR
+    have h7 : (4 : Real) ^ 7 ≤ ((x : Real) ^ (1 / 16 : Real)) ^ 7 :=
+      pow_le_pow_left₀ (by norm_num) h4 7
+    have heq : ((x : Real) ^ (1 / 16 : Real)) ^ 7 = (x : Real) ^ (7 / 16 : Real) := by
+      rw [← Real.rpow_natCast ((x : Real) ^ (1 / 16 : Real)) 7, ← Real.rpow_mul (le_of_lt hx0)]
+      norm_num
+    rw [← heq]
+    norm_num at h7 ⊢
+    linarith
+  have h916 : (16384 : Real) * (x : Real) ^ (9 / 16 : Real) ≤ (x : Real) := by
+    have hpos : (0 : Real) ≤ (x : Real) ^ (9 / 16 : Real) := Real.rpow_nonneg (le_of_lt hx0) _
+    calc (16384 : Real) * (x : Real) ^ (9 / 16 : Real)
+        ≤ (x : Real) ^ (7 / 16 : Real) * (x : Real) ^ (9 / 16 : Real) :=
+          mul_le_mul_of_nonneg_right hx716 hpos
+      _ = (x : Real) := by
+          rw [← Real.rpow_add hx0]
+          norm_num
+  have hstep : 2 * Real.sqrt (x : Real) * Real.log (x : Real)
+      ≤ 32 * (x : Real) ^ (9 / 16 : Real) := by
+    rw [Real.sqrt_eq_rpow]
+    calc 2 * (x : Real) ^ (1 / 2 : Real) * Real.log (x : Real)
+        ≤ 2 * (x : Real) ^ (1 / 2 : Real) * (16 * (x : Real) ^ (1 / 16 : Real)) := by
+          apply mul_le_mul_of_nonneg_left hlogx
+          positivity
+      _ = 32 * ((x : Real) ^ (1 / 2 : Real) * (x : Real) ^ (1 / 16 : Real)) := by ring
+      _ = 32 * (x : Real) ^ (9 / 16 : Real) := by
+          rw [← Real.rpow_add hx0]
+          norm_num
+  have h32 : 32 * (x : Real) ^ (9 / 16 : Real) ≤ (1 / 512 : Real) * (x : Real) := by
+    have h1 : 32 * (x : Real) ^ (9 / 16 : Real) ≤ 32 * ((x : Real) / 16384) := by
+      have := h916
+      have hpos : (0 : Real) ≤ (x : Real) ^ (9 / 16 : Real) := Real.rpow_nonneg (le_of_lt hx0) _
+      nlinarith [this, hpos]
+    have h2 : 32 * ((x : Real) / 16384) ≤ (1 / 512 : Real) * (x : Real) := by
+      rw [mul_div]
+      nlinarith [hx0]
+    linarith [h1, h2]
+  calc Chebyshev.psi (x : Real)
+      ≤ Real.log 4 * (x : Real) + 2 * Real.sqrt (x : Real) * Real.log (x : Real) := hbase
+    _ ≤ 1.3863 * (x : Real) + 32 * (x : Real) ^ (9 / 16 : Real) := by
+        have h4x : Real.log 4 * (x : Real) ≤ 1.3863 * (x : Real) :=
+          mul_le_mul_of_nonneg_right hlog4 (le_of_lt hx0)
+        linarith [h4x, hstep]
+    _ ≤ 1.3863 * (x : Real) + (1 / 512 : Real) * (x : Real) := by linarith [h32]
+    _ ≤ 1.3883 * (x : Real) := by nlinarith [hx0]
+
+/-- 下界第三档：`0.692·x ≤ ψ(x)`。 -/
+theorem psi_lower_explicit_692 {x : Nat} (hx : 8000000000 ≤ x) :
+    (0.692 : Real) * (x : Real) ≤ Chebyshev.psi (x : Real) := by
+  have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have hx0 : (0 : Real) ≤ (x : Real) := by linarith
+  have h1 : ((x : Real) - 1) * Real.log 2 - Real.log ((x : Real) + 2) ≤ Chebyshev.psi (x : Real) :=
+    Chebyshev.psi_ge' hx0
+  have hlog2 : (0.6931 : Real) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have h4 : Real.log ((x : Real) + 2) ≤ (x : Real) / 1000 := log_add_two_le hxR
+  have hxbig : (7000 : Real) ≤ (x : Real) := by linarith
+  nlinarith [h1, hlog2, h4, hxbig]
+
+
+/-- 相对形式上界：`ψ(x)/x ≤ 1.3883`。 -/
+theorem psi_ratio_upper_13883 {x : Nat} (hx : 8000000000 ≤ x) :
+    Chebyshev.psi (x : Real) / (x : Real) ≤ 1.3883 := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h : (0 : Nat) < x := by omega
+    exact_mod_cast h
+  have h := psi_upper_explicit_13883 hx
+  rw [div_le_iff₀ hxpos]
+  linarith [h]
+
+/-- 相对形式下界：`0.692 ≤ ψ(x)/x`。 -/
+theorem psi_ratio_lower_692 {x : Nat} (hx : 8000000000 ≤ x) :
+    (0.692 : Real) ≤ Chebyshev.psi (x : Real) / (x : Real) := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h : (0 : Nat) < x := by omega
+    exact_mod_cast h
+  have h := psi_lower_explicit_692 hx
+  rw [le_div_iff₀ hxpos]
+  linarith [h]
+
+/-- `psiAP` 的同一上界（继承自 `ψ`）。 -/
+theorem psiAP_le_13883 {x q a : Nat} (hx : 8000000000 ≤ x) :
+    psiAP x q a ≤ 1.3883 * (x : Real) :=
+  (psiAP_le_psi x q a).trans (psi_upper_explicit_13883 hx)
+
+/-- 双侧夹逼的合并陈述。 -/
+theorem psi_ratio_bounds {x : Nat} (hx : 8000000000 ≤ x) :
+    (0.692 : Real) ≤ Chebyshev.psi (x : Real) / (x : Real) ∧
+      Chebyshev.psi (x : Real) / (x : Real) ≤ 1.3883 :=
+  ⟨psi_ratio_lower_692 hx, psi_ratio_upper_13883 hx⟩
+
 end GoldbachAP
