@@ -1878,4 +1878,25 @@ theorem bmor_q10_of_psi (hpsi : PsiExplicit)
     field_simp
   rwa [hEq] at h
 
+
+/-- 修正项对模数单调：`q1 ∣ q2 ⇒ C(x,q1) ≤ C(x,q2)`。 -/
+theorem psiNonCoprime_mono_modulus {x q1 q2 : Nat} (h : q1 ∣ q2) :
+    psiNonCoprime x q1 ≤ psiNonCoprime x q2 := by
+  unfold psiNonCoprime
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnx, hnc⟩ := hn
+    refine ⟨hnx, ?_⟩
+    intro hc2
+    exact hnc (Nat.Coprime.coprime_dvd_right h hc2)
+  · intro n _ _; exact ArithmeticFunction.vonMangoldt_nonneg
+
+/-- `Icc` 形式的显式上界（与 desk 命题书写一致）。 -/
+theorem psiAP_Icc_le_log4_sqrt (x q a : Nat) (hx : 1 ≤ x) :
+    (∑ k ∈ (Finset.Icc 1 x).filter (fun k => k % q = a % q), ArithmeticFunction.vonMangoldt k)
+      ≤ Real.log 4 * (x : Real) + 2 * Real.sqrt (x : Real) * Real.log (x : Real) := by
+  rw [← psiAP_eq_Icc]
+  exact psiAP_le_log4_sqrt (x := x) (q := q) (a := a) hx
+
 end GoldbachAP
