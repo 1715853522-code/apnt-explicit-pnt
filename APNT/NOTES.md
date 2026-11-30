@@ -144,3 +144,33 @@ hds，或 open scoped Topology。
 
 **失败退路**：若常数配比在 Lean 里对不齐（例如 `φ ≥ 1` 的方向搞反），
 就退回三路归约，只交付 `EquidistributionExplicit` 的定义与 `q ∈ {1,2}` 的真空情形。
+---
+
+## 归约格（第 41 轮起的结构）
+
+```
+                        ψ_AP − x/φ = (ψ_AP − ψ/φ) + (ψ − x)/φ
+                                    │
+        ┌───────────────────────────┼───────────────────────────┐
+        ▼                           ▼                           ▼
+ bmor_of_components          bmor_of_pnt_and_equi        bmor_of_budgets
+ (ψ 1/3, χ 1/3, C 1/3)       (ψ 1/3, 等分布 2/3)         (a + b ≤ 1，任意配比)
+        │                           ▲                           ▲
+        │                           │                           │
+   correctionExplicit_holds   equi_of_components          a=1/3,b=2/3 实例
+        │                     (χ 界 + C 界 ⇒ 等分布)      bmor_of_pnt_and_equi_via_budgets
+        ▼                           ▲
+   bmor_of_two ─────────────────────┘
+   bmor_of_pnt_and_chi（同一结论、第三条路径）
+```
+
+**引擎**：`psiAP_sub_psi_div_le`（`‖S‖ ≤ A`、`C ≤ B` ⇒ `|ψ_AP − ψ/φ| ≤ A + B`），
+所有等分布结论都是它的实例。
+
+**新增（第 41–48 轮）**：
+`EquidistributionExplicit`、`bmor_of_pnt_and_equi`、`equi_of_components`、
+`bmor_of_pnt_and_chi`、`psiAP_sub_psi_div_le`、`bmor_of_budgets`、
+`bmor_of_pnt_and_equi_via_budgets`、`psiAP_le_nonCoprime_of_not_coprime`。
+
+其中 `psiAP_le_nonCoprime_of_not_coprime` 把"零类被修正项支配"推广到**所有非既约类**：
+`¬Coprime a q ⇒ ψ_AP(x;q,a) ≤ C(x,q)`，用 `Nat.ModEq.gcd_eq` 一步到位。
