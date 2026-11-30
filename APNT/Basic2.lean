@@ -2814,6 +2814,11 @@ structure DeskLedger where
     (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
       ≤ (x : Real) / (6720 * Real.log (x : Real))
+  /-- 小模数逐类偏差（`3 ≤ q ≤ 30`，`x ≥ 10¹²`，显式零点表可核）。 -/
+  small : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+    (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+    |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      ≤ (x : Real) / (6720 * Real.log (x : Real))
 
 /-- 账本推论一：`PsiExplicit` 的下界侧（`[10¹², 10¹⁹]`）。 -/
 theorem ledger_psi_lower (L : DeskLedger) {x : Real}
@@ -2827,13 +2832,59 @@ theorem ledger_psi_both (L : DeskLedger) {x : Real}
     |Chebyshev.psi x - x| ≤ x / (2520 * Real.log x) :=
   psiExplicit_of_bklnw L.bklnw h1 h2
 
-/-- 账本推论三：BMOR（`31 ≤ q ≤ 105`，`x ≥ 10¹²`）。 -/
+/-- 账本推论三（大模数）：BMOR（`31 ≤ q ≤ 105`，`x ≥ 10¹²`）。 -/
 theorem ledger_bmor (L : DeskLedger) :
     ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
       (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
   bmor_of_deviations L.deviations
+
+/-- 小模数版的偏差 ⇒ BMOR 桥（`3 ≤ q ≤ 30`）。 -/
+theorem bmor_of_deviations_small
+    (h : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real))) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  have hxpos : (0 : Real) < (x : Real) := by
+    have : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < (x : Real) := by
+    have : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hb := h q a x hq hq' ha hcop hx
+  have hEq : (x : Real) / (6720 * Real.log (x : Real))
+      = (x : Real) / (840 * Real.log (x : Real)) / 8 := by
+    field_simp
+    ring
+  rw [hEq] at hb
+  have h8 : (0 : Real) < (x : Real) / (840 * Real.log (x : Real)) := by positivity
+  linarith [hb, h8]
+
+/-- 账本推论三（小模数）：BMOR（`3 ≤ q ≤ 30`，`x ≥ 10¹²`）。 -/
+theorem ledger_bmor_small (L : DeskLedger) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) :=
+  bmor_of_deviations_small L.small
+
+/-- 账本推论三（全模数）：BMOR（`3 ≤ q ≤ 105`，`x ≥ 10¹²`）。 -/
+theorem ledger_bmor_all (L : DeskLedger) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  rcases Nat.lt_or_ge q 31 with hlt | hge
+  · exact ledger_bmor_small L q a x hq (by omega) ha hcop hx
+  · exact ledger_bmor L q a x hge hq' ha hcop hx
 
 
 /-- 研究台任务的元数据：id、分值、区间、常数、它喂养哪个接口。 -/
@@ -2877,9 +2928,17 @@ def deviationNegTask : TaskMeta :=
     constant_ := "x/(6720 log x) (negative deviation)"
     feeds := "BMOR via abs_deviation_of_one_sided" }
 
-/-- 账本工单：填满这四条，`DeskLedger` 就能实例化。 -/
+/-- 小模数逐类偏差任务（显式零点表可核）。 -/
+def smallDeviationTask : TaskMeta :=
+  { id := "L-goldbach-cut-bd41b4a60f50c301d8006d5b"
+    points := 968
+    range_ := "3 <= q <= 30, x >= 10^12"
+    constant_ := "x/(6720 log x) (explicit zero tables)"
+    feeds := "BMOR small moduli" }
+
+/-- 账本工单：填满这五条，`DeskLedger` 就能实例化。 -/
 def ledgerReport : List TaskMeta :=
-  [butheTask, bklnwTask, deviationPosTask, deviationNegTask]
+  [butheTask, bklnwTask, deviationPosTask, deviationNegTask, smallDeviationTask]
 
 /-- 工单总分（研究台计价）。 -/
 def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
@@ -2890,17 +2949,18 @@ def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
 
 
 /-- 工单条目数（编译期事实）。 -/
-theorem ledger_size : ledgerReport.length = 4 := rfl
+theorem ledger_size : ledgerReport.length = 5 := rfl
 
 /-- 工单总分（编译期事实）：改动任何分值都会让这里编译失败。 -/
-theorem ledger_total : ledgerPoints = 2468 := by decide
+theorem ledger_total : ledgerPoints = 3436 := by decide
 
 /-- 工单覆盖的接口清单（编译期事实）。 -/
 theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
     = ["PsiExplicit lower", "PsiExplicit both sides",
-       "BMOR via abs_deviation_of_one_sided", "BMOR via abs_deviation_of_one_sided"] := rfl
+       "BMOR via abs_deviation_of_one_sided", "BMOR via abs_deviation_of_one_sided",
+       "BMOR small moduli"] := rfl
 
 /-- 工单分值清单（编译期事实）。 -/
-theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548] := rfl
+theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548, 968] := rfl
 
 end GoldbachAP
