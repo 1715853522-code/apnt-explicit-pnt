@@ -2888,4 +2888,19 @@ def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
 -- #eval ledgerReport
 -- #eval ledgerPoints
 
+
+/-- 工单条目数（编译期事实）。 -/
+theorem ledger_size : ledgerReport.length = 4 := rfl
+
+/-- 工单总分（编译期事实）：改动任何分值都会让这里编译失败。 -/
+theorem ledger_total : ledgerPoints = 2468 := by decide
+
+/-- 工单覆盖的接口清单（编译期事实）。 -/
+theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
+    = ["PsiExplicit lower", "PsiExplicit both sides",
+       "BMOR via abs_deviation_of_one_sided", "BMOR via abs_deviation_of_one_sided"] := rfl
+
+/-- 工单分值清单（编译期事实）。 -/
+theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548] := rfl
+
 end GoldbachAP
