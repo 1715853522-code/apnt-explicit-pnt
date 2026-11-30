@@ -2835,4 +2835,57 @@ theorem ledger_bmor (L : DeskLedger) :
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
   bmor_of_deviations L.deviations
 
+
+/-- 研究台任务的元数据：id、分值、区间、常数、它喂养哪个接口。 -/
+structure TaskMeta where
+  id : String
+  points : Nat
+  range_ : String
+  constant_ : String
+  feeds : String
+  deriving Repr
+
+/-- Büthe 型显式下界任务。 -/
+def butheTask : TaskMeta :=
+  { id := "L-goldbach-cut-592a088bd055a12a970a181b"
+    points := 740
+    range_ := "[10^10, 10^19]"
+    constant_ := "0.94 * sqrt x (lower side)"
+    feeds := "PsiExplicit lower" }
+
+/-- BKLNW 2021 Table 8 的双侧界任务。 -/
+def bklnwTask : TaskMeta :=
+  { id := "L-goldbach-cut-f9e38f6a4ddc83342bd187fb"
+    points := 632
+    range_ := "[e^40, e^100]"
+    constant_ := "1.93378e-8 * x (two-sided)"
+    feeds := "PsiExplicit both sides" }
+
+/-- 逐类正偏差任务。 -/
+def deviationPosTask : TaskMeta :=
+  { id := "L-goldbach-cut-10977f96488db8504a37009c"
+    points := 548
+    range_ := "31 <= q <= 105, x >= 10^12"
+    constant_ := "x/(6720 log x) (positive deviation)"
+    feeds := "BMOR via abs_deviation_of_one_sided" }
+
+/-- 逐类负偏差任务。 -/
+def deviationNegTask : TaskMeta :=
+  { id := "L-goldbach-cut-d01ea712b82c5962ce2d67a1"
+    points := 548
+    range_ := "31 <= q <= 105, x >= 10^12"
+    constant_ := "x/(6720 log x) (negative deviation)"
+    feeds := "BMOR via abs_deviation_of_one_sided" }
+
+/-- 账本工单：填满这四条，`DeskLedger` 就能实例化。 -/
+def ledgerReport : List TaskMeta :=
+  [butheTask, bklnwTask, deviationPosTask, deviationNegTask]
+
+/-- 工单总分（研究台计价）。 -/
+def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
+
+-- 编译时打印工单：
+-- #eval ledgerReport
+-- #eval ledgerPoints
+
 end GoldbachAP
