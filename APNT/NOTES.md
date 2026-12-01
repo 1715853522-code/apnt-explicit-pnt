@@ -1166,3 +1166,21 @@ theorem singularSeriesTrunc_two_ten : singularSeriesTrunc 2 10 = 2
 
 旧结构 `MajorArcInput` / `GoldbachLedger` 保留（不改签名），
 但 NOTES 标注：**其 `𝔖_Q` 方向导致大 `N` 空洞，应使用带 `'` 的修正版**。
+## 第 7 档：奇异因子的双侧界
+
+```lean
+theorem singularFactor_bounds {p N : Nat} (hp : Nat.Prime p) (hN : Even N) :
+    1/4 ≤ singularFactor p N ∧ singularFactor p N ≤ 2
+```
+
+| 情形 | 因子 | 界 |
+|---|---|---|
+| `p ∣ N` | `p/(p−1)` | `[1, 2]` |
+| `p ∤ N`（必 `p ≥ 3`） | `1 − 1/(p−1)²` | `[3/4, 1)` |
+
+**用途**：给出 `𝔖_Q` 的粗糙双侧界 `(1/4)^{π(Q)} ≤ 𝔖_Q ≤ 2^{π(Q)}`，
+从而在账本里可以给 `series` 加**下界字段**（`hlo`），堵住"`series` 取 `−10⁶` 让定理空洞"的漏洞。
+
+**遗留**：真正想要的下界是 `𝔖(N) ≥ 𝔖_Q(N)·(1 − 1/(Q−1))`（尾部乘积估计），
+它需要 `∏(1−xᵢ) ≥ 1 − ∑xᵢ` 的有限乘积形式；
+而 `𝔖_Q` 对 `Q` **不单调**（`p ∣ N` 的因子 `> 1`），所以尾部估计不能简单用单调性，要单独处理两类因子。
