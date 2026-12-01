@@ -1406,3 +1406,26 @@ theorem goldbachRep_ge_one (L) (hser) (heps) (hsum) :
 踩坑：
 - `Real.log_nonneg` 需要 `1 ≤ x`，传 `by linarith` 会失败——要 `exact_mod_cast (by omega : 1 ≤ N)`；
 - `pow_le_pow_left₀` 是**三参数**（`a ≤ b → a^n ≤ b^n`，末尾还要显式给 `n`），两参数写法报 `Type mismatch`。
+## 第 18 档：哥德巴赫权与 von Mangoldt 和对接
+
+```lean
+theorem goldbachWeight_le_log_mul_psiSum (N : Nat) :
+    goldbachWeight N ≤ Real.log N * ∑ n ∈ range (N+1), Λ n
+
+theorem goldbachRep_mul_log2_sq_le_log_mul_psiSum (N : Nat) :
+    (goldbachRep N : Real) * (Real.log 2)^2
+      ≤ Real.log N * ∑ n ∈ range (N+1), Λ n
+```
+
+**证明**：
+1. 每项 `log p · log(N−p) ≤ log N · log p`（因 `N−p ≤ N`、两个对数非负）；
+2. 素数 `p` 的 `Λ p = log p`（`vonMangoldt_apply_prime`）；
+3. 素数项集合 ⊆ `range (N+1)`，故 `∑_{素数} log p ≤ ∑_{n ≤ N} Λ n`。
+
+**这是 ψ 第一次真正进入哥德巴赫链**：`∑ Λ` 正是 `Chebyshev.ψ` 的和式。
+下一轮把 `∑ Λ ≤ 1.3869·N`（第 107 轮的成果）接上去，
+即可得到**无条件的 `r(N)` 上界** `r(N) ≤ 1.3869·N·log N/(log 2)² ≈ 5.8·N·log N`。
+
+踩坑：`omega` 在 `1 ≤ N` 上失败两次——一次因为只知 `p < N+1`（`p` 可能为 0），
+需要 `hpp.two_le`；一次因为 `positivity` 上下文里没有 `1 ≤ N`，
+需 `rcases Nat.eq_zero_or_pos N` 拆 `N = 0`（`log 0 = 0`）与 `N > 0` 两支。
