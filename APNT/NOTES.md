@@ -1283,3 +1283,22 @@ theorem goldbach_lower_half_Q7'' (L) (hser : series = 1) (heps : eps = 0)
 
 后者与圆法 `S(N) = 主项 + minor arc 误差` 的实际结构一致：
 minor arc 误差是**加法**项，不是乘性系数。
+## 第 12 档：奇数时奇异级数为零
+
+```lean
+theorem singularSeriesTrunc_eq_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
+    singularSeriesTrunc Q N = 0
+
+theorem series_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
+    (0 : Real) ≤ singularSeriesTrunc Q N
+```
+
+证明：`2` 是素数且 `2 ≤ Q`，故 `f_2(N)` 在乘积里；`N` 奇 ⇒ `2 ∤ N` ⇒
+`f_2(N) = 1 − 1/(2−1)² = 0`，乘积为 0（`Finset.prod_eq_zero`）。
+
+**为什么这条重要**：这是账本里**第一次真正编码哥德巴赫的算术**——
+奇异级数在奇数上消失，正好对应"奇数不能写成两个素数之和"（除 `2 + p`）。
+前面的 `𝔖_2 = 2`、`𝔖_7 ≥ 1`、`f_p ∈ [1/4,2]` 都只是数值估计，这条是结构性的。
+
+踩坑：`Odd N` 是 `∃ k, N = 2*k+1`，没有 `not_even` 字段；
+要 `¬ 2 ∣ N` 需 `obtain ⟨k, hk⟩ := hN` 后 `omega`。
