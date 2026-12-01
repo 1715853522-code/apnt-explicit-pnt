@@ -688,3 +688,23 @@ theorem lowRange_of_desk (h1 : …[8e9,5e11]…) (h2 : …[5e11,1e12]…) :
 
 即 `DeskLedger.lowRange` 可由两条研究台任务填充。第一条（`09d6deb0`，`[8e9,9e9]`）
 是 `9b9154c5` 的子区间，对填满字段而言是冗余的（但对研究台计分不是）。
+## 交付包 `DeskDeliveries` 与总账 `DeskLedger.deliver`
+
+`small` 字段的定义域放宽到 `x ≥ 8·10⁹`（与研究台任务一致），于是账本可以**双向**对齐，
+并收成一个交付结构：
+
+```lean
+structure DeskDeliveries where
+  midTask   : …   -- cut-9b9154c5
+  posDev    : …   -- cut-10977f96
+  negDev    : …   -- cut-d01ea712
+  butheTask : …   -- cut-592a088bd
+  smallTask : …   -- cut-bd41b4a6
+
+def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries
+```
+
+**一句话**：填满一个 `DeskLedger`，`L.deliver` 就一次性给出五条研究台冻结命题
+（每条都是原样陈述，可直接提交）。
+
+新增 `desk_small_task_of_ledger` 补齐 `small` 的交付方向。
