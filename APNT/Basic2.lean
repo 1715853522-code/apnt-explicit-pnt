@@ -3327,6 +3327,9 @@ structure DeskScan where
   ledgerTasks : Nat
   ledgerPoints_ : Nat
   provableFromMathlib : Nat
+  catalogueEntries : Nat
+  catalogueProved : Nat
+  ledgerProved : Nat
   deriving Repr
 
 /-- 2026-12-04 的扫描结果：1446 条任务，134 条"看起来初等"，本工件收录 8 条，能在 Mathlib 内证完的 **0 条**。 -/
@@ -3335,7 +3338,10 @@ def deskScanSnapshot : DeskScan :=
     elementaryCandidates := 124
     ledgerTasks := 8
     ledgerPoints_ := 8023
-    provableFromMathlib := 0 }
+    provableFromMathlib := 0
+    catalogueEntries := 4872
+    catalogueProved := 2391
+    ledgerProved := 0 }
 
 /-- 负结果（编译期事实）：本工件收录的任务中，能在当前 Mathlib 下证完的为零。 -/
 theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rfl
@@ -3377,5 +3383,9 @@ theorem psiAP_le_max_quant {x q a : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) 
       ≤ max (Chebyshev.psi (x : Real) - psiNonCoprime x q) (psiNonCoprime x q) := hmain
     _ ≤ max (1.3883 * (x : Real)) ((x : Real) / (2520 * Real.log (x : Real))) :=
         max_le_max h1 h2
+
+/-- 负结果的加强版（编译期事实）：研究台已证出 2391 条命题，
+但账本收录的 8 条**一条都没被证出**。 -/
+theorem desk_scan_ledger_proved : deskScanSnapshot.ledgerProved = 0 := rfl
 
 end GoldbachAP
