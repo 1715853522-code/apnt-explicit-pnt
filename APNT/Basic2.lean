@@ -3167,4 +3167,39 @@ theorem desk_deviation_neg_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
   have h := (abs_le.mp (L.deviations x1 x2 x3 h1 h2 h3 h4 hx)).1
   linarith [h]
 
+
+/-- **研究台 BKLNW 伞形任务 ⇒ 账本 `bklnw` 字段**：
+四段陈述里的前三段合起来蕴含 `[e⁴⁰,e¹⁰⁰]` 上的 `1.93378e-8` 界
+（后两段的常数更紧，直接放大）。 -/
+theorem bklnw_of_desk
+    (h1 : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 45 →
+      |Chebyshev.psi x - x| < 193378e-13 * x)
+    (h2 : ∀ x : Real, Real.exp 45 ≤ x → x ≤ Real.exp 50 →
+      |Chebyshev.psi x - x| < 109073e-13 * x)
+    (h3 : ∀ x : Real, Real.exp 50 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| < 111990e-14 * x) :
+    ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| < 1.93378e-8 * x := by
+  intro x hx1 hx2
+  have hpos : (0 : Real) < x := by
+    have := Real.exp_pos 40
+    linarith
+  by_cases hA : x ≤ Real.exp 45
+  · have hb := h1 x hx1 hA
+    have heq : (193378e-13 : Real) = 1.93378e-8 := by norm_num
+    rwa [heq] at hb
+  · push_neg at hA
+    by_cases hB : x ≤ Real.exp 50
+    · have hb := h2 x (le_of_lt hA) hB
+      have heq : (109073e-13 : Real) ≤ 1.93378e-8 := by norm_num
+      have hmul : (109073e-13 : Real) * x ≤ 1.93378e-8 * x :=
+        mul_le_mul_of_nonneg_right heq (le_of_lt hpos)
+      linarith [hb, hmul]
+    · push_neg at hB
+      have hb := h3 x (le_of_lt hB) hx2
+      have heq : (111990e-14 : Real) ≤ 1.93378e-8 := by norm_num
+      have hmul : (111990e-14 : Real) * x ≤ 1.93378e-8 * x :=
+        mul_le_mul_of_nonneg_right heq (le_of_lt hpos)
+      linarith [hb, hmul]
+
 end GoldbachAP
