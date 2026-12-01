@@ -4541,4 +4541,33 @@ theorem exception_ratio_tendsto_zero
         rw [Real.dist_eq, sub_zero]
     _ < eps := hb
 
+
+/-- **密度为零 ⇒ 计数被 `ε·X` 控制**（`Tendsto` 的 ε–N 展开）。 -/
+theorem eventually_exception_le_mul
+    (h : Filter.Tendsto (fun X : Nat => (goldbachException X : Real) / (X : Real))
+      Filter.atTop (nhds 0))
+    {eps : Real} (heps : 0 < eps) :
+    ∀ᶠ X : Nat in Filter.atTop, (goldbachException X : Real) ≤ eps * (X : Real) := by
+  rw [Metric.tendsto_atTop] at h
+  obtain ⟨N, hN⟩ := h eps heps
+  filter_upwards [Filter.eventually_ge_atTop (max N 1)] with X hX
+  have hXN : N ≤ X := le_trans (le_max_left _ _) hX
+  have hX1 : 1 ≤ X := le_trans (le_max_right _ _) hX
+  have hb := hN X hXN
+  rw [Real.dist_eq, sub_zero] at hb
+  have hXpos : (0 : Real) < (X : Real) := by
+    have : 0 < X := by omega
+    exact_mod_cast this
+  have hlt : (goldbachException X : Real) / (X : Real) < eps := (abs_lt.mp hb).2
+  have := (div_lt_iff₀ hXpos).mp hlt
+  linarith
+
+/-- **几乎所有偶数都是两素数之和**（条件于例外集计数 `≤ X/log X`）：
+对任意 `ε > 0`，最终有 `例外数 ≤ ε·X`。 -/
+theorem almost_all_goldbach
+    (h : ∀ X : Nat, 8 ≤ X → (goldbachException X : Real) ≤ (X : Real) / Real.log (X : Real)) :
+    ∀ eps : Real, 0 < eps →
+      ∀ᶠ X : Nat in Filter.atTop, (goldbachException X : Real) ≤ eps * (X : Real) :=
+  fun eps heps => eventually_exception_le_mul (exception_ratio_tendsto_zero h) heps
+
 end GoldbachAP
