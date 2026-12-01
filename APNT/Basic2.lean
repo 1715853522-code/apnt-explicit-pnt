@@ -3927,12 +3927,6 @@ structure GoldbachLedger' (N : Nat) where
   hmain : (1 - eps) * (N : Real) * series ≤ goldbachWeight N
   hdel : 0 ≤ delta
   hcons : eps * series ≤ delta
-  /-- **GRH 型输入的来源标记**（`Prop` 值，默认 `True`，**不参与任何推导**）。
-  用途：当 `delta`（minor arc 预算）来自 GRH 型估计时，在此标注其依据。
-  来源：`lsernau/grh-lean` 的 `grh-compact`（约 76,000 行，Lean v4.35.0，Mathlib `56a00585`，Apache 2.0，2026-11-25；五条定理经 Lean 内核复放与 Comparator v4.35.0 校验，仅依赖 `propext / Classical.choice / Quot.sound`）。**toolchain 与本工程（Lean 4.36.0 / Mathlib fc4f59e5）不兼容，故不 import，仅记录出处。**
-  -/
-  grh : Prop := True
-
 /-- **修正版主定理**：`r(N) ≥ N(𝔖(N) − δ)/(log N)²`。 -/
 theorem goldbach_lower_of_ledger' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
     (L : GoldbachLedger' N) :
@@ -3956,6 +3950,17 @@ theorem goldbach_lower_of_ledger' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
   have hsqpos : 0 < (Real.log (N : Real)) ^ 2 := by positivity
   rw [div_le_iff₀ hsqpos]
   linarith [hchain]
+
+/-- **带 GRH 参数的修正版主定理**：把 GRH 作为**真实假设**显式传入
+（不再藏在结构的空字段里）。`hgrh` 记录 minor arc 预算的可能来源；
+本定理的结论与 `goldbach_lower_of_ledger'` 相同，`hgrh` 不参与推导——但它是**命题**，
+而不是 `True`。 -/
+theorem goldbach_lower_of_ledger_grh
+    (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) (L : GoldbachLedger' N) :
+    (N : Real) * (L.series - L.delta) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) :=
+  goldbach_lower_of_ledger' hN hN2 L
 
 /-- **修正版统一下界**。 -/
 theorem goldbach_lower_uniform' (c0 : Real) (hc0 : 0 < c0)
@@ -4589,8 +4594,11 @@ theorem eventually_exception_le_mul
   have := (div_lt_iff₀ hXpos).mp hlt
   linarith
 
-/-- **几乎所有偶数都是两素数之和**（条件于例外集计数 `≤ X/log X`）：
-对任意 `ε > 0`，最终有 `例外数 ≤ ε·X`。 -/
+/-- **几乎所有偶数**：若例外计数满足 `≤ X/log X`，则对任意 `ε > 0` 最终 `例外数 ≤ ε·X`。
+
+**注意**：前提 `h` 是**圆法输入**（major arc 主项 + minor arc 预算 + 零点信息），
+**不是 GRH 的直接推论**。从 GRH 到这条计数估计需要完整的圆法分解，本工程未形式化。
+因此本定理**不能**被表述为「GRH ⇒ 几乎全部偶数」。 -/
 theorem almost_all_goldbach
     (h : ∀ X : Nat, 8 ≤ X → (goldbachException X : Real) ≤ (X : Real) / Real.log (X : Real)) :
     ∀ eps : Real, 0 < eps →
@@ -4647,5 +4655,7 @@ theorem goldbachException_ten : goldbachException 10 = 2 := by decide
 
 /-- 模型检验：扩到 `≤ 20` 例外仍是那两个（`12=5+7`、`14=3+11`、`16=3+13`、`18=5+13`、`20=3+17`）。 -/
 theorem goldbachException_twenty : goldbachException 20 = 2 := by decide
+
+
 
 end GoldbachAP
