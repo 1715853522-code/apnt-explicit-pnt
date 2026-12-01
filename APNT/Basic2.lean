@@ -4658,4 +4658,25 @@ theorem goldbachException_twenty : goldbachException 20 = 2 := by decide
 
 
 
+
+/-! ### GRH 接口层（轨道 ①）
+
+从 `DirichletLZerosOnLine` 出发的可编译引理，逐条登记在 NOTES 的「GRH 接口表」中。
+一律「假设 → 结论」，不使用 `True` 或字段默认值。 -/
+
+/-- **GRH 接口 1**：`DirichletLZerosOnLine` ⇒ 本原特征的非平凡零点实部恒为 `1/2`（提取版）。 -/
+theorem grh_zeros_of_primitive
+    (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) (hchi : chi.IsPrimitive)
+    {s : Complex} (h0 : 0 < s.re) (h1 : s.re < 1) (hz : DirichletCharacter.LFunction chi s = 0) :
+    s.re = 1 / 2 :=
+  hgrh N chi s h0 h1 hz
+
+/-- **GRH 接口 2**：一般 GRH ⇒ 本原特征版本（`PrimitiveDirichletLZerosOnLine`）。
+这不只是提取，而是**推导**：把 `PrimitiveDirichletLZerosOnLine` 作为一个整体结论证出来。 -/
+theorem primitive_of_dirichletLZeros (hgrh : DirichletLZerosOnLine) :
+    PrimitiveDirichletLZerosOnLine := by
+  intro N hN chi hchi s h0 h1 hz
+  exact hgrh N chi s h0 h1 hz
+
 end GoldbachAP
