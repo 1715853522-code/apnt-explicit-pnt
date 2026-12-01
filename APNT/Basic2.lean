@@ -4131,4 +4131,29 @@ theorem goldbach_lower_half_Q7''
   rw [div_le_iff₀ hsq]
   linarith [hnum, hbase']
 
+
+/-- **奇数时奇异级数为零**：`Q ≥ 2` 时因子 `f_2(N) = 1 − 1/(2−1)² = 0`（因 `2 ∤ N`）。
+这是奇异级数真正反映哥德巴赫算术的地方。 -/
+theorem singularSeriesTrunc_eq_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
+    singularSeriesTrunc Q N = 0 := by
+  unfold singularSeriesTrunc
+  have hmem : (2 : Nat) ∈ (Finset.range (Q + 1)).filter Nat.Prime := by
+    simp only [Finset.mem_filter, Finset.mem_range]
+    exact ⟨by omega, by norm_num⟩
+  have hzero : singularFactor 2 N = 0 := by
+    unfold singularFactor
+    have h2dvd : ¬ (2 ∣ N) := by
+      obtain ⟨k, hk⟩ := hN
+      intro h
+      obtain ⟨m, hm⟩ := h
+      omega
+    rw [if_neg h2dvd]
+    norm_num
+  exact Finset.prod_eq_zero hmem hzero
+
+/-- **推论**：奇数 `N`、`Q ≥ 2` 时，取 `series = 0` 满足账本的 `hle` 约束。 -/
+theorem series_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
+    (0 : Real) ≤ singularSeriesTrunc Q N := by
+  rw [singularSeriesTrunc_eq_zero_of_odd hN hQ]
+
 end GoldbachAP
