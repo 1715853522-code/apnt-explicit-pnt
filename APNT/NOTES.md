@@ -1080,3 +1080,32 @@ RH/GRH 下有显著改进；弱哥德巴赫的显式处理见 Helfgott (2015)。
 lake env lean → exit 0, 285 s
 两条新定理 #print axioms → 仅标准三条
 ```
+## 第 ④ 档完成：统一下界与 c₀ = 1/2 特例
+
+```lean
+theorem goldbach_lower_uniform (c0 : Real) (hc0 : 0 < c0)
+    (L : ∀ N, Even N → 10^12 ≤ N → GoldbachLedger N)
+    (hcert : ∀ N hN hNbig, c0 ≤ 𝔖_Q(N) − δ) :
+    ∀ N, Even N → 10^12 ≤ N → c0 * N / (log N)^2 ≤ goldbachRep N
+
+theorem goldbach_lower_half (L) (hcert : ∀ N hN hNbig, 1/2 ≤ 𝔖_Q(N) − δ) :
+    ∀ N, Even N → 10^12 ≤ N → (1/2) * N / (log N)^2 ≤ goldbachRep N
+```
+
+`hcert` 是**剩余开放输入**：奇异级数减去 minor arc 误差后的一致正下界。
+对应 Helfgott 式的有限数值验证（对 `N ≤ 10^12` 直接计算、对更大 `N` 用解析估计）。
+
+## 四档结算
+
+| 档 | 交付 | 依赖 |
+|---|---|---|
+| ① | `goldbachRep`/`goldbachWeight` 定义、`S ≥ 0`、`r·(log2)² ≤ S` | 无 |
+| ② | `singularFactor`/`singularSeriesTrunc`、正性、`MajorArcInput` | 圆法（显式字段） |
+| ③ | `S ≤ r·(log N)²`、`GoldbachLedger`、`goldbach_lower_of_ledger` | major arc 字段 |
+| ④ | `goldbach_lower_uniform`、`goldbach_lower_half` | ③ + `hcert` |
+
+**偏离说明**：② 档的 major arc 主项用的是抽象字段 `MajorArcInput`，
+**没有**真正调用前面 45 轮做出的 `ψ_AP` 账本字段（`small`/`deviations`）。
+原因：major arc 需要 `[N−N/log N, N+N/log N]` 整段上的分布信息，
+而账本给的是单点界。要接上需要"区间求和版的 ψ_AP 估计"，是另一个量级的工程。
+这条偏离不隐藏，写在此处。
