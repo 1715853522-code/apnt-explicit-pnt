@@ -1524,3 +1524,33 @@ theorem exception_ratio_tendsto_zero
 
 踩坑：`Real.dist_eq a b : dist a b = |a − b|`，要得到 `dist a 0 = |a|` 必须先
 `rw [Real.dist_eq, sub_zero]`——直接 `Real.dist_eq` 类型不匹配（差一个 `− 0`）。
+## 第 22 档：几乎所有偶数（almost-all）
+
+```lean
+theorem eventually_exception_le_mul
+    (h : Tendsto (fun X => goldbachException X / X) atTop (nhds 0)) {eps} (heps : 0 < eps) :
+    ∀ᶠ X in atTop, (goldbachException X : Real) ≤ eps * X
+
+theorem almost_all_goldbach
+    (h : ∀ X, 8 ≤ X → (goldbachException X : Real) ≤ X / Real.log X) :
+    ∀ eps > 0, ∀ᶠ X in atTop, (goldbachException X : Real) ≤ eps * X
+```
+
+**意义**：把"密度 0"翻译成可用的计数形式——**对任意 `ε > 0`，最终例外数不超过 `εX`**。
+这是"几乎所有偶数都是两素数之和"的标准精确表述。
+
+现在 `almost_all_goldbach` 的**唯一假设**是第一步的计数界 `例外数 ≤ X/log X`
+（圆法 + GRH 型输入，本工程未形式化）。
+
+**与第 20 轮的分工**：
+| 定理 | 假设 | 结论 |
+|---|---|---|
+| `exception_ratio_tendsto_zero` | 计数 `≤ X/log X` | 密度 → 0 |
+| `eventually_exception_le_mul` | 密度 → 0 | 计数 `≤ εX`（最终） |
+| `almost_all_goldbach` | 计数 `≤ X/log X` | 计数 `≤ εX`（最终） |
+
+**ALL vs ALMOST-ALL 的分界就在第一个假设**：它给的是 `X/log X`（非零密度可见），
+而不是 `0`；若真能证 `例外数 = O(1)` 才是"全体"。这正是 GRH 推不出强哥德巴赫的形式化体现。
+
+踩坑：`Tendsto` 到 `εX` 的展开里必须把 `X = 0` 排除（`max N 1`），
+因为 `c/0 = 0 ≤ ε` 成立但 `c ≤ ε·0 = 0` 不成立。
