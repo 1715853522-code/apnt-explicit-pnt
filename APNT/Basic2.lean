@@ -3277,7 +3277,7 @@ structure DeskDeliveries where
       ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real))
 
 /-- **总账**：一个 `DeskLedger` 实例可交付全部五条研究台冻结命题。 -/
-def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries where
+theorem DeskLedger.deliver (L : DeskLedger) : DeskDeliveries where
   midTask := fun x1 x2 x3 h1 h2 h3 h4 h5 h6 =>
     desk_mid_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
   posDev := fun x1 x2 x3 h1 h2 h3 h4 h5 =>
@@ -3287,5 +3287,36 @@ def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries where
   butheTask := fun x h1 h2 => desk_buthe_shape_of_ledger L x h1 h2
   smallTask := fun x1 x2 x3 h1 h2 h3 h4 h5 h6 =>
     desk_small_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
+
+/-- **研究台正/负偏差两条任务 ⇒ 账本 `deviations` 字段**（双侧需两条同时成立）。 -/
+theorem deviations_of_desk
+    (hpos : ∀ (x1 x2 x3 : Nat), 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+      (10 : Nat) ^ (12 : Nat) ≤ x3 →
+      (psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)
+        ≤ (x3 : Real) / ((6720 : Real) * Real.log (x3 : Real)))
+    (hneg : ∀ (x1 x2 x3 : Nat), 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+      (10 : Nat) ^ (12 : Nat) ≤ x3 →
+      -((psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real))
+        ≤ (x3 : Real) / ((6720 : Real) * Real.log (x3 : Real))) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  have hxn : (10 : Nat) ^ (12 : Nat) ≤ x := by exact_mod_cast hx
+  have hp := hpos q a x hq hq' ha hcop hxn
+  have hn := hneg q a x hq hq' ha hcop hxn
+  refine abs_le.mpr ⟨?_, hp⟩
+  have h' : -((x : Real) / (6720 * Real.log (x : Real)))
+      ≤ (psiAP x q a : Real) - (x : Real) / (q.totient : Real) := by linarith [hn]
+  linarith [h']
+
+/-- **研究台 Büthe 任务（合取形式）⇒ 账本 `buthe` 字段**。 -/
+theorem buthe_of_desk
+    (h : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x ∧ (10 : Real) ^ (10 : Nat) ≤ x) :
+    ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x :=
+  fun x h1 h2 => (h x h1 h2).1
 
 end GoldbachAP
