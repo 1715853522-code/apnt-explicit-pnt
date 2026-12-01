@@ -1554,3 +1554,30 @@ theorem almost_all_goldbach
 
 踩坑：`Tendsto` 到 `εX` 的展开里必须把 `X = 0` 排除（`max N 1`），
 因为 `c/0 = 0 ≤ ε` 成立但 `c ≤ ε·0 = 0` 不成立。
+## 第 23 档：账本 ⇒ 例外集有限（常数界 `10¹² + 1`）
+
+```lean
+theorem goldbachRep_pos_of_prime_pair {N p : Nat} (hp : p ≤ N)
+    (h1 : Nat.Prime p) (h2 : Nat.Prime (N - p)) : 0 < goldbachRep N
+
+theorem goldbachException_le_const
+    (L) (hser) (heps) (hsum) (X : Nat) :
+    goldbachException X ≤ 10^12 + 1
+```
+
+**这条是本次会话最强的结论形式**：
+
+| 结论 | 假设 | 强度 |
+|---|---|---|
+| `almost_all_goldbach` | 例外数 `≤ X/log X` | 例外数 `≤ εX`（密度 0） |
+| `goldbachException_le_const` | **账本**（圆法） | 例外数 **`≤ 10¹²+1`（常数）** |
+
+常数界比 `εX` 强得多——它直接说"**例外集是有限的**"，
+即除了 `[0, 10¹²)` 里可能存在的例外，**所有**偶数都是两素数之和。
+
+证明只有两行核心：
+1. 每个例外 `n` 必满足 `n < 10¹² + 1`（否则由账本得 `r(n) > 0`，与例外矛盾）；
+2. 于是例外集 ⊆ `range (10¹² + 1)`，基数 `≤ 10¹² + 1`。
+
+**ALL vs ALMOST-ALL 的分野在这里彻底显形**：
+账本给常数界（ALL），计数估计给 `εX`（ALMOST-ALL）。
