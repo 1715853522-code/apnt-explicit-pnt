@@ -3346,4 +3346,14 @@ theorem desk_scan_ledger_consistent : deskScanSnapshot.ledgerTasks = ledgerRepor
 /-- 账本分值与工单总分一致（编译期事实）。 -/
 theorem desk_scan_points_consistent : deskScanSnapshot.ledgerPoints_ = ledgerPoints := by decide
 
+
+/-- **每个剩余类都被"既约池子"或"修正项"之一控制**：
+`ψ_AP(x;q,a) ≤ max (ψ(x) − C(x,q)) C(x,q)`，无需对 `a` 作任何假设。 -/
+theorem psiAP_le_max (x q a : Nat) :
+    psiAP x q a
+      ≤ max (Chebyshev.psi x - psiNonCoprime x q) (psiNonCoprime x q) := by
+  by_cases h : Nat.Coprime a q
+  · exact (psiAP_le_psi_sub_nonCoprime (x := x) (q := q) (a := a) h).trans (le_max_left _ _)
+  · exact (psiAP_le_nonCoprime_of_not_coprime (x := x) (q := q) (a := a) h).trans (le_max_right _ _)
+
 end GoldbachAP
