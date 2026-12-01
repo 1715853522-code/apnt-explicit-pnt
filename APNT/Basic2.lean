@@ -2817,7 +2817,7 @@ structure DeskLedger where
   /-- 小模数逐类偏差（`3 ≤ q ≤ 30`，`x ≥ 10¹²`）——**常数就是 BMOR 的 840**，
   与研究台 `cut-bd41b4a6…` 的冻结命题一致（该任务直接给 BMOR 级精度）。 -/
   small : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
-    (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+    (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
       ≤ (x : Real) / (840 * Real.log (x : Real))
   /-- 低中段逐类偏差（`3 ≤ q ≤ 105`，`8·10⁹ ≤ x ≤ 10¹²`，研究台 cut-09d6deb0 / 9b9154c5 / 26840b97）。 -/
@@ -2849,11 +2849,11 @@ theorem ledger_bmor (L : DeskLedger) :
 /-- 小模数版：字段常数已是 840，故与 BMOR 结论完全一致。 -/
 theorem bmor_of_deviations_small
     (h : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
-      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real))) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
-      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
   h
@@ -2861,7 +2861,7 @@ theorem bmor_of_deviations_small
 /-- 账本推论三（小模数）：BMOR（`3 ≤ q ≤ 30`，`x ≥ 10¹²`）。 -/
 theorem ledger_bmor_small (L : DeskLedger) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
-      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
   bmor_of_deviations_small L.small
@@ -2874,7 +2874,10 @@ theorem ledger_bmor_all (L : DeskLedger) :
         ≤ (x : Real) / (840 * Real.log (x : Real)) := by
   intro q a x hq hq' ha hcop hx
   rcases Nat.lt_or_ge q 31 with hlt | hge
-  · exact ledger_bmor_small L q a x hq (by omega) ha hcop hx
+  · have hx8 : (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) := by
+      have h12 : (8 : Real) * 10 ^ (9 : Nat) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+      linarith
+    exact ledger_bmor_small L q a x hq (by omega) ha hcop hx8
   · exact ledger_bmor L q a x hge hq' ha hcop hx
 
 /-- 研究台任务的元数据：id、分值、区间、常数、它喂养哪个接口。 -/
@@ -3201,24 +3204,28 @@ theorem desk_buthe_shape_of_ledger (L : DeskLedger) (x : Real)
     -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x ∧ (10 : Real) ^ (10 : Nat) ≤ x :=
   ⟨L.buthe x h1 h2, h1⟩
 
-/-- **研究台小模数任务 ⇒ 账本 `small` 字段**：冻结命题的常数为 `840`、定义域 `x ≥ 8·10⁹`，
-比账本字段（`x ≥ 10¹²`）更宽，故直接蕴含。 -/
+/-- **研究台小模数任务 ⇔ 账本 `small` 字段**：定义域与常数均已一致，只需 ℕ/ℝ 转换。 -/
 theorem small_of_desk
     (h : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x1 ≤ 30 → x2 < x1 → Nat.Coprime x2 x1 →
       8000000000 ≤ x3 →
       |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
         ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real))) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
-      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) := by
   intro q a x hq hq30 ha hcop hx
-  have hbig : (8000000000 : Real) ≤ (x : Real) := by
-    have h12 : (8000000000 : Real) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
-    linarith
-  have hnat : 8000000000 ≤ x := by exact_mod_cast hbig
+  have hnat : 8000000000 ≤ x := by exact_mod_cast hx
   exact h q a x hq (by omega) hq30 ha hcop hnat
 
+/-- 反向：账本 `small` 字段逐字给出小模数任务的冻结命题。 -/
+theorem desk_small_task_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
+    (h1 : 3 ≤ x1) (h2 : x1 ≤ 105) (h3 : x1 ≤ 30) (h4 : x2 < x1)
+    (h5 : Nat.Coprime x2 x1) (h6 : 8000000000 ≤ x3) :
+    |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+      ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real)) := by
+  have hx : (8 : Real) * 10 ^ (9 : Nat) ≤ (x3 : Real) := by exact_mod_cast h6
+  exact L.small x1 x2 x3 h1 h3 h4 h5 hx
 
 /-- **研究台两段任务 ⇒ 账本 `lowRange` 字段**：`[8·10⁹, 5·10¹¹]` 与 `[5·10¹¹, 10¹²]`
 两段各给 `4√x + log x`，合起来覆盖 `[8·10⁹, 10¹²]`。 -/
@@ -3242,5 +3249,43 @@ theorem lowRange_of_desk
   · exact h1 q a x hq hq' ha hcop hx1n hx2n hcase
   · push_neg at hcase
     exact h2 q a x hq hq' ha hcop hx1n hx2n (le_of_lt hcase)
+
+/-- **交付包**：`DeskLedger` 填满后能逐字给出的研究台冻结命题集合。 -/
+structure DeskDeliveries where
+  /-- `cut-9b9154c5…`：中段逐类偏差。 -/
+  midTask : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+    8000000000 ≤ x3 → x3 ≤ 5 * 10 ^ (11 : Nat) →
+    |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+      ≤ 4 * Real.sqrt (x3 : Real) + Real.log (x3 : Real)
+  /-- `cut-10977f96…`：正偏差。 -/
+  posDev : ∀ (x1 x2 x3 : Nat), 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+    (10 : Nat) ^ (12 : Nat) ≤ x3 →
+    (psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)
+      ≤ (x3 : Real) / ((6720 : Real) * Real.log (x3 : Real))
+  /-- `cut-d01ea712…`：负偏差。 -/
+  negDev : ∀ (x1 x2 x3 : Nat), 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+    (10 : Nat) ^ (12 : Nat) ≤ x3 →
+    -((psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real))
+      ≤ (x3 : Real) / ((6720 : Real) * Real.log (x3 : Real))
+  /-- `cut-592a088bd…`：Büthe（含冗余合取）。 -/
+  butheTask : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+    -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x ∧ (10 : Real) ^ (10 : Nat) ≤ x
+  /-- `cut-bd41b4a6…`：小模数，BMOR 级常数。 -/
+  smallTask : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x1 ≤ 30 → x2 < x1 →
+    Nat.Coprime x2 x1 → 8000000000 ≤ x3 →
+    |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+      ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real))
+
+/-- **总账**：一个 `DeskLedger` 实例可交付全部五条研究台冻结命题。 -/
+def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries where
+  midTask := fun x1 x2 x3 h1 h2 h3 h4 h5 h6 =>
+    desk_mid_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
+  posDev := fun x1 x2 x3 h1 h2 h3 h4 h5 =>
+    desk_deviation_pos_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5
+  negDev := fun x1 x2 x3 h1 h2 h3 h4 h5 =>
+    desk_deviation_neg_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5
+  butheTask := fun x h1 h2 => desk_buthe_shape_of_ledger L x h1 h2
+  smallTask := fun x1 x2 x3 h1 h2 h3 h4 h5 h6 =>
+    desk_small_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
 
 end GoldbachAP
