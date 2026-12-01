@@ -3,6 +3,27 @@ import Mathlib
 /-!
 # 显式 AP-PNT 骨架
 
+## 文件索引（区段 → 行号区间）
+
+| # | 行 | 内容 |
+|---|---|---|
+| 1 | 60–400 | `psiAP` 定义与基本性质 |
+| 2 | 401–1239 | 归约到 `BMORExplicit`（九条路径） |
+| 3 | 1240–2103 | ψ 的显式界（Chebyshev 路线、`psi_le_log4_add_sqrt`） |
+| 4 | 2104–2828 | 双侧界各档：`0.69199 … 0.693` 与 `1.39 … 1.3869` |
+| 5 | 2829–3385 | `DeskLedger` / `TaskMeta` / 台账本 / 逐字核对 / `DeskScan` |
+| 6 | 3386–3598 | 逐类上界：`psiAP_le_max`、`psiAP_le_max_quant` |
+| 7 | 3599–3655 | **Goldbach 计数骨架**：`goldbachRep`、`goldbachWeight` |
+| 8 | 3656–3765 | **奇异级数**与 `MajorArcInput(')` |
+| 9 | 3766–3793 | **GRH 陈述**（四个 `def`，抄自 `grh-compact`） |
+| 10 | 3795–3923 | 第一版账本 `GoldbachLedger` / `GoldbachLedger'` |
+| 11 | 3924–4115 | **修正版账本**（`series` 与截断分离） |
+| 12 | 4116–4513 | **圆法形状账本** `GoldbachLedger''` + 条件哥德巴赫 + `r` 上界 |
+| 13 | 4514–末 | **例外集**与密度为零、almost-all |
+
+> 行号随编辑会漂移；以声明名为准（`grep '^theorem <name>'`）。
+
+
 目标：|ψ(x;q,a) − x/φ(q)| ≤ x/(840·log x)，3 ≤ q ≤ 105，x ≥ 8·10⁹。
 
 ## 已证（无占位符，公理仅 propext / Classical.choice / Quot.sound）
