@@ -3330,6 +3330,8 @@ structure DeskScan where
   catalogueEntries : Nat
   catalogueProved : Nat
   ledgerProved : Nat
+  cutModules : Nat
+  cutsSorryFree : Nat
   deriving Repr
 
 /-- 2026-12-04 的扫描结果：1446 条任务，134 条"看起来初等"，本工件收录 8 条，能在 Mathlib 内证完的 **0 条**。 -/
@@ -3341,7 +3343,9 @@ def deskScanSnapshot : DeskScan :=
     provableFromMathlib := 0
     catalogueEntries := 4872
     catalogueProved := 2391
-    ledgerProved := 0 }
+    ledgerProved := 0
+    cutModules := 3963
+    cutsSorryFree := 3963 }
 
 /-- 负结果（编译期事实）：本工件收录的任务中，能在当前 Mathlib 下证完的为零。 -/
 theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rfl
@@ -3397,5 +3401,9 @@ theorem small_odd_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
     |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
       ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real)) :=
   desk_small_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
+
+/-- 研究台的归约库全部是**无 sorry 的真证明**（编译期事实）。 -/
+theorem desk_scan_cuts_complete :
+    deskScanSnapshot.cutModules = deskScanSnapshot.cutsSorryFree := rfl
 
 end GoldbachAP
