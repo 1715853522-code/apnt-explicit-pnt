@@ -4127,10 +4127,16 @@ structure GoldbachLedger'' (N : Nat) where
   hmain : (1 - eps) * (N : Real) * series - delta * (N : Real) ≤ goldbachWeight N
   hdel : 0 ≤ delta
   /-- **GRH**（Dirichlet L 函数的零点全在临界线上）。
-  来源：`lsernau/grh-lean` 的 `grh-compact`（76k 行，Lean 4.35.0，Mathlib `56a00585`，
-  Apache 2.0，2026-11-25；五条定理经 Lean 内核复放与 Comparator 校验，
-  仅依赖 `propext / Classical.choice / Quot.sound`）。
-  **本工程只引用其陈述，不引用其证明**（toolchain 4.36 vs 4.35 不兼容）。 -/
+
+  **陈述**抄自 `lsernau/grh-lean` 的 `grh-compact/src/Statements.lean`
+  （783 字节，只 `import Mathlib`），在本文件上方逐字重述。
+
+  **证明**在本地仓库里**已 vendored**：`lean/ResearchSupport/GRHSource/`
+  （795 个文件、7.6 MB，上游 `lsernau/grh-lean@72fead10`，Apache 2.0），
+  由 `ResearchSupport.GRH` 导出五条定理。它们与本工程共用同一 Mathlib 锚点
+  `fc4f59e577`，因此**构建后可以直接 import**——但本工程尚未构建它
+  （预计 1–2 小时 / 12 核），故此处仍作为**假设字段**。
+  构建完成后，本字段可由 `ResearchSupport.GRHSource.Main` 的证明填充。 -/
   grh : DirichletLZerosOnLine
 
 /-- **圆法形状的主定理**：`r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²`。 -/
