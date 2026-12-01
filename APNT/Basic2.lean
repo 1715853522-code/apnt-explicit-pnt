@@ -3023,6 +3023,69 @@ theorem bmor_of_low_range
   have hnum := four_sqrt_add_log_le h1 h2
   linarith [hb, hnum]
 
+
+/-- **中段数值事实**：`4√x + log x ≤ x/(840·log x)` 在 `[8·10⁹, 10¹²]` 上成立。
+分两段：`x ≤ 2³⁴` 用 `log x ≤ 34·log 2 ≤ 23.57` 与 `√x ≥ 89442`；
+`x ≥ 2³⁴` 用 `log x ≤ 40·log 2 ≤ 27.73` 与 `√x ≥ 2¹⁷ = 131072`。 -/
+theorem four_sqrt_add_log_le_ext {x : Real}
+    (h1 : (8 : Real) * 10 ^ (9 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (12 : Nat)) :
+    4 * Real.sqrt x + Real.log x ≤ x / (840 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < (8 : Real) * 10 ^ (9 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < x := by
+    have : (1 : Real) < (8 : Real) * 10 ^ (9 : Nat) := by norm_num
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos hx1
+  rw [le_div_iff₀ (by positivity : (0 : Real) < 840 * Real.log x)]
+  have hx_sq : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt (le_of_lt hxpos)
+  have hnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+  by_cases hcase : x ≤ (2 : Real) ^ (34 : Nat)
+  · have hlog : Real.log x ≤ 34 * Real.log 2 := by
+      have h := Real.log_le_log hxpos hcase
+      rwa [Real.log_pow] at h
+    have hlog23 : Real.log x ≤ 23.57 := by linarith [log_two_bounds.2, hlog]
+    have hsqrt : (89442 : Real) ≤ Real.sqrt x := by
+      have hsq : (89442 : Real) ^ 2 ≤ x := by
+        have hnum : (89442 : Real) ^ 2 = 7999871364 := by norm_num
+        linarith [h1, hnum]
+      calc (89442 : Real) = Real.sqrt ((89442 : Real) ^ 2) := by
+            rw [Real.sqrt_sq (by norm_num)]
+        _ ≤ Real.sqrt x := Real.sqrt_le_sqrt hsq
+    nlinarith [hlog23, hsqrt, hnn, hx_sq, hlogpos]
+  · push_neg at hcase
+    have hx40 : x ≤ (2 : Real) ^ (40 : Nat) := by
+      have hnum : (10 : Real) ^ (12 : Nat) ≤ (2 : Real) ^ (40 : Nat) := by norm_num
+      linarith
+    have hlog : Real.log x ≤ 40 * Real.log 2 := by
+      have h := Real.log_le_log hxpos hx40
+      rwa [Real.log_pow] at h
+    have hlog27 : Real.log x ≤ 27.73 := by linarith [log_two_bounds.2, hlog]
+    have hsqrt : (131072 : Real) ≤ Real.sqrt x := by
+      have hsq : (131072 : Real) ^ 2 ≤ x := by
+        have hnum : (131072 : Real) ^ 2 = (2 : Real) ^ (34 : Nat) := by norm_num
+        linarith [hcase, hnum]
+      calc (131072 : Real) = Real.sqrt ((131072 : Real) ^ 2) := by
+            rw [Real.sqrt_sq (by norm_num)]
+        _ ≤ Real.sqrt x := Real.sqrt_le_sqrt hsq
+    nlinarith [hlog27, hsqrt, hnn, hx_sq, hlogpos]
+
+/-- **中段桥**：若某条输入给出 `4√x + log x` 的逐类偏差（`[8·10⁹, 10¹²]`），
+则同一区间上的 BMOR 成立。 -/
+theorem bmor_of_sqrt_range
+    (h : forall (q a x : Nat), 3 <= q -> q <= 105 -> a < q -> Nat.Coprime a q ->
+      (8 : Real) * 10 ^ (9 : Nat) <= (x : Real) -> (x : Real) <= (10 : Real) ^ (12 : Nat) ->
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        <= 4 * Real.sqrt (x : Real) + Real.log (x : Real)) :
+    forall (q a x : Nat), 3 <= q -> q <= 105 -> a < q -> Nat.Coprime a q ->
+      (8 : Real) * 10 ^ (9 : Nat) <= (x : Real) -> (x : Real) <= (10 : Real) ^ (12 : Nat) ->
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        <= (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop h1 h2
+  have hb := h q a x hq hq' ha hcop h1 h2
+  have hnum := four_sqrt_add_log_le_ext h1 h2
+  linarith [hb, hnum]
+
 /-- 账本推论三（低段）：BMOR（`8·10⁹ ≤ x ≤ 9·10⁹`）。 -/
 theorem ledger_bmor_low (L : DeskLedger) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
@@ -3035,9 +3098,9 @@ theorem ledger_bmor_low (L : DeskLedger) :
 BMOR 在 **`x ≥ 8·10⁹` 的完整定义域**上成立。 -/
 theorem ledger_bmor_full (L : DeskLedger)
     (hmid : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
-      (9 : Real) * 10 ^ (9 : Nat) < (x : Real) → (x : Real) < (10 : Real) ^ (12 : Nat) →
+      (9 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
-        ≤ (x : Real) / (840 * Real.log (x : Real))) :
+        ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real)) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
       (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
@@ -3049,6 +3112,8 @@ theorem ledger_bmor_full (L : DeskLedger)
     by_cases hbig : (10 : Real) ^ (12 : Nat) ≤ (x : Real)
     · exact ledger_bmor_all L q a x hq hq' ha hcop hbig
     · push_neg at hbig
-      exact hmid q a x hq hq' ha hcop hlow hbig
+      have hb := hmid q a x hq hq' ha hcop (le_of_lt hlow) (le_of_lt hbig)
+      have hnum := four_sqrt_add_log_le_ext hx (le_of_lt hbig)
+      linarith [hb, hnum]
 
 end GoldbachAP
