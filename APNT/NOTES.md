@@ -1316,3 +1316,25 @@ theorem goldbachWeight_pos_of_rep_pos {N} (h : 0 < goldbachRep N) : 0 < goldbach
 这是定义层面的第一个实证；若 `r(10) ≠ 3`，前面 12 档全部作废。
 
 `goldbachWeight_pos_of_rep_pos` 由 `r·(log2)² ≤ S` 与 `log 2 > 0` 直接得到。
+## 第 14 档：条件化的哥德巴赫（大偶数）
+
+```lean
+theorem exists_prime_pair_of_rep_pos {N : Nat} (h : 0 < goldbachRep N) :
+    ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p)
+
+theorem goldbach_large_even
+    (L : ∀ N, Even N → 10^12 ≤ N → GoldbachLedger'' N)
+    (hser : series = 1) (heps : eps = 0) (hdel : delta ≤ 1/2) :
+    ∀ N, Even N → 10^12 ≤ N → ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p)
+```
+
+**这是整条链的算术落点**：之前所有工作都指向一个计数下界 `r(N) ≥ (1/2)N/(log N)²`；
+这条定理把它翻译成**"每个偶数 `N ≥ 10¹²` 都是两个素数之和"**。
+
+推导只有三步：
+1. `goldbach_lower_half_Q7''` 给 `r(N) ≥ (1/2)N/(log N)²`；
+2. 右边 `> 0`（`N > 0`、`log N > 0`）；
+3. `exists_prime_pair_of_rep_pos` 从 `r(N) > 0` 抽出见证。
+
+**仍然是条件定理**（依赖账本的 `hmain`、`hdel`），
+但它现在与哥德巴赫猜想的**陈述本身**是同一条，而不是某个中间量。
