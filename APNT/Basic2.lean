@@ -3202,4 +3202,17 @@ theorem bklnw_of_desk
         mul_le_mul_of_nonneg_right heq (le_of_lt hpos)
       linarith [hb, hmul]
 
+
+/-- **账本字段直接给出 Büthe 任务的原样陈述**（含那条冗余的 `10¹⁰ ≤ x1` 合取）。 -/
+theorem desk_buthe_of_ledger (L : DeskLedger) (x : Real)
+    (h1 : (10 : Real) ^ (10 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (19 : Nat)) :
+    -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x :=
+  L.buthe x h1 h2
+
+/-- 同一结论的合取形式，与研究台冻结命题逐字一致（含冗余项）。 -/
+theorem desk_buthe_shape_of_ledger (L : DeskLedger) (x : Real)
+    (h1 : (10 : Real) ^ (10 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (19 : Nat)) :
+    -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x ∧ (10 : Real) ^ (10 : Nat) ≤ x :=
+  ⟨L.buthe x h1 h2, h1⟩
+
 end GoldbachAP
