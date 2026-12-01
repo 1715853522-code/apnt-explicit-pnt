@@ -3492,4 +3492,83 @@ theorem psi_lower_explicit_693 {x : Nat} (hx : 8000000000 ≤ x) :
   have h4 : Real.log ((x : Real) + 2) ≤ (x : Real) / 40000 := log_add_two_le_tight hxR
   nlinarith [h1, hlog2, h4, hxR]
 
+
+/-- **上界收紧到 1.3869**：`ψ(x) ≤ 1.3869·x`（`x ≥ 8·10⁹`）。
+分三段估 `2√x·log x ≤ 6·10⁻⁴·x`：`[8·10⁹, 2³⁴]`、`(2³⁴, 2³⁸]`、`(2³⁸, ∞)`。 -/
+theorem psi_upper_explicit_13869 {x : Nat} (hx : 8000000000 ≤ x) :
+    Chebyshev.psi (x : Real) ≤ 1.3869 * (x : Real) := by
+  have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have hxpos : (0 : Real) < (x : Real) := by linarith
+  have hx1n : (1 : Nat) ≤ x := by omega
+  have hbase := psi_le_log4_add_sqrt (x := x) hx1n
+  have hlog4 : Real.log 4 ≤ 1.3863 := by
+    have h4eq : Real.log 4 = 2 * Real.log 2 := by
+      rw [show (4 : Real) = 2 ^ 2 by norm_num, Real.log_pow]
+      norm_num
+    rw [h4eq]
+    linarith [log_two_bounds.2]
+  have hsqrt : (89442 : Real) ≤ Real.sqrt (x : Real) := by
+    have hsq : (89442 : Real) ^ 2 ≤ (x : Real) := by
+      have hnum : (89442 : Real) ^ 2 = 7999871364 := by norm_num
+      linarith
+    calc (89442 : Real) = Real.sqrt ((89442 : Real) ^ 2) := by
+          rw [Real.sqrt_sq (by norm_num)]
+      _ ≤ Real.sqrt (x : Real) := Real.sqrt_le_sqrt hsq
+  have hxsq : (Real.sqrt (x : Real)) ^ 2 = (x : Real) := Real.sq_sqrt (le_of_lt hxpos)
+  have hnn : (0 : Real) ≤ Real.sqrt (x : Real) := Real.sqrt_nonneg _
+  have key : 2 * Real.sqrt (x : Real) * Real.log (x : Real) ≤ 0.0006 * (x : Real) := by
+    by_cases hA : (x : Real) ≤ (2 : Real) ^ (34 : Nat)
+    · have hlog : Real.log (x : Real) ≤ 34 * Real.log 2 := by
+        have h := Real.log_le_log hxpos hA
+        rwa [Real.log_pow] at h
+      have hlog23 : Real.log (x : Real) ≤ 23.57 := by linarith [log_two_bounds.2, hlog]
+      nlinarith [hlog23, hsqrt, hnn, hxsq, hxpos]
+    · push_neg at hA
+      by_cases hB : (x : Real) ≤ (2 : Real) ^ (38 : Nat)
+      · have hlog : Real.log (x : Real) ≤ 38 * Real.log 2 := by
+          have h := Real.log_le_log hxpos hB
+          rwa [Real.log_pow] at h
+        have hlog26 : Real.log (x : Real) ≤ 26.35 := by linarith [log_two_bounds.2, hlog]
+        have hsqrt2 : (131072 : Real) ≤ Real.sqrt (x : Real) := by
+          have hsq : (131072 : Real) ^ 2 ≤ (x : Real) := by
+            have hnum : (131072 : Real) ^ 2 = (2 : Real) ^ (34 : Nat) := by norm_num
+            linarith [hA, hnum]
+          calc (131072 : Real) = Real.sqrt ((131072 : Real) ^ 2) := by
+                rw [Real.sqrt_sq (by norm_num)]
+            _ ≤ Real.sqrt (x : Real) := Real.sqrt_le_sqrt hsq
+        nlinarith [hlog26, hsqrt2, hnn, hxsq, hxpos]
+      · push_neg at hB
+        have hlogx : Real.log (x : Real) ≤ 16 * (x : Real) ^ (1 / 16 : Real) := by
+          have h := Real.log_le_rpow_div (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 16)
+          have hEq : (x : Real) ^ (1 / 16 : Real) / (1 / 16) = 16 * (x : Real) ^ (1 / 16 : Real) := by
+            field_simp
+          linarith [h, hEq]
+        have hp5 : (5 : Real) ≤ (x : Real) ^ (1 / 16 : Real) := by
+          have hnum : ((5 : Real) ^ (16 : Nat)) = 152587890625 := by norm_num
+          have hle : ((5 : Real) ^ (16 : Nat)) ≤ (x : Real) := by rw [hnum]; linarith
+          have hmono := Real.rpow_le_rpow (by positivity : (0 : Real) ≤ (5 : Real) ^ (16 : Nat)) hle
+            (by norm_num : (0 : Real) ≤ 1 / 16)
+          have heq : ((5 : Real) ^ (16 : Nat)) ^ (1 / 16 : Real) = 5 := by
+            rw [← Real.rpow_natCast (5 : Real) 16, ← Real.rpow_mul (by norm_num : (0 : Real) ≤ 5)]
+            norm_num
+          rwa [heq] at hmono
+        have hpos16 : (0 : Real) < (x : Real) ^ (1 / 16 : Real) := Real.rpow_pos_of_pos hxpos _
+        -- x^(1/16) * x^(7/16) = x^(1/2) = √x
+        have hsplit : (x : Real) ^ (1 / 16 : Real) * (x : Real) ^ (7 / 16 : Real) = Real.sqrt (x : Real) := by
+          rw [← Real.rpow_add hxpos, Real.sqrt_eq_rpow]
+          norm_num
+        have h716 : (78125 : Real) ≤ (x : Real) ^ (7 / 16 : Real) := by
+          have h7 : (5 : Real) ^ 7 ≤ ((x : Real) ^ (1 / 16 : Real)) ^ 7 :=
+            pow_le_pow_left₀ (by norm_num) hp5 7
+          have heq : ((x : Real) ^ (1 / 16 : Real)) ^ 7 = (x : Real) ^ (7 / 16 : Real) := by
+            rw [← Real.rpow_natCast ((x : Real) ^ (1 / 16 : Real)) 7, ← Real.rpow_mul (le_of_lt hxpos)]
+            norm_num
+          rw [← heq]
+          norm_num at h7 ⊢
+          linarith
+        have hbound : 16 * (x : Real) ^ (1 / 16 : Real) ≤ 0.0003 * Real.sqrt (x : Real) := by
+          nlinarith [h716, hsplit, hpos16]
+        nlinarith [hlogx, hbound, hnn, hxsq, hxpos]
+  nlinarith [hbase, hlog4, key, hxpos]
+
 end GoldbachAP
