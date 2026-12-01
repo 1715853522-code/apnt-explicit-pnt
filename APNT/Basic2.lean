@@ -3943,4 +3943,42 @@ theorem singularSeriesTrunc_two_ten : singularSeriesTrunc 2 10 = 2 := by
   rw [if_pos (by norm_num : 2 ∣ 10)]
   norm_num
 
+
+/-- **奇异因子的双侧界**：偶数 `N`、素数 `p` 时 `1/4 ≤ f_p(N) ≤ 2`。
+（`p ∣ N`：`p/(p−1) ∈ [1,2]`；`p ∤ N`：`1 − 1/(p−1)² ∈ [3/4,1)`。） -/
+theorem singularFactor_bounds {p N : Nat} (hp : Nat.Prime p) (hN : Even N) :
+    1 / 4 ≤ singularFactor p N ∧ singularFactor p N ≤ 2 := by
+  have hp2 : (2 : Nat) ≤ p := hp.two_le
+  have hpR : (2 : Real) ≤ (p : Real) := by exact_mod_cast hp2
+  constructor
+  · unfold singularFactor
+    by_cases hdvd : p ∣ N
+    · rw [if_pos hdvd]
+      have h1 : (1 : Real) ≤ (p : Real) / ((p : Real) - 1) := by
+        rw [le_div_iff₀ (by linarith : (0 : Real) < (p : Real) - 1)]
+        linarith
+      linarith
+    · rw [if_neg hdvd]
+      have hne : p ≠ 2 := by
+        intro h; exact hdvd (by rw [h]; exact even_iff_two_dvd.mp hN)
+      have hp3n : 3 ≤ p := by omega
+      have hp3 : (3 : Real) ≤ (p : Real) := by exact_mod_cast hp3n
+      have h2 : (2 : Real) ≤ (p : Real) - 1 := by linarith
+      have hsq : (4 : Real) ≤ ((p : Real) - 1) ^ 2 := by nlinarith
+      have hinv : 1 / (((p : Real) - 1) ^ 2) ≤ 1 / 4 :=
+        one_div_le_one_div_of_le (by norm_num) hsq
+      linarith
+  · unfold singularFactor
+    by_cases hdvd : p ∣ N
+    · rw [if_pos hdvd]
+      have hpos : (0 : Real) < (p : Real) - 1 := by linarith
+      rw [div_le_iff₀ hpos]
+      linarith
+    · rw [if_neg hdvd]
+      have hsqpos : (0 : Real) < ((p : Real) - 1) ^ 2 := by
+        have : (0 : Real) < (p : Real) - 1 := by linarith
+        positivity
+      have hinv : (0 : Real) < 1 / (((p : Real) - 1) ^ 2) := by positivity
+      linarith
+
 end GoldbachAP
