@@ -1302,3 +1302,17 @@ theorem series_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
 
 踩坑：`Odd N` 是 `∃ k, N = 2*k+1`，没有 `not_even` 字段；
 要 `¬ 2 ∣ N` 需 `obtain ⟨k, hk⟩ := hN` 后 `omega`。
+## 第 13 档：定义正确性的实证
+
+```lean
+theorem goldbachRep_ten   : goldbachRep 10 = 3 := by decide   -- 3+7, 5+5, 7+3
+theorem goldbachRep_nine  : goldbachRep 9  = 2 := by decide   -- 2+7, 7+2
+theorem goldbachRep_eight : goldbachRep 8  = 2 := by decide   -- 3+5, 5+3
+
+theorem goldbachWeight_pos_of_rep_pos {N} (h : 0 < goldbachRep N) : 0 < goldbachWeight N
+```
+
+`decide` 直接算出三个值，与手算一致 ⇒ **`range (N+1)` 与 `N − p` 的截断写对了**。
+这是定义层面的第一个实证；若 `r(10) ≠ 3`，前面 12 档全部作废。
+
+`goldbachWeight_pos_of_rep_pos` 由 `r·(log2)² ≤ S` 与 `log 2 > 0` 直接得到。
