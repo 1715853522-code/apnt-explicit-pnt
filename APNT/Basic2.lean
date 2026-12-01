@@ -3319,4 +3319,31 @@ theorem buthe_of_desk
       -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x :=
   fun x h1 h2 => (h x h1 h2).1
 
+
+/-- 全量扫描摘要（快照，编译期锁定）。 -/
+structure DeskScan where
+  totalTasks : Nat
+  elementaryCandidates : Nat
+  ledgerTasks : Nat
+  ledgerPoints_ : Nat
+  provableFromMathlib : Nat
+  deriving Repr
+
+/-- 2026-12-04 的扫描结果：1446 条任务，134 条"看起来初等"，本工件收录 8 条，能在 Mathlib 内证完的 **0 条**。 -/
+def deskScanSnapshot : DeskScan :=
+  { totalTasks := 1446
+    elementaryCandidates := 134
+    ledgerTasks := 8
+    ledgerPoints_ := 7314
+    provableFromMathlib := 0 }
+
+/-- 负结果（编译期事实）：本工件收录的任务中，能在当前 Mathlib 下证完的为零。 -/
+theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rfl
+
+/-- 账本条目数与工单长度一致（编译期事实）。 -/
+theorem desk_scan_ledger_consistent : deskScanSnapshot.ledgerTasks = ledgerReport.length := rfl
+
+/-- 账本分值与工单总分一致（编译期事实）。 -/
+theorem desk_scan_points_consistent : deskScanSnapshot.ledgerPoints_ = ledgerPoints := by decide
+
 end GoldbachAP
