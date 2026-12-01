@@ -3739,6 +3739,32 @@ theorem goldbachWeight_le_rep_mul_log_sq (N : Nat) :
           * (Real.log (N : Real)) ^ 2 := by
         rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
 
+/-! ## GRH 陈述
+
+以下四个 `def` 逐字抄自 `lsernau/grh-lean` 的 `grh-compact/src/Statements.lean`（全文 783 字节，
+只 `import Mathlib`）。本工程**只引用陈述，不引用证明**：
+`grh-compact` 用 Lean v4.35.0 + Mathlib `56a00585`，与本工程（4.36.0 + `fc4f59e5`）不兼容。 -/
+
+/-- 黎曼 ζ 的非平凡零点实部为 `1/2`（排除平凡零点与极点）。 -/
+def RiemannZetaZerosOnLine : Prop :=
+  ∀ s : Complex, riemannZeta s = 0 → (¬∃ n : Nat, s = -2 * ((n : Complex) + 1)) → s ≠ 1 →
+    s.re = 1 / 2
+
+/-- 半平面 `re s > 1/2` 上 Dirichlet L 函数非零（主特征在 `s = 1` 的极点除外）。 -/
+def DirichletLNonvanishingRightOfHalf : Prop :=
+  ∀ (N : Nat) [NeZero N] (chi : DirichletCharacter Complex N) (s : Complex),
+    1 / 2 < s.re → (chi ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction chi s ≠ 0
+
+/-- Dirichlet L 函数在临界带内的零点实部为 `1/2`（GRH）。 -/
+def DirichletLZerosOnLine : Prop :=
+  ∀ (N : Nat) [NeZero N] (chi : DirichletCharacter Complex N) (s : Complex),
+    0 < s.re → s.re < 1 → DirichletCharacter.LFunction chi s = 0 → s.re = 1 / 2
+
+/-- 本原特征情形。 -/
+def PrimitiveDirichletLZerosOnLine : Prop :=
+  ∀ (N : Nat) [NeZero N] (chi : DirichletCharacter Complex N), chi.IsPrimitive →
+    ∀ s : Complex, 0 < s.re → s.re < 1 → DirichletCharacter.LFunction chi s = 0 → s.re = 1 / 2
+
 /-- **哥德巴赫账本**：major arc 主项输入 + minor arc 误差（`delta`）。
 `delta` 的文献来源：圆法 minor arc 估计（Vinogradov / Vaughan），
 RH/GRH 下可显著改进；也见 Helfgott 的三素数工作（弱哥德巴赫）。 -/
@@ -3880,6 +3906,11 @@ structure GoldbachLedger' (N : Nat) where
   hmain : (1 - eps) * (N : Real) * series ≤ goldbachWeight N
   hdel : 0 ≤ delta
   hcons : eps * series ≤ delta
+  /-- **GRH 型输入的来源标记**（`Prop` 值，默认 `True`，**不参与任何推导**）。
+  用途：当 `delta`（minor arc 预算）来自 GRH 型估计时，在此标注其依据。
+  来源：`lsernau/grh-lean` 的 `grh-compact`（约 76,000 行，Lean v4.35.0，Mathlib `56a00585`，Apache 2.0，2026-11-25；五条定理经 Lean 内核复放与 Comparator v4.35.0 校验，仅依赖 `propext / Classical.choice / Quot.sound`）。**toolchain 与本工程（Lean 4.36.0 / Mathlib fc4f59e5）不兼容，故不 import，仅记录出处。**
+  -/
+  grh : Prop := True
 
 /-- **修正版主定理**：`r(N) ≥ N(𝔖(N) − δ)/(log N)²`。 -/
 theorem goldbach_lower_of_ledger' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
@@ -4074,6 +4105,12 @@ structure GoldbachLedger'' (N : Nat) where
   /-- 主项减误差：`(1−ε)N𝔖 − δN ≤ S(N)`。 -/
   hmain : (1 - eps) * (N : Real) * series - delta * (N : Real) ≤ goldbachWeight N
   hdel : 0 ≤ delta
+  /-- **GRH**（Dirichlet L 函数的零点全在临界线上）。
+  来源：`lsernau/grh-lean` 的 `grh-compact`（76k 行，Lean 4.35.0，Mathlib `56a00585`，
+  Apache 2.0，2026-11-25；五条定理经 Lean 内核复放与 Comparator 校验，
+  仅依赖 `propext / Classical.choice / Quot.sound`）。
+  **本工程只引用其陈述，不引用其证明**（toolchain 4.36 vs 4.35 不兼容）。 -/
+  grh : DirichletLZerosOnLine
 
 /-- **圆法形状的主定理**：`r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²`。 -/
 theorem goldbach_lower_of_ledger'' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
@@ -4445,5 +4482,8 @@ theorem goldbachRep_le_13869 {N : Nat} (hN : 8000000000 ≤ N) :
     positivity
   rw [le_div_iff₀ hlog2]
   linarith [h4]
+
+
+
 
 end GoldbachAP
