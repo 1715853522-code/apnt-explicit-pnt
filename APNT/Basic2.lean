@@ -3156,4 +3156,15 @@ theorem desk_deviation_pos_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
   have hx : (10 : Real) ^ (12 : Nat) ≤ (x3 : Real) := by exact_mod_cast h5
   exact (abs_le.mp (L.deviations x1 x2 x3 h1 h2 h3 h4 hx)).2
 
+
+/-- **账本字段直接给出研究台负偏差任务**（`cut-d01ea712…`）的冻结陈述。 -/
+theorem desk_deviation_neg_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
+    (h1 : 31 ≤ x1) (h2 : x1 ≤ 105) (h3 : x2 < x1) (h4 : Nat.Coprime x2 x1)
+    (h5 : (10 : Nat) ^ (12 : Nat) ≤ x3) :
+    -((psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real))
+      ≤ (x3 : Real) / ((6720 : Real) * Real.log (x3 : Real)) := by
+  have hx : (10 : Real) ^ (12 : Nat) ≤ (x3 : Real) := by exact_mod_cast h5
+  have h := (abs_le.mp (L.deviations x1 x2 x3 h1 h2 h3 h4 hx)).1
+  linarith [h]
+
 end GoldbachAP
