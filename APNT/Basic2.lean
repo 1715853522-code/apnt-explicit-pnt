@@ -4306,4 +4306,60 @@ theorem goldbachRep_ge_const
     linarith [hkey, hhalf, hbase']
   exact le_of_mul_le_mul_right this hsq
 
+
+/-- **阈值不等式**：`N ≥ 10¹²` 时 `(log N)² ≤ N/2`。
+（`log N ≤ 4N^{1/4}`，`(N^{1/4})² = √N`，`√N ≥ 32`。） -/
+theorem log_sq_le_half_of_large {N : Nat} (hN : (10 : Nat) ^ (12 : Nat) ≤ N) :
+    (Real.log (N : Real)) ^ 2 ≤ (1 / 2) * (N : Real) := by
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hlog_nn : (0 : Real) ≤ Real.log (N : Real) :=
+    Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ N))
+  have h1 : Real.log (N : Real) ≤ 4 * (N : Real) ^ (1 / 4 : Real) := by
+    have h := Real.log_le_rpow_div (le_of_lt hNpos) (by norm_num : (0 : Real) < 1 / 4)
+    have hEq : (N : Real) ^ (1 / 4 : Real) / (1 / 4) = 4 * (N : Real) ^ (1 / 4 : Real) := by
+      field_simp
+    linarith [h, hEq]
+  have hsq_eq : ((N : Real) ^ (1 / 4 : Real)) ^ 2 = Real.sqrt (N : Real) := by
+    rw [← Real.rpow_natCast ((N : Real) ^ (1 / 4 : Real)) 2,
+        ← Real.rpow_mul (le_of_lt hNpos), Real.sqrt_eq_rpow]
+    norm_num
+  have hsqrt32 : (32 : Real) ≤ Real.sqrt (N : Real) := by
+    have hle : ((32 : Real)) ^ 2 ≤ (N : Real) := by
+      have hnum : ((32 : Real)) ^ 2 = 1024 := by norm_num
+      have : (1024 : Nat) ≤ N := by omega
+      have : (1024 : Real) ≤ (N : Real) := by exact_mod_cast ‹(1024 : Nat) ≤ N›
+      linarith
+    calc (32 : Real) = Real.sqrt (((32 : Real)) ^ 2) := by rw [Real.sqrt_sq (by norm_num)]
+      _ ≤ Real.sqrt (N : Real) := Real.sqrt_le_sqrt hle
+  have hs2 : (Real.sqrt (N : Real)) ^ 2 = (N : Real) := Real.sq_sqrt (le_of_lt hNpos)
+  have hsq_log : (Real.log (N : Real)) ^ 2 ≤ (4 * (N : Real) ^ (1 / 4 : Real)) ^ 2 :=
+    pow_le_pow_left₀ hlog_nn h1 2
+  have hexp : (4 * (N : Real) ^ (1 / 4 : Real)) ^ 2 = 16 * Real.sqrt (N : Real) := by
+    rw [mul_pow, hsq_eq]
+    norm_num
+  have hfin : 16 * Real.sqrt (N : Real) ≤ (1 / 2) * (N : Real) := by
+    nlinarith [hsqrt32, hs2]
+  linarith [hsq_log, hexp, hfin]
+
+/-- **`c = 1` 特例**：偶数 `N ≥ 10¹²` 的表示数至少为 1。 -/
+theorem goldbachRep_ge_one
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 : Real) ≤ (L N hN hNbig).series)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (0 : Real) ≤ (L N hN hNbig).eps)
+    (hsum : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps + (L N hN hNbig).delta ≤ 1 / 2) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → 1 ≤ goldbachRep N := by
+  have hc := goldbachRep_ge_const (1 : Real) L hser heps hsum
+    (fun N _ hNbig => by
+      have := log_sq_le_half_of_large hNbig
+      linarith)
+  intro N hN hNbig
+  have h := hc N hN hNbig
+  have : (1 : Real) ≤ (goldbachRep N : Real) := by simpa using h
+  exact_mod_cast this
+
 end GoldbachAP
