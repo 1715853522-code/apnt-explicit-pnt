@@ -3783,4 +3783,44 @@ theorem goldbach_lower_of_ledger {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
   rw [div_le_iff₀ hsqpos]
   linarith [hchain]
 
+
+/-- **统一下界（条件）**：若对每个偶数 `N ≥ 10¹²` 都有账本实例且
+`𝔖_Q(N) − δ ≥ c₀`，则 `r(N) ≥ c₀·N/(log N)²`。 -/
+theorem goldbach_lower_uniform (c0 : Real) (hc0 : 0 < c0)
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger N)
+    (hcert : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      c0 ≤ singularSeriesTrunc (L N hN hNbig).Q N - (L N hN hNbig).delta) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      c0 * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  intro N hN hNbig
+  have h2 : 2 ≤ N := by omega
+  have hbase := goldbach_lower_of_ledger hN h2 (L N hN hNbig)
+  have hc := hcert N hN hNbig
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hstep : c0 * (N : Real)
+      ≤ (N : Real) * (singularSeriesTrunc (L N hN hNbig).Q N - (L N hN hNbig).delta) := by
+    nlinarith [hc, hNpos]
+  have hbase' : (N : Real) * (singularSeriesTrunc (L N hN hNbig).Q N - (L N hN hNbig).delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    rw [div_le_iff₀ hsq] at hbase
+    linarith [hbase]
+  rw [div_le_iff₀ hsq]
+  linarith [hstep, hbase']
+
+/-- **`c₀ = 1/2` 的特例**（条件同上，`hcert` 为剩余开放输入）。 -/
+theorem goldbach_lower_half
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger N)
+    (hcert : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 / 2 : Real) ≤ singularSeriesTrunc (L N hN hNbig).Q N - (L N hN hNbig).delta) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) :=
+  goldbach_lower_uniform (1 / 2) (by norm_num) L hcert
+
 end GoldbachAP
