@@ -3356,4 +3356,26 @@ theorem psiAP_le_max (x q a : Nat) :
   · exact (psiAP_le_psi_sub_nonCoprime (x := x) (q := q) (a := a) h).trans (le_max_left _ _)
   · exact (psiAP_le_nonCoprime_of_not_coprime (x := x) (q := q) (a := a) h).trans (le_max_right _ _)
 
+
+/-- **逐类定量上界**：`q ∈ [3,105]`、`x ≥ 8·10⁹` 时，
+每个类的质量不超过 `max(1.3883·x, x/(2520·log x))`。 -/
+theorem psiAP_le_max_quant {x q a : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 105) :
+    psiAP x q a
+      ≤ max (1.3883 * (x : Real)) ((x : Real) / (2520 * Real.log (x : Real))) := by
+  have hmain := psiAP_le_max x q a
+  have hCnn : (0 : Real) ≤ psiNonCoprime x q :=
+    Finset.sum_nonneg fun n _ => ArithmeticFunction.vonMangoldt_nonneg
+  have h1 : Chebyshev.psi (x : Real) - psiNonCoprime x q ≤ 1.3883 * (x : Real) := by
+    have hup := psi_upper_explicit_13883 hx
+    linarith [hup, hCnn]
+  have h2 : psiNonCoprime x q ≤ (x : Real) / (2520 * Real.log (x : Real)) := by
+    have hcorr := correctionExplicit_holds x q hq hq' hx
+    have h3 : (3 : Real) * ((840 : Real) * Real.log (x : Real))
+        = 2520 * Real.log (x : Real) := by ring
+    rwa [h3] at hcorr
+  calc psiAP x q a
+      ≤ max (Chebyshev.psi (x : Real) - psiNonCoprime x q) (psiNonCoprime x q) := hmain
+    _ ≤ max (1.3883 * (x : Real)) ((x : Real) / (2520 * Real.log (x : Real))) :=
+        max_le_max h1 h2
+
 end GoldbachAP
