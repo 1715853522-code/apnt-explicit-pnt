@@ -579,3 +579,20 @@ theorem desk_mid_task_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat) … :
 按 `missing_lemma` 归还（该界仍需显式零点表，超出 Mathlib）。
 
 **这条确认了账本的字段类型选对了**：不是"道德等价"，而是同一个 filter、同一个 `φ`、同一个常数。
+## 逐字核对（二）：正偏差任务
+
+领取 `cut-10977f96488db8504a37009c`（777 分）后读到的冻结命题：
+
+```lean
+∀ x1 x2 x3 : ℕ, 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → x2.Coprime x1 → 10^12 ≤ x3 →
+  (∑ x9 ∈ range (x3+1) with x9 % x1 = x2 % x1, Λ x9) − x3/φ(x1) ≤ x3/(6720·log x3)
+```
+
+即"正偏差"单侧。由 `DeskLedger.deviations` 的双边界取右半即得：
+
+```lean
+theorem desk_deviation_pos_of_ledger (L : DeskLedger) … :
+    psiAP x3 x1 x2 − x3/φ(x1) ≤ x3/(6720 * log x3)
+```
+
+已按 `missing_lemma` 归还。
