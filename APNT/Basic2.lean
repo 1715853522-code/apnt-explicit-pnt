@@ -4707,4 +4707,39 @@ theorem LFunction_ne_zero_of_half_lt_re_of_grh
   have := hgrh N chi s hpos h1 hz
   linarith
 
+
+/-- **GRH 接口 5a**：零点的 `ρ(1−ρ)` 实部为 `1/4 + (im ρ)²`。 -/
+theorem zero_mul_one_sub_re (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    (rho * (1 - rho)).re = 1 / 4 + rho.im ^ 2 := by
+  have hre : rho.re = 1 / 2 := hgrh N chi rho h0 h1 hz
+  simp only [Complex.mul_re, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im]
+  rw [hre]
+  ring
+
+/-- **GRH 接口 5b**：零点的 `ρ(1−ρ)` 虚部为零。 -/
+theorem zero_mul_one_sub_im (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    (rho * (1 - rho)).im = 0 := by
+  have hre : rho.re = 1 / 2 := hgrh N chi rho h0 h1 hz
+  simp only [Complex.mul_im, Complex.sub_re, Complex.sub_im, Complex.one_re, Complex.one_im]
+  rw [hre]
+  ring
+
+/-- **GRH 接口 6**：临界带内的零点满足 `normSq (ρ(1−ρ)) ≥ 1/16`，
+即 `|ρ(1−ρ)| ≥ 1/4`。零点求和里逐项除以 `ρ(1−ρ)` 时，这个下界是绝对收敛的入口。 -/
+theorem normSq_rho_mul_one_sub_ge (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    (1 / 16 : Real) ≤ Complex.normSq (rho * (1 - rho)) := by
+  have h1' := zero_mul_one_sub_re hgrh chi h0 h1 hz
+  have h2' := zero_mul_one_sub_im hgrh chi h0 h1 hz
+  rw [Complex.normSq_apply, h1', h2']
+  nlinarith [sq_nonneg rho.im]
+
 end GoldbachAP
