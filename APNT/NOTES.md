@@ -1702,3 +1702,44 @@ theorem goldbachException_twenty : goldbachException 20 = 2 := by decide
 
 **教训**：`decide` 又一次抓住我的预期错误（上次是 `r(10) = 3` 那次方向对、这次数值错）。
 凡是"我以为等于 0"的地方，都要让 `decide` 说话。
+## 第 31 档：删掉空假设 `grh : Prop := True`
+
+### 问题
+
+`GoldbachLedger'` 里曾有：
+
+```lean
+grh : Prop := True     -- 恒真、有默认值、不参与推导
+```
+
+三层毛病：`True` 恒真（以它为条件等于无条件）、默认值让所有构造自动满足、
+注释自认"不参与推导"——那它就只是注释。
+
+### 改动（三处，一次编译）
+
+| # | 改动 | 位置 |
+|---|---|---|
+| 1 | **删除** `grh : Prop := True` | `GoldbachLedger'` |
+| 2 | **新增** `goldbach_lower_of_ledger_grh (hgrh : DirichletLZerosOnLine) …` | `goldbach_lower_of_ledger'` 之后 |
+| 3 | **改写** `almost_all_goldbach` 的文档注释 | 例外集一节 |
+
+### 影响面：零
+
+全文件 grep `GoldbachLedger'` 共 5 处，**全部是假设类型**（`L : … → GoldbachLedger' N`），
+**没有任何构造处**（无 `⟨…⟩`、无 `{ … }`）。所以删除字段不影响任何已有证明。
+
+`GoldbachLedger''.grh : DirichletLZerosOnLine` **保留**——它是真命题、无默认值，
+构造账本时**必须**提供 GRH 证明，是真假设（虽然推导中没用到）。
+
+### 关系图（写进注释的行动项）
+
+| 对象 | 性质 | 是否参与推导 |
+|---|---|---|
+| `L.series` | `𝔖(N)` 的替身，`≤ 𝔖_Q(N)` | 是（`hmain` 里） |
+| `L.delta` | minor arc 预算 | 是 |
+| `L.hmain` | 圆法主项 | 是（核心） |
+| `GoldbachLedger''.grh` | **GRH 陈述**（真命题） | **否**（来源标注） |
+| `almost_all_goldbach` 的 `h` | 例外计数 `≤ X/log X` | 是，且**不是 GRH 的直接推论** |
+
+**明确否定**：本工程**没有**「GRH ⇒ 几乎全部偶数」这条定理；
+只有「例外计数 `≤ X/log X` ⇒ 几乎全部」，两者之间隔着整个圆法。
