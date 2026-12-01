@@ -1632,3 +1632,46 @@ theorem goldbachException_le_const
 
 索引里注明「行号随编辑漂移，以声明名为准」，并在本轮末核对过
 `goldbachRep`(3602)、`RiemannZetaZerosOnLine`(3770)、`goldbachException`(4518) 三个锚点。
+## 第 29 档：**GRH 的证明已经在本仓库里**（vendored，未构建）
+
+这是本会话最重要的一次仓库巡检发现。
+
+### 事实
+
+```
+lean/ResearchSupport/GRHSource/     795 个文件，7.6 MB
+lean/ResearchSupport/GRH.lean       import ResearchSupport.GRHSource.Main（导出五条定理）
+lean/vendor/grh-compact/README.md   上游 lsernau/grh-lean@72fead102f663d5c7a407964a13dc0cf9d977207
+lean/lakefile.toml                  新增 [[lean_lib]] name = "GRHCompact"（roots = ["ResearchSupport.GRHSource"]）
+```
+
+全局搜索得到的关键事实：**这份 vendored 源码与 APNT 共用同一 Mathlib 锚点 `fc4f59e577`**。
+之前我判断"toolchain 不兼容、只能引用陈述"——那是针对 GitHub 上的 `grh-compact` 仓库
+（L Lean v4.35.0 + Mathlib `56a00585`）。**本仓库里的副本已被平台重锚定到我们的版本。**
+
+### 当前状态
+
+`lean/.lake/build/lib/lean/ResearchSupport/GRHSource/` **不存在**——没有预编译 olean。
+要用它的证明，必须先：
+
+    lake build ResearchSupport.GRHSource.Main
+
+预计 1–2 小时 / 12 核（上游自述）、24 GB 内存。**本轮没有启动构建。**
+
+### 影响
+
+| 项 | 之前 | 现在（构建后） |
+|---|---|---|
+| `DirichletLZerosOnLine` | 假设字段 | **定理**（可 import） |
+| `GoldbachLedger''.grh` | 必须由使用者提供证明 | 可由 `ResearchSupport.GRHSource.Main` 填充 |
+| 哥德巴赫 ALL | 仍依赖 `hmain` | **仍依赖 `hmain`**（GRH 不动 major arc） |
+
+**结论不变**：GRH 只支撑 almost-all，不支撑 all；即使构建完成，`hmain` 仍是唯一实质缺口。
+但它把"GRH 是我们的假设"变成"GRH 是我们的定理"——这是**质的差别**。
+
+### 下一步（待决策）
+
+是否启动 1–2 小时的 `lake build ResearchSupport.GRHSource.Main`？
+- 收益：`grh` 字段可填真证明；`#print axioms` 可核验五条定理
+- 代价：一小时以上的机器时间，且构建期间无法做别的编译
+- 不做的理由：它**不改变**任何哥德巴赫结论的成立条件（`hmain` 仍在）
