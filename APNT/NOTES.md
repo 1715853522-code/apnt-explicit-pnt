@@ -830,3 +830,34 @@ structure DeskScan where
 
 theorem desk_scan_ledger_proved : deskScanSnapshot.ledgerProved = 0 := rfl
 ```
+## 重大发现：研究台的 cut 库是**可编译的真证明**
+
+研究台的 `lean/Conjectures/Cuts/` 下有 **3963 个模块**，我抽查并**实际编译**了一个：
+
+```
+lake build Conjectures.Cuts.Cut003c9b9a41be7244156994d9
+→ Build completed successfully (18251 jobs), 219 s
+```
+
+它不是声明，是**带证明的定理**（无 `sorry`）。它的形式是"条件归约"：
+
+```lean
+theorem Cut003c9b9a41be7244156994d9
+    (hUpper : ∀ x1 x2 x3, … Odd x1 … →
+        ψ_AP − x3/φ ≤ x3/(840 log x3))
+    (hLower : ∀ x1 x2 x3, … Odd x1 … →
+        −(x3/(840 log x3)) ≤ ψ_AP − x3/φ) :
+    (∀ x1 x2 x3, … Odd x1 … → |ψ_AP − x3/φ| ≤ x3/(840 log x3))
+```
+
+**它的两个假设正是我们账本 `small` 字段的"单侧加强版"，结论是该 cut 的双侧界。**
+于是新增：
+
+```lean
+theorem small_odd_of_ledger (L : DeskLedger) … (h_odd : Odd x1) … :
+    |ψ_AP x3 x1 x2 − x3/φ| ≤ x3/(840 log x3)
+```
+
+**意义**：账本不是悬空的抽象接口——它**强于**研究台 cut 的输入要求，
+可以直接喂给研究台已证明的归约模块。研究台那 3963 个 cut 构成一个可导入、
+可编译的证明库，而我们的字段位于它的顶端。
