@@ -3852,4 +3852,95 @@ theorem goldbach_lower_half_concrete
   rw [hQN, htwo]
   linarith
 
+
+/-! ### 修正版账本（`𝔖` 与截断分离，避免假设空洞）
+
+`singularSeriesTrunc Q N` 从**上方**逼近真奇异级数（`p ∤ N` 的因子 `< 1`），
+所以用它作主项系数会要求 `S(N) ≥ (1−ε)N𝔖_Q ≥ (1−ε)N𝔖`，对大 `N` 恒假。
+修正：把 `𝔖(N)` 抽成独立实数 `series`，只要求 `series ≤ 𝔖_Q(N)`。 -/
+
+/-- **修正的 major arc 输入**：`series` 是 `𝔖(N)` 的替身，只需不超过任何截断。 -/
+structure MajorArcInput' (N : Nat) (eps : Real) where
+  /-- 截断阶（仅用于给出 `series` 的上界证据）。 -/
+  Q : Nat
+  /-- `𝔖(N)`。 -/
+  series : Real
+  /-- 截断从上方逼近。 -/
+  hle : series ≤ singularSeriesTrunc Q N
+  /-- 主项下界 `S(N) ≥ (1−ε)·N·𝔖(N)`。 -/
+  hmain : (1 - eps) * (N : Real) * series ≤ goldbachWeight N
+
+/-- **修正版哥德巴赫账本**。 -/
+structure GoldbachLedger' (N : Nat) where
+  Q : Nat
+  series : Real
+  hle : series ≤ singularSeriesTrunc Q N
+  eps : Real
+  delta : Real
+  hmain : (1 - eps) * (N : Real) * series ≤ goldbachWeight N
+  hdel : 0 ≤ delta
+  hcons : eps * series ≤ delta
+
+/-- **修正版主定理**：`r(N) ≥ N(𝔖(N) − δ)/(log N)²`。 -/
+theorem goldbach_lower_of_ledger' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
+    (L : GoldbachLedger' N) :
+    (N : Real) * (L.series - L.delta) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) := by
+  have hrep := goldbachWeight_le_rep_mul_log_sq N
+  have htrunc := singularSeriesTrunc_pos (Q := L.Q) hN
+  have _ := htrunc
+  have hkey : (N : Real) * (L.series - L.delta)
+      ≤ (1 - L.eps) * (N : Real) * L.series := by
+    have hc := L.hcons
+    nlinarith [hc]
+  have hchain : (N : Real) * (L.series - L.delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    have h1 := L.hmain
+    linarith [hkey, h1, hrep]
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsqpos : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  rw [div_le_iff₀ hsqpos]
+  linarith [hchain]
+
+/-- **修正版统一下界**。 -/
+theorem goldbach_lower_uniform' (c0 : Real) (hc0 : 0 < c0)
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger' N)
+    (hcert : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      c0 ≤ (L N hN hNbig).series - (L N hN hNbig).delta) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      c0 * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  intro N hN hNbig
+  have h2 : 2 ≤ N := by omega
+  have hbase := goldbach_lower_of_ledger' hN h2 (L N hN hNbig)
+  have hc := hcert N hN hNbig
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hstep : c0 * (N : Real) ≤ (N : Real) * ((L N hN hNbig).series - (L N hN hNbig).delta) := by
+    nlinarith [hc, hNpos]
+  have hbase' : (N : Real) * ((L N hN hNbig).series - (L N hN hNbig).delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    rw [div_le_iff₀ hsq] at hbase
+    linarith [hbase]
+  rw [div_le_iff₀ hsq]
+  linarith [hstep, hbase']
+
+/-- **非空洞性检验**：`N = 10`、`Q = 2` 时 `𝔖_Q(N) = 2`，
+所以 `series = 1` 满足 `series ≤ 𝔖_Q(N)`——约束可满足。 -/
+theorem singularSeriesTrunc_two_ten : singularSeriesTrunc 2 10 = 2 := by
+  unfold singularSeriesTrunc
+  have hset : (Finset.range (2 + 1)).filter Nat.Prime = ({2} : Finset Nat) := by decide
+  rw [hset, Finset.prod_singleton]
+  unfold singularFactor
+  rw [if_pos (by norm_num : 2 ∣ 10)]
+  norm_num
+
 end GoldbachAP
