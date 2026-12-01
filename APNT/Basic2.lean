@@ -4635,4 +4635,17 @@ theorem goldbachException_le_const
       ≤ (Finset.range ((10 : Nat) ^ (12 : Nat) + 1)).card := Finset.card_le_card hsub
     _ = (10 : Nat) ^ (12 : Nat) + 1 := Finset.card_range _
 
+
+/-- 模型检验：`r(4) = 1`（`2 + 2`）。 -/
+theorem goldbachRep_four : goldbachRep 4 = 1 := by decide
+
+/-- 模型检验：`r(6) = 1`（`3 + 3`）。 -/
+theorem goldbachRep_six : goldbachRep 6 = 1 := by decide
+
+/-- 模型检验：`≤ 10` 的偶数里只有 **`0` 与 `2`** 是例外（`4=2+2`、`6=3+3`、`8=3+5`、`10=3+7`）。 -/
+theorem goldbachException_ten : goldbachException 10 = 2 := by decide
+
+/-- 模型检验：扩到 `≤ 20` 例外仍是那两个（`12=5+7`、`14=3+11`、`16=3+13`、`18=5+13`、`20=3+17`）。 -/
+theorem goldbachException_twenty : goldbachException 20 = 2 := by decide
+
 end GoldbachAP
