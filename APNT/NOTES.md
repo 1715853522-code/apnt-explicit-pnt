@@ -1130,3 +1130,39 @@ theorem goldbach_lower_half_concrete
 
 **这仍然不是无条件定理**——`MajorArcInput` 和 `δ ≤ 1` 都还是假设。
 但它把"抽象的洞"压缩成"一个明确的数值不等式"：**`δ ≤ 1` 是否成立，是可以被圆法估计直接检验的**。
+## 修正版账本：`𝔖` 与截断分离，假设不再空洞
+
+```lean
+structure MajorArcInput' (N : Nat) (eps : Real) where
+  Q : Nat
+  series : Real                       -- 𝔖(N)
+  hle : series ≤ singularSeriesTrunc Q N   -- 截断从上方逼近
+  hmain : (1 − eps) * N * series ≤ goldbachWeight N
+
+structure GoldbachLedger' (N : Nat) where
+  Q : Nat
+  series : Real
+  hle : series ≤ singularSeriesTrunc Q N
+  eps delta : Real
+  hmain : (1 − eps) * N * series ≤ goldbachWeight N
+  hdel  : 0 ≤ delta
+  hcons : eps * series ≤ delta
+
+theorem goldbach_lower_of_ledger' (hN : Even N) (hN2 : 2 ≤ N) (L : GoldbachLedger' N) :
+    N * (L.series − L.delta) / (log N)^2 ≤ goldbachRep N
+
+theorem goldbach_lower_uniform' (c0) (hc0) (L) (hcert : c0 ≤ series − delta) : …
+```
+
+**为什么不再空洞**：`series` 直接代表 `𝔖(N) ≈ 1.32`（偶数 `N = 2^k`），
+`hmain` 变成 `S(N) ≥ (1−ε)·1.32N`，与真实渐近 `S(N)/N → 1.32` 相容。
+旧版要求 `S(N) ≥ (1−ε)·2N`（`Q = 2` 截断），对大 `N` 恒假。
+
+**非空洞性检验**：
+```lean
+theorem singularSeriesTrunc_two_ten : singularSeriesTrunc 2 10 = 2
+```
+即 `N = 10, Q = 2` 时 `𝔖_Q = 2`，故 `series = 1` 满足 `hle`——约束可满足。
+
+旧结构 `MajorArcInput` / `GoldbachLedger` 保留（不改签名），
+但 NOTES 标注：**其 `𝔖_Q` 方向导致大 `N` 空洞，应使用带 `'` 的修正版**。
