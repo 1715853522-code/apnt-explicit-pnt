@@ -1017,3 +1017,35 @@ theorem goldbachRep_mul_log2_sq_le_weight (N) :
 lake env lean → exit 0, 194 s
 两条新定理 #print axioms → 仅标准三条
 ```
+## 第 ② 档完成：奇异级数与 major arc 主项
+
+```lean
+noncomputable def singularFactor (p N : Nat) : Real :=
+  if p ∣ N then p/(p−1) else 1 − 1/(p−1)²
+
+noncomputable def singularSeriesTrunc (Q N : Nat) : Real :=
+  ∏ p ∈ (range (Q+1)).filter Nat.Prime, singularFactor p N
+
+theorem singularFactor_pos (hp : Nat.Prime p) (hN : Even N) : 0 < singularFactor p N
+theorem singularSeriesTrunc_pos (hN : Even N) : 0 < singularSeriesTrunc Q N
+
+structure MajorArcInput (N : Nat) (eps : Real) where
+  Q : Nat
+  hmain : (1 − eps) * N * singularSeriesTrunc Q N ≤ goldbachWeight N
+
+theorem majorArc_of_input (h : MajorArcInput N eps) : …       -- 条件定理
+theorem majorArc_main_pos (Q) (hN : Even N) (hNpos : 0 < N) (heps : eps < 1) :
+    0 < (1 − eps) * N * singularSeriesTrunc Q N
+```
+
+**正性证明的关键**：偶数 `N` 时
+- `p ∣ N`：因子 `p/(p−1) > 0`；
+- `p ∤ N`：必有 `p ≠ 2`（否则 `2 ∣ N`），故 `p ≥ 3`，`(p−1)² ≥ 4`，因子 `≥ 3/4 > 0`。
+
+**文献来源**（写进结构体注释）：Hardy–Wright Ch. 19、Montgomery–Vaughan Ch. 9。
+`MajorArcInput` 是 Mathlib 内无法闭合的缺口，按纪律作为显式字段。
+
+```
+lake env lean → exit 0, 279 s
+三条新定理 #print axioms → 仅标准三条
+```
