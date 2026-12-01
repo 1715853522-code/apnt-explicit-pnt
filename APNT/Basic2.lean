@@ -3628,4 +3628,74 @@ theorem goldbachRep_mul_log2_sq_le_weight (N : Nat) :
     _ ≤ ∑ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
           Real.log (p : Real) * Real.log ((N - p : Nat) : Real) := Finset.sum_le_sum hb
 
+
+/-! ### 奇异级数与 major arc 主项
+
+`𝔖(N) = ∏_p f_p(N)`，其中 `f_p(N) = p/(p−1)`（`p ∣ N`）或 `1 − 1/(p−1)²`（`p ∤ N`）。
+这里取 `p ≤ Q` 的有限截断，并把圆法主项写成显式输入 `MajorArcInput`
+（Mathlib 内无法闭合，文献：Hardy–Wright Ch. 19、Montgomery–Vaughan Ch. 9）。 -/
+
+/-- 奇异级数的单个素数因子。 -/
+noncomputable def singularFactor (p N : Nat) : Real :=
+  if p ∣ N then (p : Real) / ((p : Real) - 1) else 1 - 1 / (((p : Real) - 1) ^ 2)
+
+/-- 截断奇异级数 `𝔖_Q(N) = ∏_{p ≤ Q} f_p(N)`。 -/
+noncomputable def singularSeriesTrunc (Q N : Nat) : Real :=
+  ∏ p ∈ (Finset.range (Q + 1)).filter Nat.Prime, singularFactor p N
+
+/-- 偶数 `N` 时每个因子为正。 -/
+theorem singularFactor_pos {p N : Nat} (hp : Nat.Prime p) (hN : Even N) :
+    0 < singularFactor p N := by
+  unfold singularFactor
+  by_cases hdvd : p ∣ N
+  · rw [if_pos hdvd]
+    have hp2 : (2 : Real) ≤ (p : Real) := by exact_mod_cast hp.two_le
+    have hpos : (0 : Real) < (p : Real) - 1 := by linarith
+    positivity
+  · rw [if_neg hdvd]
+    have hne : p ≠ 2 := by
+      intro h
+      exact hdvd (by rw [h]; exact even_iff_two_dvd.mp hN)
+    have hp3n : 3 ≤ p := by
+      have h2 := hp.two_le
+      omega
+    have hp3 : (3 : Real) ≤ (p : Real) := by exact_mod_cast hp3n
+    have h2 : (2 : Real) ≤ (p : Real) - 1 := by linarith
+    have hsq : (4 : Real) ≤ ((p : Real) - 1) ^ 2 := by nlinarith
+    have hinv : 1 / (((p : Real) - 1) ^ 2) ≤ 1 / 4 :=
+      one_div_le_one_div_of_le (by norm_num) hsq
+    linarith
+
+/-- 偶数 `N` 时截断奇异级数为正。 -/
+theorem singularSeriesTrunc_pos {Q N : Nat} (hN : Even N) :
+    0 < singularSeriesTrunc Q N := by
+  unfold singularSeriesTrunc
+  apply Finset.prod_pos
+  intro p hp
+  simp only [Finset.mem_filter] at hp
+  exact singularFactor_pos hp.2 hN
+
+/-- **major arc 主项输入**（圆法，Mathlib 内未形式化）。
+来源：Hardy–Wright *An Introduction to the Theory of Numbers* Ch. 19；
+Montgomery–Vaughan *Multiplicative Number Theory* Ch. 9。 -/
+structure MajorArcInput (N : Nat) (eps : Real) where
+  /-- 奇异级数的截断阶。 -/
+  Q : Nat
+  /-- 主项下界：`S(N) ≥ (1−ε)·N·𝔖_Q(N)`。 -/
+  hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ goldbachWeight N
+
+/-- 由 major arc 输入直接得到主项下界（条件定理）。 -/
+theorem majorArc_of_input {N : Nat} {eps : Real} (h : MajorArcInput N eps) :
+    (1 - eps) * (N : Real) * singularSeriesTrunc h.Q N ≤ goldbachWeight N :=
+  h.hmain
+
+/-- 主项为正：`ε < 1`、`N > 0`、`N` 偶时，`(1−ε)·N·𝔖_Q(N) > 0`。 -/
+theorem majorArc_main_pos {N : Nat} {eps : Real} (Q : Nat)
+    (hN : Even N) (hNpos : 0 < N) (heps : eps < 1) :
+    0 < (1 - eps) * (N : Real) * singularSeriesTrunc Q N := by
+  have hsp := singularSeriesTrunc_pos (Q := Q) hN
+  have hNpos' : (0 : Real) < (N : Real) := by exact_mod_cast hNpos
+  have heps' : (0 : Real) < 1 - eps := by linarith
+  positivity
+
 end GoldbachAP
