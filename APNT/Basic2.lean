@@ -4156,4 +4156,23 @@ theorem series_zero_of_odd {N Q : Nat} (hN : Odd N) (hQ : 2 ≤ Q) :
     (0 : Real) ≤ singularSeriesTrunc Q N := by
   rw [singularSeriesTrunc_eq_zero_of_odd hN hQ]
 
+
+/-- 定义正确性的实证：`r(10) = 3`（`3+7`、`5+5`、`7+3`）。 -/
+theorem goldbachRep_ten : goldbachRep 10 = 3 := by decide
+
+/-- `r(9) = 2`（`2+7`、`7+2`）。 -/
+theorem goldbachRep_nine : goldbachRep 9 = 2 := by decide
+
+/-- `r(8) = 2`（`3+5`、`5+3`）。 -/
+theorem goldbachRep_eight : goldbachRep 8 = 2 := by decide
+
+/-- 有表示 ⇒ 加权和为正。 -/
+theorem goldbachWeight_pos_of_rep_pos {N : Nat} (h : 0 < goldbachRep N) :
+    0 < goldbachWeight N := by
+  have hb := goldbachRep_mul_log2_sq_le_weight N
+  have hlog2 : (0 : Real) < Real.log 2 := Real.log_pos (by norm_num)
+  have hr : (0 : Real) < (goldbachRep N : Real) := by exact_mod_cast h
+  have hpos : 0 < (goldbachRep N : Real) * (Real.log 2) ^ 2 := by positivity
+  linarith [hb, hpos]
+
 end GoldbachAP
