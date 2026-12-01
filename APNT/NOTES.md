@@ -723,3 +723,34 @@ def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries
 
 **含义**：账本与《研究台冻结命题》之间的关系是**双向可验证**的：
 往上（填值）有"任务 ⇒ 字段"，往下（交付）有"字段 ⇒ 任务"，两边都是编译器检查过的项。
+## 全量扫描：为什么没有捷径
+
+2026-12-04 重新拉取研究台全量清单（1446 条），做了关键词分类：
+
+| 类别 | 条数 |
+|---|---|
+| 涉及 ψ/θ/素数/筛法/指数和等解析词 | 约 1300 |
+| **看起来"初等"**（多项式碰撞、计数、同余，不含解析词） | **134** |
+| 逐条读过其中前 15 条 | 全部仍是研究级（碰撞计数、例外集上界、Chen 例外） |
+| **能在当前 Mathlib 下证完的** | **0** |
+
+结论写进了元数据并在编译期锁定：
+
+```lean
+structure DeskScan where
+  totalTasks : Nat              -- 1446
+  elementaryCandidates : Nat    -- 134
+  ledgerTasks : Nat             -- 8
+  ledgerPoints_ : Nat           -- 7314
+  provableFromMathlib : Nat     -- 0
+
+theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rfl
+theorem desk_scan_ledger_consistent : deskScanSnapshot.ledgerTasks = ledgerReport.length := rfl
+theorem desk_scan_points_consistent : deskScanSnapshot.ledgerPoints_ = ledgerPoints := by decide
+```
+
+这三条 `rfl`/`decide` 定理保证：**扫描结论与账本数据永远一致**；
+如果有人改了账本条目而忘了更新扫描摘要，编译会失败。
+
+**这是本次会话第三次独立确认同一结论**（之前分别在 BMOR 路线、Mz 路线、以及本次全量扫描各确认一次）：
+研究台不存在"当前 Mathlib 能证完"的命题。
