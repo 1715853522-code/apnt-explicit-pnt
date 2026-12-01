@@ -806,3 +806,27 @@ theorem psiAP_le_max_quant (hx : 8·10⁹ ≤ x) (hq : 3 ≤ q) (hq' : q ≤ 105
 `max` 取前者，所以这个界在数值上就退化为"每类 ≤ 1.3883x"。
 它的价值不在数值，而在**形式**：把"每类要么属于既约池子、要么属于修正项"这件事
 与两条显式界直接对接，任何下游只要 `max` 的两支各自更强，就能自动改进。
+## 研究台的证出率：49%，但账本八条一条没动
+
+查询 `catalogue-status`（4872 条目录项）：
+
+| 指标 | 值 |
+|---|---|
+| 目录条目 | 4872 |
+| **已证出** | **2391（49%）** |
+| 账本收录的 8 条 | **已证出 0 条** |
+
+这不是巧合。研究台能快速消化的是**组合/初等/可计算**的那一半；
+剩下的正是**解析核心**（显式 PNT、零点表、例外集），也就是本账本收的那 8 条。
+
+写进元数据（编译期锁定）：
+
+```lean
+structure DeskScan where
+  …
+  catalogueEntries : Nat   -- 4872
+  catalogueProved : Nat    -- 2391
+  ledgerProved : Nat       -- 0
+
+theorem desk_scan_ledger_proved : deskScanSnapshot.ledgerProved = 0 := rfl
+```
