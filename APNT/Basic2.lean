@@ -2819,9 +2819,9 @@ structure DeskLedger where
     (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
       ≤ (x : Real) / (6720 * Real.log (x : Real))
-  /-- 低段逐类偏差（`3 ≤ q ≤ 105`，`8·10⁹ ≤ x ≤ 9·10⁹`，研究台 cut-09d6deb0）。 -/
+  /-- 低中段逐类偏差（`3 ≤ q ≤ 105`，`8·10⁹ ≤ x ≤ 10¹²`，研究台 cut-09d6deb0 / 9b9154c5 / 26840b97）。 -/
   lowRange : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
-    (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (9 : Real) * 10 ^ (9 : Nat) →
+    (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
       ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real)
 
@@ -2948,9 +2948,26 @@ def lowRangeTask : TaskMeta :=
     constant_ := "4*sqrt(x) + log x"
     feeds := "BMOR low range" }
 
-/-- 账本工单：填满这六条，`DeskLedger` 就能实例化（中段另需一条输入）。 -/
+/-- 中段下半（`8·10⁹ ≤ x ≤ 5·10¹¹`，`4√x + log x`）。 -/
+def midLowerTask : TaskMeta :=
+  { id := "L-goldbach-cut-9b9154c5f9898ffb2a0bcc2e"
+    points := 633
+    range_ := "8e9 <= x3 <= 5e11"
+    constant_ := "4*sqrt(x3) + log x3"
+    feeds := "BMOR low range" }
+
+/-- 中段上半（`5·10¹¹ ≤ x ≤ 10¹²`，`4√x + log x`）。 -/
+def midUpperTask : TaskMeta :=
+  { id := "L-goldbach-cut-26840b973b7c51913003379e"
+    points := 633
+    range_ := "5e11 <= x3 <= 1e12"
+    constant_ := "4*sqrt(x3) + log x3"
+    feeds := "BMOR low range" }
+
+/-- 账本工单：填满这八条，`DeskLedger` 就能实例化。 -/
 def ledgerReport : List TaskMeta :=
-  [butheTask, bklnwTask, deviationPosTask, deviationNegTask, smallDeviationTask, lowRangeTask]
+  [butheTask, bklnwTask, deviationPosTask, deviationNegTask, smallDeviationTask,
+   lowRangeTask, midLowerTask, midUpperTask]
 
 /-- 工单总分（研究台计价）。 -/
 def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
@@ -2961,19 +2978,19 @@ def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
 
 
 /-- 工单条目数（编译期事实）。 -/
-theorem ledger_size : ledgerReport.length = 6 := rfl
+theorem ledger_size : ledgerReport.length = 8 := rfl
 
 /-- 工单总分（编译期事实）：改动任何分值都会让这里编译失败。 -/
-theorem ledger_total : ledgerPoints = 4283 := by decide
+theorem ledger_total : ledgerPoints = 5549 := by decide
 
 /-- 工单覆盖的接口清单（编译期事实）。 -/
 theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
     = ["PsiExplicit lower", "PsiExplicit both sides",
        "BMOR via abs_deviation_of_one_sided", "BMOR via abs_deviation_of_one_sided",
-       "BMOR small moduli", "BMOR low range"] := rfl
+       "BMOR small moduli", "BMOR low range", "BMOR low range", "BMOR low range"] := rfl
 
 /-- 工单分值清单（编译期事实）。 -/
-theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548, 968, 847] := rfl
+theorem ledger_point_list : ledgerReport.map TaskMeta.points = [740, 632, 548, 548, 968, 847, 633, 633] := rfl
 
 
 /-- 低段数值事实：`x ∈ [8·10⁹, 9·10⁹]` 时 `4√x + log x ≤ x/(840·log x)`。
@@ -3089,31 +3106,21 @@ theorem bmor_of_sqrt_range
 /-- 账本推论三（低段）：BMOR（`8·10⁹ ≤ x ≤ 9·10⁹`）。 -/
 theorem ledger_bmor_low (L : DeskLedger) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
-      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (9 : Real) * 10 ^ (9 : Nat) →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
-  bmor_of_low_range L.lowRange
+  bmor_of_sqrt_range L.lowRange
 
-/-- 账本推论（全定义域）：补上中段 `(9·10⁹, 10¹²)` 的输入后，
-BMOR 在 **`x ≥ 8·10⁹` 的完整定义域**上成立。 -/
-theorem ledger_bmor_full (L : DeskLedger)
-    (hmid : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
-      (9 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
-      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
-        ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real)) :
+/-- 账本推论（全定义域）：BMOR 在 **`x ≥ 8·10⁹` 的完整定义域**上成立，无需额外假设。 -/
+theorem ledger_bmor_full (L : DeskLedger) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
       (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
         ≤ (x : Real) / (840 * Real.log (x : Real)) := by
   intro q a x hq hq' ha hcop hx
-  by_cases hlow : (x : Real) ≤ (9 : Real) * 10 ^ (9 : Nat)
+  by_cases hlow : (x : Real) ≤ (10 : Real) ^ (12 : Nat)
   · exact ledger_bmor_low L q a x hq hq' ha hcop hx hlow
   · push_neg at hlow
-    by_cases hbig : (10 : Real) ^ (12 : Nat) ≤ (x : Real)
-    · exact ledger_bmor_all L q a x hq hq' ha hcop hbig
-    · push_neg at hbig
-      have hb := hmid q a x hq hq' ha hcop (le_of_lt hlow) (le_of_lt hbig)
-      have hnum := four_sqrt_add_log_le_ext hx (le_of_lt hbig)
-      linarith [hb, hnum]
+    exact ledger_bmor_all L q a x hq hq' ha hcop (le_of_lt hlow)
 
 end GoldbachAP
