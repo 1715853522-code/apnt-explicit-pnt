@@ -3430,4 +3430,28 @@ theorem deviations_implies_840 (L : DeskLedger) (q a x : Nat)
     gcongr
   linarith [hb, hmono]
 
+
+/-- **账本 `deviations`（6720）⇒ 研究台 `Cut1d7e7d50…` 需要的 3360 形式**
+（`C` 越大界越强：`x/(6720·log x) ≤ x/(3360·log x)`）。 -/
+theorem deviations_implies_3360 (L : DeskLedger) (q a x : Nat)
+    (hq : 31 ≤ q) (hq' : q ≤ 105) (ha : a < q) (hcop : Nat.Coprime a q)
+    (hx : (10 : Real) ^ (12 : Nat) ≤ (x : Real)) :
+    |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      ≤ (x : Real) / (3360 * Real.log (x : Real)) := by
+  have hb := L.deviations q a x hq hq' ha hcop hx
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h12 : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h12 : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hden : (3360 : Real) * Real.log (x : Real) ≤ 6720 * Real.log (x : Real) := by
+    nlinarith [hlog]
+  have hpos1 : (0 : Real) < 3360 * Real.log (x : Real) := by positivity
+  have hmono : (x : Real) / (6720 * Real.log (x : Real))
+      ≤ (x : Real) / (3360 * Real.log (x : Real)) := by
+    gcongr
+  linarith [hb, hmono]
+
 end GoldbachAP
