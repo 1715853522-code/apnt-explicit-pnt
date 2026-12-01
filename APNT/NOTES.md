@@ -1338,3 +1338,33 @@ theorem goldbach_large_even
 
 **仍然是条件定理**（依赖账本的 `hmain`、`hdel`），
 但它现在与哥德巴赫猜想的**陈述本身**是同一条，而不是某个中间量。
+## 第 15 档：把三个等式假设压成一条不等式
+
+```lean
+theorem goldbach_large_even_relaxed
+    (L : ∀ N, Even N → 10^12 ≤ N → GoldbachLedger'' N)
+    (hser : ∀ N hN hNbig, 1 ≤ (L N hN hNbig).series)
+    (heps : ∀ N hN hNbig, 0 ≤ (L N hN hNbig).eps)
+    (hsum : ∀ N hN hNbig, (L N hN hNbig).eps + (L N hN hNbig).delta ≤ 1/2) :
+    ∀ N, Even N → 10^12 ≤ N → ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p)
+```
+
+推导核心：
+
+```
+(1−ε)𝔖 − δ ≥ (1−ε)·1 − δ = 1 − (ε+δ) ≥ 1/2
+```
+
+**假设对比**：
+
+| 版本 | 假设 |
+|---|---|
+| 第 14 档 | `series = 1`、`eps = 0`、`delta ≤ 1/2`（三个等式/不等式） |
+| 第 15 档 | `series ≥ 1`、`eps ≥ 0`、**`eps + delta ≤ 1/2`**（一条预算不等式） |
+
+后者更贴近真实：`𝔖 ≈ 1.32 > 1`，`ε` 是小正数，`δ` 是 minor arc 预算。
+**"圆法要付多少代价"现在就是一个数：`ε + δ ≤ 1/2`。**
+
+踩坑：`obtain ⟨...⟩ := L N hN hNbig` 会把目标里的 `(L N hN hNbig).series` 换成绑定变量，
+但 `hser` 等假设仍指原项，导致 `Application type mismatch`。
+用 `set Lg := L N hN hNbig` 统一替换才干净。
