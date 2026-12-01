@@ -3132,4 +3132,18 @@ theorem ledger_bmor_full (L : DeskLedger) :
   · push_neg at hlow
     exact ledger_bmor_all L q a x hq hq' ha hcop (le_of_lt hlow)
 
+
+/-- **账本字段直接给出研究台冻结命题**：`DeskLedger.lowRange` 逐字推导出
+`cut-9b9154c5…` 的冻结陈述（ℕ 形式的假设、`range (x3+1)` 过滤、`4√x3 + log x3`）。 -/
+theorem desk_mid_task_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
+    (h1 : 3 ≤ x1) (h2 : x1 ≤ 105) (h3 : x2 < x1) (h4 : Nat.Coprime x2 x1)
+    (h5 : 8000000000 ≤ x3) (h6 : x3 ≤ 5 * 10 ^ (11 : Nat)) :
+    |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+      ≤ 4 * Real.sqrt (x3 : Real) + Real.log (x3 : Real) := by
+  apply L.lowRange x1 x2 x3 h1 h2 h3 h4
+  · exact_mod_cast h5
+  · have hx : (x3 : Real) ≤ (5 : Real) * 10 ^ (11 : Nat) := by exact_mod_cast h6
+    have h5e11 : (5 : Real) * 10 ^ (11 : Nat) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+
 end GoldbachAP
