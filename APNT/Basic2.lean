@@ -4057,4 +4057,78 @@ theorem ledger_Q7_series_one_consistent {N : Nat} (hN : Even N) :
     (1 : Real) ≤ singularSeriesTrunc 7 N :=
   singularSeriesTrunc_seven_ge_one hN
 
+
+/-! ### 圆法形状的账本（误差以 `−δN` 形式出现）
+
+`hmain : (1−ε)·N·𝔖 − δ·N ≤ S(N)` 直接对应圆法分解
+`S(N) = (主项 ≈ 𝔖N) + (minor arc 误差，绝对值 ≤ δN)`，
+比前一版"`ε𝔖 ≤ δ` 相容性"更贴近实际。 -/
+
+/-- 圆法形状的哥德巴赫账本。 -/
+structure GoldbachLedger'' (N : Nat) where
+  Q : Nat
+  series : Real
+  hle : series ≤ singularSeriesTrunc Q N
+  eps : Real
+  delta : Real
+  /-- 主项减误差：`(1−ε)N𝔖 − δN ≤ S(N)`。 -/
+  hmain : (1 - eps) * (N : Real) * series - delta * (N : Real) ≤ goldbachWeight N
+  hdel : 0 ≤ delta
+
+/-- **圆法形状的主定理**：`r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²`。 -/
+theorem goldbach_lower_of_ledger'' {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
+    (L : GoldbachLedger'' N) :
+    (N : Real) * ((1 - L.eps) * L.series - L.delta) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) := by
+  have hrep := goldbachWeight_le_rep_mul_log_sq N
+  have hchain : (N : Real) * ((1 - L.eps) * L.series - L.delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    have h1 := L.hmain
+    linarith [h1, hrep]
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsqpos : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  rw [div_le_iff₀ hsqpos]
+  linarith [hchain]
+
+/-- **`Q = 7`、`𝔖 = 1`、`ε = 0`、`δ ≤ 1/2` 的最终形式**。 -/
+theorem goldbach_lower_half_Q7''
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).series = 1)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps = 0)
+    (hdel : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).delta ≤ 1 / 2) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  intro N hN hNbig
+  have h2 : 2 ≤ N := by omega
+  have hbase := goldbach_lower_of_ledger'' hN h2 (L N hN hNbig)
+  have hs := hser N hN hNbig
+  have he := heps N hN hNbig
+  have hd := hdel N hN hNbig
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hcoef : (1 / 2 : Real) ≤ (1 - (L N hN hNbig).eps) * (L N hN hNbig).series - (L N hN hNbig).delta := by
+    rw [hs, he]
+    linarith
+  have hnum : (1 / 2 : Real) * (N : Real)
+      ≤ (N : Real) * ((1 - (L N hN hNbig).eps) * (L N hN hNbig).series - (L N hN hNbig).delta) := by
+    nlinarith [hcoef, hNpos]
+  have hbase' : (N : Real) * ((1 - (L N hN hNbig).eps) * (L N hN hNbig).series - (L N hN hNbig).delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    rw [div_le_iff₀ hsq] at hbase
+    linarith [hbase]
+  rw [div_le_iff₀ hsq]
+  linarith [hnum, hbase']
+
 end GoldbachAP
