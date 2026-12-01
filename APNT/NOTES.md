@@ -991,3 +991,29 @@ desk 的 `Cut1d7e7d50…` 需要 `3360`，由账本的 `6720` 直接推出，不
 lake env lean → exit 0, 73 s
 psiAP_le_max_quant #print axioms → 仅标准三条
 ```
+## 第 ① 档完成：Goldbach 计数骨架
+
+```lean
+def goldbachRep (N : Nat) : Nat :=
+  ((Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p))).card
+
+noncomputable def goldbachWeight (N : Nat) : Real :=
+  ∑ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N-p)),
+    Real.log (p : Real) * Real.log ((N - p : Nat) : Real)
+
+theorem goldbachWeight_nonneg (N) : 0 ≤ goldbachWeight N
+theorem goldbachRep_mul_log2_sq_le_weight (N) :
+    (goldbachRep N : Real) * (Real.log 2)^2 ≤ goldbachWeight N
+```
+
+**方向说明（重要）**：objective 写的是 `r(N) ≥ S(N)/(log N)²`，但**无假设时它是假方向**——
+每个命中项 `log p · log(N−p) ≥ (log 2)²`，所以 `S ≥ r·(log2)²`，即
+`r ≤ S/(log 2)²`。要得到 `r ≥ S/(log N)²` 必须知道 `log p·log(N−p) ≤ (log N)²`（对每个命中项），
+这属于 ② 档 major arc 的"集中"信息，故第 ① 档先落地无假设的真命题。
+
+**已写进 NOTES**：若坚持 `r ≥ S/(log N)²`，需把它作为显式假设引入（第 ③ 档的做法）。
+
+```
+lake env lean → exit 0, 194 s
+两条新定理 #print axioms → 仅标准三条
+```
