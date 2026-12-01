@@ -4417,4 +4417,33 @@ theorem goldbachRep_mul_log2_sq_le_log_mul_psiSum (N : Nat) :
       ≤ Real.log (N : Real) * ∑ n ∈ Finset.range (N + 1), ArithmeticFunction.vonMangoldt n :=
   le_trans (goldbachRep_mul_log2_sq_le_weight N) (goldbachWeight_le_log_mul_psiSum N)
 
+
+/-- 把 Λ 和换成 `Chebyshev.psi`。 -/
+theorem goldbachRep_mul_log2_sq_le_log_mul_psi (N : Nat) :
+    (goldbachRep N : Real) * (Real.log 2) ^ 2
+      ≤ Real.log (N : Real) * Chebyshev.psi (N : Real) := by
+  have h := goldbachRep_mul_log2_sq_le_log_mul_psiSum N
+  rwa [sum_range_vonMangoldt_eq_psi N] at h
+
+/-- **无条件的 `r(N)` 上界**：`r(N) ≤ 1.3869·N·log N/(log 2)² ≈ 2.89·N·log N`
+（`N ≥ 8·10⁹`）。这是本链第一个无条件的哥德巴赫计数估计。 -/
+theorem goldbachRep_le_13869 {N : Nat} (hN : 8000000000 ≤ N) :
+    (goldbachRep N : Real)
+      ≤ 1.3869 * (N : Real) * Real.log (N : Real) / (Real.log 2) ^ 2 := by
+  have h1 := goldbachRep_mul_log2_sq_le_log_mul_psi N
+  have h2 : Chebyshev.psi (N : Real) ≤ 1.3869 * (N : Real) := psi_upper_explicit_13869 hN
+  have hN1n : 1 ≤ N := by omega
+  have hN1 : (1 : Real) ≤ (N : Real) := by exact_mod_cast hN1n
+  have hlogN : 0 ≤ Real.log (N : Real) := Real.log_nonneg hN1
+  have h3 : Real.log (N : Real) * Chebyshev.psi (N : Real)
+      ≤ Real.log (N : Real) * (1.3869 * (N : Real)) :=
+    mul_le_mul_of_nonneg_left h2 hlogN
+  have h4 : (goldbachRep N : Real) * (Real.log 2) ^ 2
+      ≤ Real.log (N : Real) * (1.3869 * (N : Real)) := le_trans h1 h3
+  have hlog2 : 0 < (Real.log 2) ^ 2 := by
+    have : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    positivity
+  rw [le_div_iff₀ hlog2]
+  linarith [h4]
+
 end GoldbachAP
