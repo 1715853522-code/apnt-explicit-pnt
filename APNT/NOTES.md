@@ -558,3 +558,24 @@ theorem ledger_bmor_full (L : DeskLedger) :
 (a) `TaskMeta` 现在带 `claims` 字段；
 (b) `guard.py` 只校验"本仓库内的一致性"（分值列表 ↔ 总分），不校验"与实时研究台一致"——
 后者需要联网，不适合放进 CI。
+## 核对：账本字段与研究台冻结命题逐字对齐
+
+实际领取 `cut-9b9154c5f9898ffb2a0bcc2e`（861 分）读出的冻结命题是：
+
+```lean
+∀ x1 x2 x3 : ℕ, 3 ≤ x1 → x1 ≤ 105 → x2 < x1 → x2.Coprime x1 → 8000000000 ≤ x3 →
+  x3 ≤ 10^12 → x3 ≤ 5·10^11 →
+  |∑ x11 ∈ range (x3+1) with x11 % x1 = x2 % x1, Λ x11 − x3/φ(x1)| ≤ 4√x3 + log x3
+```
+
+`∑ ... with x11 % x1 = x2 % x1` **正是**本工件的 `psiAP x3 x1 x2` 定义。于是新增定理：
+
+```lean
+theorem desk_mid_task_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat) … :
+    |psiAP x3 x1 x2 − x3/φ(x1)| ≤ 4*√x3 + log x3
+```
+
+即 `DeskLedger.lowRange` **逐字给出**该任务的冻结命题（只差 ℕ→ℝ 的转换）。
+按 `missing_lemma` 归还（该界仍需显式零点表，超出 Mathlib）。
+
+**这条确认了账本的字段类型选对了**：不是"道德等价"，而是同一个 filter、同一个 `φ`、同一个常数。
