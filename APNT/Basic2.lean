@@ -2814,11 +2814,12 @@ structure DeskLedger where
     (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
       ≤ (x : Real) / (6720 * Real.log (x : Real))
-  /-- 小模数逐类偏差（`3 ≤ q ≤ 30`，`x ≥ 10¹²`，显式零点表可核）。 -/
+  /-- 小模数逐类偏差（`3 ≤ q ≤ 30`，`x ≥ 10¹²`）——**常数就是 BMOR 的 840**，
+  与研究台 `cut-bd41b4a6…` 的冻结命题一致（该任务直接给 BMOR 级精度）。 -/
   small : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
     (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
     |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
-      ≤ (x : Real) / (6720 * Real.log (x : Real))
+      ≤ (x : Real) / (840 * Real.log (x : Real))
   /-- 低中段逐类偏差（`3 ≤ q ≤ 105`，`8·10⁹ ≤ x ≤ 10¹²`，研究台 cut-09d6deb0 / 9b9154c5 / 26840b97）。 -/
   lowRange : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
     (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
@@ -2845,32 +2846,17 @@ theorem ledger_bmor (L : DeskLedger) :
         ≤ (x : Real) / (840 * Real.log (x : Real)) :=
   bmor_of_deviations L.deviations
 
-/-- 小模数版的偏差 ⇒ BMOR 桥（`3 ≤ q ≤ 30`）。 -/
+/-- 小模数版：字段常数已是 840，故与 BMOR 结论完全一致。 -/
 theorem bmor_of_deviations_small
     (h : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
       (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
-        ≤ (x : Real) / (6720 * Real.log (x : Real))) :
+        ≤ (x : Real) / (840 * Real.log (x : Real))) :
     ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
       (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
       |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
-        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
-  intro q a x hq hq' ha hcop hx
-  have hxpos : (0 : Real) < (x : Real) := by
-    have : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
-    linarith
-  have hx1 : (1 : Real) < (x : Real) := by
-    have : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
-    linarith
-  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
-  have hb := h q a x hq hq' ha hcop hx
-  have hEq : (x : Real) / (6720 * Real.log (x : Real))
-      = (x : Real) / (840 * Real.log (x : Real)) / 8 := by
-    field_simp
-    ring
-  rw [hEq] at hb
-  have h8 : (0 : Real) < (x : Real) / (840 * Real.log (x : Real)) := by positivity
-  linarith [hb, h8]
+        ≤ (x : Real) / (840 * Real.log (x : Real)) :=
+  h
 
 /-- 账本推论三（小模数）：BMOR（`3 ≤ q ≤ 30`，`x ≥ 10¹²`）。 -/
 theorem ledger_bmor_small (L : DeskLedger) :
@@ -3214,5 +3200,23 @@ theorem desk_buthe_shape_of_ledger (L : DeskLedger) (x : Real)
     (h1 : (10 : Real) ^ (10 : Nat) ≤ x) (h2 : x ≤ (10 : Real) ^ (19 : Nat)) :
     -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x ∧ (10 : Real) ^ (10 : Nat) ≤ x :=
   ⟨L.buthe x h1 h2, h1⟩
+
+/-- **研究台小模数任务 ⇒ 账本 `small` 字段**：冻结命题的常数为 `840`、定义域 `x ≥ 8·10⁹`，
+比账本字段（`x ≥ 10¹²`）更宽，故直接蕴含。 -/
+theorem small_of_desk
+    (h : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x1 ≤ 30 → x2 < x1 → Nat.Coprime x2 x1 →
+      8000000000 ≤ x3 →
+      |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+        ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real))) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq30 ha hcop hx
+  have hbig : (8000000000 : Real) ≤ (x : Real) := by
+    have h12 : (8000000000 : Real) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hnat : 8000000000 ≤ x := by exact_mod_cast hbig
+  exact h q a x hq (by omega) hq30 ha hcop hnat
 
 end GoldbachAP
