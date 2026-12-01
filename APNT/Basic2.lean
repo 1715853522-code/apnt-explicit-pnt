@@ -4362,4 +4362,59 @@ theorem goldbachRep_ge_one
   have : (1 : Real) ≤ (goldbachRep N : Real) := by simpa using h
   exact_mod_cast this
 
+
+/-- **哥德巴赫权与被 von Mangoldt 和控制**：
+`S(N) ≤ log N · ∑_{n ≤ N} Λ(n)`（因为 `log(N−p) ≤ log N`，且素数项是 Λ 和的子集）。 -/
+theorem goldbachWeight_le_log_mul_psiSum (N : Nat) :
+    goldbachWeight N
+      ≤ Real.log (N : Real) * ∑ n ∈ Finset.range (N + 1), ArithmeticFunction.vonMangoldt n := by
+  unfold goldbachWeight
+  set S := (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)) with hS
+  have h1 : ∑ p ∈ S, Real.log (p : Real) * Real.log ((N - p : Nat) : Real)
+      ≤ ∑ p ∈ S, Real.log (N : Real) * ArithmeticFunction.vonMangoldt p := by
+    apply Finset.sum_le_sum
+    intro p hp
+    rw [hS] at hp
+    simp only [Finset.mem_filter, Finset.mem_range] at hp
+    obtain ⟨hpn, hpp, hqp⟩ := hp
+    have hpN : p ≤ N := by omega
+    have hqN : N - p ≤ N := Nat.sub_le _ _
+    have hpR : (0 : Real) < (p : Real) := by
+      exact_mod_cast (by have := hpp.two_le; omega : 0 < p)
+    have hqR : (0 : Real) < ((N - p : Nat) : Real) := by
+      exact_mod_cast (by have := hqp.two_le; omega : 0 < N - p)
+    have hN1n : 1 ≤ N := by have := hpp.two_le; omega
+    have hN1 : (1 : Real) ≤ (N : Real) := by exact_mod_cast hN1n
+    have hp1n : 1 ≤ p := by have := hpp.two_le; omega
+    have hp1 : (1 : Real) ≤ (p : Real) := by exact_mod_cast hp1n
+    have hlogN : 0 ≤ Real.log (N : Real) := Real.log_nonneg hN1
+    have hlogp : 0 ≤ Real.log (p : Real) := Real.log_nonneg hp1
+    have h2 : Real.log ((N - p : Nat) : Real) ≤ Real.log (N : Real) :=
+      Real.log_le_log hqR (by exact_mod_cast hqN)
+    have hv : ArithmeticFunction.vonMangoldt p = Real.log (p : Real) :=
+      ArithmeticFunction.vonMangoldt_apply_prime hpp
+    rw [hv]
+    nlinarith [hlogN, hlogp, h2]
+  have h2 : ∑ p ∈ S, Real.log (N : Real) * ArithmeticFunction.vonMangoldt p
+      ≤ ∑ n ∈ Finset.range (N + 1), Real.log (N : Real) * ArithmeticFunction.vonMangoldt n := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg
+    · intro x hx
+      rw [hS] at hx
+      exact (Finset.mem_filter.mp hx).1
+    · intro x _ _
+      have : 0 ≤ ArithmeticFunction.vonMangoldt x := ArithmeticFunction.vonMangoldt_nonneg
+      rcases Nat.eq_zero_or_pos N with h0 | hpos
+      · subst h0; simp
+      · have hN1 : (1 : Real) ≤ (N : Real) := by exact_mod_cast hpos
+        have : 0 ≤ Real.log (N : Real) := Real.log_nonneg hN1
+        positivity
+  rw [Finset.mul_sum]
+  linarith [h1, h2]
+
+/-- **无条件的 `r(N)` 上界（以 Λ 和表示）**：`r(N)·(log 2)² ≤ log N · ∑_{n≤N} Λ(n)`。 -/
+theorem goldbachRep_mul_log2_sq_le_log_mul_psiSum (N : Nat) :
+    (goldbachRep N : Real) * (Real.log 2) ^ 2
+      ≤ Real.log (N : Real) * ∑ n ∈ Finset.range (N + 1), ArithmeticFunction.vonMangoldt n :=
+  le_trans (goldbachRep_mul_log2_sq_le_weight N) (goldbachWeight_le_log_mul_psiSum N)
+
 end GoldbachAP
