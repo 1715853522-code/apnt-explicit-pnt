@@ -1049,3 +1049,34 @@ theorem majorArc_main_pos (Q) (hN : Even N) (hNpos : 0 < N) (heps : eps < 1) :
 lake env lean → exit 0, 279 s
 三条新定理 #print axioms → 仅标准三条
 ```
+## 第 ③ 档完成：minor arc 抽象与条件下界主定理
+
+```lean
+theorem goldbachWeight_le_rep_mul_log_sq (N) :
+    goldbachWeight N ≤ (goldbachRep N : Real) * (Real.log N)^2
+
+structure GoldbachLedger (N : Nat) where
+  Q : Nat
+  eps : Real
+  delta : Real
+  hmain : (1 − eps) * N * singularSeriesTrunc Q N ≤ goldbachWeight N
+  hdel  : 0 ≤ delta
+  hcons : eps * singularSeriesTrunc Q N ≤ delta
+
+theorem goldbach_lower_of_ledger (hN : Even N) (hN2 : 2 ≤ N) (L : GoldbachLedger N) :
+    N * (singularSeriesTrunc L.Q N − L.delta) / (log N)^2 ≤ goldbachRep N
+```
+
+**证明链**：
+1. `S ≤ r·(log N)²`（每项 `log p·log(N−p) ≤ (log N)²`，因 `p, N−p ≤ N`）；
+2. major arc：`(1−ε)N𝔖 ≤ S`；
+3. 相容性 `ε𝔖 ≤ δ` 给出 `N(𝔖−δ) ≤ (1−ε)N𝔖`；
+4. 复合：`N(𝔖−δ) ≤ r(log N)²`，除以 `(log N)² > 0`。
+
+**`delta` 的文献来源**：圆法 minor arc 估计（Vinogradov、Vaughan），
+RH/GRH 下有显著改进；弱哥德巴赫的显式处理见 Helfgott (2015)。
+
+```
+lake env lean → exit 0, 285 s
+两条新定理 #print axioms → 仅标准三条
+```
