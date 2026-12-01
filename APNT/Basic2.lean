@@ -3454,4 +3454,42 @@ theorem deviations_implies_3360 (L : DeskLedger) (q a x : Nat)
     gcongr
   linarith [hb, hmono]
 
+
+/-- 更紧的 log 控制：`x ≥ 8·10⁹` 时 `log(x+2) ≤ x/40000`。 -/
+theorem log_add_two_le_tight {x : Real} (hx : 8000000000 ≤ x) :
+    Real.log (x + 2) ≤ x / 40000 := by
+  have hxpos : (0 : Real) < x := by linarith
+  have hy : (0 : Real) < x + 2 := by linarith
+  have hsq_lower : (89442 : Real) ^ 2 ≤ x + 2 := by
+    have hnum : (89442 : Real) ^ 2 = 7999871364 := by norm_num
+    rw [hnum]
+    linarith
+  have hs : (89442 : Real) ≤ Real.sqrt (x + 2) := by
+    have h := Real.sqrt_le_sqrt hsq_lower
+    rwa [Real.sqrt_sq (by norm_num : (0 : Real) ≤ 89442)] at h
+  have hs2 : (Real.sqrt (x + 2)) ^ 2 = x + 2 := Real.sq_sqrt (le_of_lt hy)
+  have hnn : (0 : Real) ≤ Real.sqrt (x + 2) := Real.sqrt_nonneg _
+  have hmain : 2 * Real.sqrt (x + 2) ≤ x / 40000 := by
+    nlinarith [hs, hs2, hnn]
+  have hlog : Real.log (x + 2) ≤ 2 * Real.sqrt (x + 2) := by
+    have h := Real.log_le_rpow_div (le_of_lt hy) (by norm_num : (0 : Real) < 1 / 2)
+    have e1 : (x + 2) ^ (1 / 2 : Real) = Real.sqrt (x + 2) :=
+      (Real.sqrt_eq_rpow (x + 2)).symm
+    rw [e1] at h
+    have e2 : Real.sqrt (x + 2) / (1 / 2) = 2 * Real.sqrt (x + 2) := by field_simp
+    rw [e2] at h
+    exact h
+  linarith [hlog, hmain]
+
+/-- **下界收紧到 0.693**：`0.693·x ≤ ψ(x)`（`x ≥ 8·10⁹`）。 -/
+theorem psi_lower_explicit_693 {x : Nat} (hx : 8000000000 ≤ x) :
+    (0.693 : Real) * (x : Real) ≤ Chebyshev.psi (x : Real) := by
+  have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
+  have hx0 : (0 : Real) ≤ (x : Real) := by linarith
+  have h1 : ((x : Real) - 1) * Real.log 2 - Real.log ((x : Real) + 2)
+      ≤ Chebyshev.psi (x : Real) := Chebyshev.psi_ge' hx0
+  have hlog2 : (0.6931 : Real) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have h4 : Real.log ((x : Real) + 2) ≤ (x : Real) / 40000 := log_add_two_le_tight hxR
+  nlinarith [h1, hlog2, h4, hxR]
+
 end GoldbachAP
