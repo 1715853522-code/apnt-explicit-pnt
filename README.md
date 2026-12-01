@@ -1,68 +1,64 @@
 # apnt-explicit-pnt
 
-显式 AP-PNT 的 Lean 4 工件：**已证到哪、还差什么、差的东西值多少分**，三件事都写在这一个仓库里。
+显式 AP-PNT 与**条件化哥德巴赫链**的 Lean 4 工件。
 
-目标命题（哥德巴赫研究台 `L-goldbach-fixed-ap-bmor-psi` 路线的解析输入）：
+两条主线，都在一个文件 `APNT/Basic2.lean` 里：
 
-    |ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x),   3 ≤ q ≤ 105, gcd(a,q)=1, x ≥ 8·10⁹
+1. **ψ 的显式双侧界**：`0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`），以及九条到 `BMORExplicit` 的归约路径；
+2. **哥德巴赫链**：从 `r(N)`/`S(N)` 的定义到"大偶数是两素数之和"（条件于圆法输入），
+   外加**无条件**的 `r(N) ≤ 2.89·N·log N`。
 
 ## 60 秒上手
 
-    git clone https://github.com/1715853522-code/apnt-explicit-pnt
-    cd apnt-explicit-pnt
-    python scripts/guard.py        # 秒级自检：0 占位符 / 指纹一致 / 工单不注水
+```bash
+git clone https://github.com/1715853522-code/apnt-explicit-pnt
+cd apnt-explicit-pnt
+python scripts/guard.py           # 秒级自检：0 占位符 / 指纹一致 / 工单一致
+```
 
-    # 有 Mathlib 缓存时（Lean 4.36.0，Mathlib fc4f59e577）：
-    lake exe cache get
-    lake build APNT
-    lake env lean APNT/ImportTest.lean
+（编译需要 Lean 4.36.0 + Mathlib `fc4f59e577`；本仓库不含 olean，只含源文件。）
 
 ## 现在有什么
 
 | 项 | 数值 |
 |---|---|
-| 主文件 | `APNT/Basic2.lean`，2859 行，146 条声明 |
-| 占位符 | 0 |
-| 公理 | 声明逐一核验：`propext` / `Classical.choice` / `Quot.sound` |
-| 已证的显式界 | `0.692 ≤ ψ(x)/x ≤ 1.3883`（x ≥ 8·10⁹） |
-| 归约路径 | 九条到 `BMORExplicit`（三路/二路/预算/前沿） |
+| 主文件 | `APNT/Basic2.lean`，**4607 行**，**241 条声明**（202 定理/引理、29 定义、9 结构） |
+| 占位符 | **0** |
+| 公理 | 逐条核验：仅 `propext` / `Classical.choice` / `Quot.sound` |
+| ψ 显式界 | `0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`） |
+| 归约路径 | 九条到 `BMORExplicit`（三路 / 二路 / 预算 / `q ≤ 10` 前沿） |
+| 哥德巴赫 | `r(N)`/`S(N)` 定义、奇异级数、条件下界、**无条件上界**、例外集 |
 
-## 还差什么（账本，编译期锁定）
+## 哥德巴赫部分（新增）
 
-```lean
-structure DeskLedger where
-  buthe      : ∀ x, 10^10 ≤ x → x ≤ 10^19 → -(0.94√x) ≤ ψ x - x
-  bklnw      : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x - x| < 1.93378e-8 * x
-  deviations : ∀ q a x, 31 ≤ q ≤ 105 → … → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
-  small      : ∀ q a x, 3 ≤ q ≤ 30 → … → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
-```
+| 定理 | 陈述 | 条件 |
+|---|---|---|
+| `goldbachWeight_nonneg` | `0 ≤ S(N)` | 无 |
+| `goldbachRep_mul_log2_sq_le_weight` | `r(N)·(log 2)² ≤ S(N)` | 无 |
+| `goldbachWeight_le_rep_mul_log_sq` | `S(N) ≤ r(N)·(log N)²` | 无 |
+| `singularSeriesTrunc_two` | `𝔖_2(N) = 2`（`N` 偶） | 无 |
+| `singularSeriesTrunc_seven_ge_one` | `𝔖_7(N) ≥ 1`（`N` 偶） | 无 |
+| `singularSeriesTrunc_eq_zero_of_odd` | `𝔖_Q(N) = 0`（`N` 奇） | 无 |
+| `goldbachRep_ten` | `r(10) = 3` | 无（`decide`） |
+| `goldbachRep_le_13869` | `r(N) ≤ 2.89·N·log N` | **无** |
+| `goldbach_lower_of_ledger''` | `r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²` | `GoldbachLedger''` |
+| `goldbach_large_even_relaxed` | 偶数 `N ≥ 10¹²` 是两素数之和 | `GoldbachLedger''`，`ε+δ ≤ 1/2` |
+| `goldbachException_le_const` | 例外数 `≤ 10¹² + 1` | `GoldbachLedger''` |
+| `almost_all_goldbach` | 例外数 `≤ εX`（最终） | 例外数 `≤ X/log X` |
 
-填满这四个字段，`ledger_psi_lower` / `ledger_psi_both` / `ledger_bmor` / `ledger_bmor_all` 四条推论自动到手
-（`ledger_bmor_all` 覆盖 **3 ≤ q ≤ 105 全模数**）。
+## 还差什么
 
-| 研究台任务 | 分值 | 区间 | 常数 |
-|---|---|---|---|
-| Büthe 型下界 | 740 | [10¹⁰, 10¹⁹] | 0.94√x |
-| BKLNW Table 8 | 632 | [e⁴⁰, e¹⁰⁰] | 1.93378e-8·x |
-| 逐类正偏差 | 548 | 31≤q≤105, x≥10¹² | x/(6720 log x) |
-| 逐类负偏差 | 548 | 同上 | x/(6720 log x) |
-| 小模数偏差 | 968 | 3≤q≤30, x≥10¹² | x/(6720 log x)（显式零点表） |
+**一个缺口**：`GoldbachLedger''` 的 `hmain`（major arc 主项 `S(N) ≥ (1−ε)N𝔖 − δN`）。
+这是圆法输入，Mathlib 里没有；文献：Hardy–Wright Ch. 19、Montgomery–Vaughan Ch. 9。
 
-合计 **3436** 分（`ledgerPoints`，由 `ledger_total : ledgerPoints = 3436` 在编译期锁定）。
+**GRH**：`RiemannZetaZerosOnLine` / `DirichletLZerosOnLine` 等四个陈述逐字抄自
+`lsernau/grh-lean` 的 `grh-compact`（783 字节），**只引用陈述，不引用证明**
+（其 toolchain 为 Lean 4.35.0 + Mathlib `56a00585`，与本工程 4.36.0 + `fc4f59e5` 不兼容）。
+GRH 只支撑"几乎所有偶数"，**推不出**"每个偶数"。
 
-## 四层结构
+## 研究台账本（编译期锁定）
 
-```
-第 1 层  数学    142 条声明：显式界、字符分解、修正项、九条归约路径
-第 2 层  接口    DeskLedger：剩余义务 = 一个三字段结构体
-第 3 层  元数据  TaskMeta + ledgerReport + 四条 rfl/decide 自校验
-第 4 层  守卫    scripts/guard.py + ci/guard.yml（秒级，CI 就绪）
-```
+八条任务、合计 **8023 分**，`ledger_total : ledgerPoints = 8023 := by decide`。
+`DeskLedger` 六字段填满后，`ledger_bmor_full` 给出完整定义域上的 BMOR。
 
-## 为什么发布
-
-BMOR 的剩余输入是论文级形式化（显式 PNT / L 函数零点自由区），短期做不完。
-本仓库把**已经做完的 2800 行**、**还差的三条可结算任务**、以及**两者之间的蕴含关系**
-全部机器化，避免后来者重复前 2800 行，也让"缺什么"不再靠口头描述。
-
-许可证：代码部分随 Lean/Mathlib 生态惯例（Apache-2.0）。
+详见 [`STATUS.md`](STATUS.md) 与 [`APNT/NOTES.md`](APNT/NOTES.md)。
