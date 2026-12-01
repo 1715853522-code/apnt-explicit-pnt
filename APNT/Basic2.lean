@@ -3998,4 +3998,41 @@ theorem goldbach_lower_half_of_series
   have h2 := hdel N hN hNbig
   linarith
 
+
+/-- **`𝔖_7(N) ≥ 1`**（偶数 `N`）：四个因子 `2 × 3/4 × 15/16 × 35/36 = 1.367 ≥ 1`。 -/
+theorem singularSeriesTrunc_seven_ge_one {N : Nat} (hN : Even N) :
+    1 ≤ singularSeriesTrunc 7 N := by
+  unfold singularSeriesTrunc
+  have hset : (Finset.range (7 + 1)).filter Nat.Prime = ({2, 3, 5, 7} : Finset Nat) := by decide
+  rw [hset]
+  have h2 : singularFactor 2 N = 2 := by
+    unfold singularFactor
+    rw [if_pos (even_iff_two_dvd.mp hN)]
+    norm_num
+  have h3 : (3 / 4 : Real) ≤ singularFactor 3 N := by
+    unfold singularFactor
+    by_cases h : 3 ∣ N
+    · rw [if_pos h]; norm_num
+    · rw [if_neg h]; norm_num
+  have h5 : (15 / 16 : Real) ≤ singularFactor 5 N := by
+    unfold singularFactor
+    by_cases h : 5 ∣ N
+    · rw [if_pos h]; norm_num
+    · rw [if_neg h]; norm_num
+  have h7 : (35 / 36 : Real) ≤ singularFactor 7 N := by
+    unfold singularFactor
+    by_cases h : 7 ∣ N
+    · rw [if_pos h]; norm_num
+    · rw [if_neg h]; norm_num
+  rw [Finset.prod_insert (show (2 : Nat) ∉ ({3, 5, 7} : Finset Nat) from by decide),
+      Finset.prod_insert (show (3 : Nat) ∉ ({5, 7} : Finset Nat) from by decide),
+      Finset.prod_insert (show (5 : Nat) ∉ ({7} : Finset Nat) from by decide),
+      Finset.prod_singleton, h2]
+  have k5 : (15 / 16 : Real) * (35 / 36) ≤ singularFactor 5 N * singularFactor 7 N :=
+    mul_le_mul h5 h7 (by norm_num) (by linarith)
+  have k3 : (3 / 4 : Real) * ((15 / 16) * (35 / 36))
+      ≤ singularFactor 3 N * (singularFactor 5 N * singularFactor 7 N) :=
+    mul_le_mul h3 k5 (by norm_num) (by linarith)
+  nlinarith [k3]
+
 end GoldbachAP
