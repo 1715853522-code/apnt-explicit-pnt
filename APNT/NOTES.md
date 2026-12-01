@@ -1773,3 +1773,18 @@ lake env lean APNT\Basic2.lean → exit 0, 126 s
 补的是**最底层的一节**：把 GRH 从"一个假设名字"变成"可被后续引理消费的形式"。
 下一步（接口 3）要证的是**零点计数**：`#{ρ : L(ρ,χ)=0, |im ρ| ≤ T, 0 < re ρ < 1} ≤ C·T·log(NT)`。
 这是从"每个零点在线上"到"零点不太多"的跳跃——也是通往显式公式误差项的第一块砖。
+### 第 2 轮（接口轨道）：GRH ⇒ 右半平面非零
+
+| # | 定理 | 输入 | 输出 | 依赖 |
+|---|---|---|---|---|
+| 3 | `nonvanishing_of_zeros_on_line` | `DirichletLZerosOnLine` | `DirichletLNonvanishingRightOfHalf` | GRH + Mathlib `LFunction_ne_zero_of_one_le_re` |
+| 4 | `LFunction_ne_zero_of_half_lt_re_of_grh` | GRH + `1/2 < re s < 1` | `L(s,χ) ≠ 0` | 接口 3 的逐点形式 |
+
+**为什么这是关键接口**：显式公式的误差项直接消费的形态就是"右半平面无零点"。
+`re s ≥ 1` 的情形交给 Mathlib（Euler 积推出），**与 GRH 无关**——这条分工必须写清楚，
+否则会误以为非零性全靠 GRH。
+
+编译：`exit 0, 39 s`；两条 `#print axioms` 均仅标准三条。
+
+**踩坑**：`DirichletCharacter.LFunction_ne_zero_of_one_le_re` 的 `χ` 是隐式参数，
+直接按位置传参会把 `hpole` 当成 `χ`。必须写 `(χ := chi) (s := s)`。
