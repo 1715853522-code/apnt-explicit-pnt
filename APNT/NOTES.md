@@ -964,3 +964,30 @@ desk 的 `Cut1d7e7d50…` 需要 `3360`，由账本的 `6720` 直接推出，不
 
 **为什么不能更低**：`x = 8·10⁹` 处 `2√x·log x / x = 2·22.79/89442 = 5.1·10⁻⁴`，加上 `log 4 = 1.38629`，
 理论下界是 **1.38680**。1.3869 距离它只剩 1e-4。
+---
+
+# 新目标：从"挤常数"转向"接哥德巴赫"
+
+## 战略承认
+
+前面 45 轮的产出全部在 `ψ`/`ψ_AP` 的常数上；`Goldbach` 只出现在 namespace 名里，
+`Nat.Prime` 出现 1 次，majorArc/minorArc **0 次**——工程里没有一行真正的哥德巴赫内容。
+
+## 新四档路线
+
+| 档 | 内容 | 依赖 |
+|---|---|---|
+| ① | 定义 `goldbachRep` / `goldbachWeight`，证 `r(N) ≥ S(N)/(log N)²`、`S(N) ≥ 0` | — |
+| ② | 用账本 `small`/`deviations` 证 major arc 主项 `S(N) ≥ (1−ε_N)·N·𝔖(N)` | 账本 |
+| ③ | minor arc 误差抽象为 `GoldbachLedger` 字段（标 Fourier/GRH/Helfgott 来源） | 文献 |
+| ④ | 合成：`N ≥ 10¹²` 偶数时 `r(N) ≥ c·N/log²N`，`c` 显式 | ②③ |
+
+## 第 0 档（本轮完成）
+
+`psiAP_le_max_quant` 的常数从 `1.3883` 同步到 `1.3869`（与 `psi_upper_explicit_13869` 一致），
+并把该定理移到依赖之后（原先声明顺序颠倒，编译报 unknown identifier）。
+
+```
+lake env lean → exit 0, 73 s
+psiAP_le_max_quant #print axioms → 仅标准三条
+```
