@@ -4679,4 +4679,32 @@ theorem primitive_of_dirichletLZeros (hgrh : DirichletLZerosOnLine) :
   intro N hN chi hchi s h0 h1 hz
   exact hgrh N chi s h0 h1 hz
 
+
+/-- **GRH 接口 3**：`DirichletLZerosOnLine` ⇒ 半平面 `re s > 1/2` 上 `L(s,χ)` 非零
+（`DirichletLNonvanishingRightOfHalf`）。
+
+这是显式公式误差项最常直接消费的形态：它把"零点在线上"翻译成"右半平面无零点"。
+`re s ≥ 1` 的情形由 Mathlib 的 `LFunction_ne_zero_of_one_le_re` 提供，与 GRH 无关。 -/
+theorem nonvanishing_of_zeros_on_line (hgrh : DirichletLZerosOnLine) :
+    DirichletLNonvanishingRightOfHalf := by
+  intro N hN chi s hs hpole
+  by_contra hzero
+  by_cases hlt : s.re < 1
+  · have hpos : 0 < s.re := by linarith
+    have := hgrh N chi s hpos hlt hzero
+    linarith
+  · push_neg at hlt
+    exact DirichletCharacter.LFunction_ne_zero_of_one_le_re (χ := chi) (s := s) hpole hlt hzero
+
+/-- **GRH 接口 4**（接口 3 的逐点形式）：临界带内 `re s > 1/2` 处 `L(s,χ) ≠ 0`。 -/
+theorem LFunction_ne_zero_of_half_lt_re_of_grh
+    (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {s : Complex}
+    (h0 : 1 / 2 < s.re) (h1 : s.re < 1) :
+    DirichletCharacter.LFunction chi s ≠ 0 := by
+  intro hz
+  have hpos : 0 < s.re := by linarith
+  have := hgrh N chi s hpos h1 hz
+  linarith
+
 end GoldbachAP
