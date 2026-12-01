@@ -1231,3 +1231,27 @@ theorem singularSeriesTrunc_seven_ge_one {N : Nat} (hN : Even N) :
 踩坑：`Finset.insert` 不是合法常量（应为 `insert`），改用
 `Finset.prod_insert (show 2 ∉ ({3,5,7} : Finset Nat) from by decide)` 逐个展开；
 最终 `nlinarith [h3,h5,h7]` 不足以处理三数乘积，需显式 `mul_le_mul` 链（`k5`、`k3`）。
+## 第 10 档：最终定理 `Q = 7, series = 1`
+
+```lean
+theorem goldbach_lower_half_Q7
+    (L : ∀ N, Even N → 10^12 ≤ N → GoldbachLedger' N)
+    (hser : ∀ N hN hNbig, (L N hN hNbig).series = 1)
+    (hdel : ∀ N hN hNbig, (L N hN hNbig).delta ≤ 1/2) :
+    ∀ N, Even N → 10^12 ≤ N → (1/2) * N / (log N)^2 ≤ goldbachRep N
+
+theorem ledger_Q7_series_one_consistent {N : Nat} (hN : Even N) :
+    (1 : Real) ≤ singularSeriesTrunc 7 N
+```
+
+`hlo`、`hle` 全部被消化：`series = 1` 与 `Q = 7` 的组合由 `𝔖_7 ≥ 1` 保证相容，
+所以最终定理的假设收缩到三项：
+
+| 假设 | 含义 | 来源 |
+|---|---|---|
+| `L` 的 `hmain` | major arc 主项 `S(N) ≥ (1−ε)·N·1` | 圆法（未形式化） |
+| `L` 的 `hcons` | `ε·1 ≤ δ` | 相容性 |
+| `hdel` | `δ ≤ 1/2` | minor arc 预算 |
+
+**注意**：`hmain` 现在读作 `S(N) ≥ (1−ε)N`。这与真实渐近 `S(N)/N → 1.32` 相容（`1.32 ≥ 1`），
+**但比真值弱**——是个保守但非空洞的要求。
