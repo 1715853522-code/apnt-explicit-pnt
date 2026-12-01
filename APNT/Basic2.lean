@@ -3823,4 +3823,33 @@ theorem goldbach_lower_half
       (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) :=
   goldbach_lower_uniform (1 / 2) (by norm_num) L hcert
 
+
+/-- **`Q = 2` 时奇异级数恰为 2**：偶数 `N` 只有 `p = 2` 一个因子，`2/(2−1) = 2`。 -/
+theorem singularSeriesTrunc_two {N : Nat} (hN : Even N) :
+    singularSeriesTrunc 2 N = 2 := by
+  unfold singularSeriesTrunc
+  have hset : (Finset.range (2 + 1)).filter Nat.Prime = ({2} : Finset Nat) := by decide
+  rw [hset, Finset.prod_singleton]
+  unfold singularFactor
+  rw [if_pos (even_iff_two_dvd.mp hN)]
+  norm_num
+
+/-- **具体的 `c₀ = 1/2`**：若每个账本实例取 `Q = 2` 且 `δ ≤ 1`，
+则偶数 `N ≥ 10¹²` 有 `r(N) ≥ (1/2)·N/(log N)²`。 -/
+theorem goldbach_lower_half_concrete
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger N)
+    (hQ : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).Q = 2)
+    (hdel : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).delta ≤ 1) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  refine goldbach_lower_half L ?_
+  intro N hN hNbig
+  have htwo := singularSeriesTrunc_two (N := N) hN
+  have hQN := hQ N hN hNbig
+  have hd := hdel N hN hNbig
+  rw [hQN, htwo]
+  linarith
+
 end GoldbachAP
