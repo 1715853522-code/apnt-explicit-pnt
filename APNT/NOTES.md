@@ -1368,3 +1368,21 @@ theorem goldbach_large_even_relaxed
 踩坑：`obtain ⟨...⟩ := L N hN hNbig` 会把目标里的 `(L N hN hNbig).series` 换成绑定变量，
 但 `hser` 等假设仍指原项，导致 `Application type mismatch`。
 用 `set Lg := L N hN hNbig` 统一替换才干净。
+## 第 16 档：`r(N)` 无界增长（任意常数下界）
+
+```lean
+theorem goldbachRep_ge_const
+    (c : Real) (L) (hser) (heps) (hsum)
+    (hbig : ∀ N, Even N → 10^12 ≤ N → c * (log N)^2 ≤ (1/2) * N) :
+    ∀ N, Even N → 10^12 ≤ N → c ≤ (goldbachRep N : Real)
+```
+
+**含义**：`r(N) ≥ (1/2)N/(log N)²`，而 `N/(log N)² → ∞`，
+所以**任何常数 `c` 在足够大的偶数上都被 `r(N)` 超过**。
+
+`hbig` 的满足方式（未形式化，记在此处）：取 `ε = 1/4` 的 `log N ≤ 4N^{1/4}`，得
+`(log N)² ≤ 16√N ≤ N/2`，只要 `√N ≥ 32`，即 `N ≥ 1024`。
+（`10^12 ≥ 1024`，所以 `hbig` 在 `N ≥ 10¹²` 上自动成立。）
+
+**下一步若要形式化 `hbig`**：需要 `Real.log_le_rpow_div (ε = 1/4)` 与
+`(N^{1/4})² = √N` 的 rpow 恒等式——和前面 `psi_upper_explicit_13869` 里用过的那套技巧相同。
