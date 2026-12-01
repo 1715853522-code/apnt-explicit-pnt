@@ -3406,4 +3406,28 @@ theorem small_odd_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
 theorem desk_scan_cuts_complete :
     deskScanSnapshot.cutModules = deskScanSnapshot.cutsComplete := rfl
 
+
+/-- **账本 `deviations`（6720）比研究台 `Cut52c47948…` 的要求（840）更强**：
+`x/(6720·log x) ≤ x/(840·log x)`，故账本字段直接给出该 cut 需要的形式。 -/
+theorem deviations_implies_840 (L : DeskLedger) (q a x : Nat)
+    (hq : 31 ≤ q) (hq' : q ≤ 105) (ha : a < q) (hcop : Nat.Coprime a q)
+    (hx : (10 : Real) ^ (12 : Nat) ≤ (x : Real)) :
+    |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+      ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  have hb := L.deviations q a x hq hq' ha hcop hx
+  have hxpos : (0 : Real) < (x : Real) := by
+    have h12 : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hx1 : (1 : Real) < (x : Real) := by
+    have h12 : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlog : 0 < Real.log (x : Real) := Real.log_pos hx1
+  have hden : (840 : Real) * Real.log (x : Real) ≤ 6720 * Real.log (x : Real) := by
+    nlinarith [hlog]
+  have hpos1 : (0 : Real) < 840 * Real.log (x : Real) := by positivity
+  have hmono : (x : Real) / (6720 * Real.log (x : Real))
+      ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+    gcongr
+  linarith [hb, hmono]
+
 end GoldbachAP
