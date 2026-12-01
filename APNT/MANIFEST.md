@@ -91,3 +91,14 @@
 
 注：文件里另有 17 条结构/非命题定义（DeskLedger、TaskMeta、psiAP 等），
 #print axioms 对非命题不适用，故未纳入上述 155 条计数。
+## 周期性全量验证（Round 25）
+
+    #print axioms（202 条 theorem/lemma）→ 195 条仅 [propext, Classical.choice, Quot.sound]
+                                           7 条不依赖任何公理
+                                           0 条非标准公理
+                                           1 条名字解析失败（不影响结论）
+    guard.py → GUARD OK
+    远端 14 个文件的字节数与本地逐一核对 → 全部一致（修正了 lean-toolchain 的 CRLF）
+
+本次核对发现并修复：`lean-toolchain` 本地为 CRLF（26 字节），远端为 LF（25 字节）。
+已统一为 LF。
