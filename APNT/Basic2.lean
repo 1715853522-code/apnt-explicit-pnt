@@ -3981,4 +3981,21 @@ theorem singularFactor_bounds {p N : Nat} (hp : Nat.Prime p) (hN : Even N) :
       have hinv : (0 : Real) < 1 / (((p : Real) - 1) ^ 2) := by positivity
       linarith
 
+
+/-- **具体数值条件**：若 `𝔖(N) ≥ 1`（偶数 `N` 的经典估计，真值约 `1.32`）且
+minor arc 预算 `δ ≤ 1/2`，则 `r(N) ≥ (1/2)·N/(log N)²`。 -/
+theorem goldbach_lower_half_of_series
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger' N)
+    (hlo : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 : Real) ≤ (L N hN hNbig).series)
+    (hdel : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).delta ≤ 1 / 2) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  refine goldbach_lower_uniform' (1 / 2) (by norm_num) L ?_
+  intro N hN hNbig
+  have h1 := hlo N hN hNbig
+  have h2 := hdel N hN hNbig
+  linarith
+
 end GoldbachAP
