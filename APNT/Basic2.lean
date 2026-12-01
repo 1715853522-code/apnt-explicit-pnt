@@ -3219,4 +3219,28 @@ theorem small_of_desk
   have hnat : 8000000000 ≤ x := by exact_mod_cast hbig
   exact h q a x hq (by omega) hq30 ha hcop hnat
 
+
+/-- **研究台两段任务 ⇒ 账本 `lowRange` 字段**：`[8·10⁹, 5·10¹¹]` 与 `[5·10¹¹, 10¹²]`
+两段各给 `4√x + log x`，合起来覆盖 `[8·10⁹, 10¹²]`。 -/
+theorem lowRange_of_desk
+    (h1 : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+      8000000000 ≤ x3 → x3 ≤ (10 : Nat) ^ (12 : Nat) → x3 ≤ 5 * 10 ^ (11 : Nat) →
+      |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+        ≤ 4 * Real.sqrt (x3 : Real) + Real.log (x3 : Real))
+    (h2 : ∀ (x1 x2 x3 : Nat), 3 ≤ x1 → x1 ≤ 105 → x2 < x1 → Nat.Coprime x2 x1 →
+      8000000000 ≤ x3 → x3 ≤ (10 : Nat) ^ (12 : Nat) → 5 * 10 ^ (11 : Nat) ≤ x3 →
+      |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+        ≤ 4 * Real.sqrt (x3 : Real) + Real.log (x3 : Real)) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real) := by
+  intro q a x hq hq' ha hcop hx1 hx2
+  have hx1n : 8000000000 ≤ x := by exact_mod_cast hx1
+  have hx2n : x ≤ (10 : Nat) ^ (12 : Nat) := by exact_mod_cast hx2
+  by_cases hcase : x ≤ 5 * 10 ^ (11 : Nat)
+  · exact h1 q a x hq hq' ha hcop hx1n hx2n hcase
+  · push_neg at hcase
+    exact h2 q a x hq hq' ha hcop hx1n hx2n (le_of_lt hcase)
+
 end GoldbachAP
