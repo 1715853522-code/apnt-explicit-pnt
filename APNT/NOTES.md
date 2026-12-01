@@ -632,3 +632,19 @@ theorem bklnw_of_desk (h1 : … e⁴⁰..e⁴⁵ …) (h2 : … e⁴⁵..e⁵⁰
 
 注意方向：这是**研究台 ⇒ 账本**（给 `DeskLedger` 填值的路径），
 而前面三条 `desk_*_of_ledger` 是**账本 ⇒ 研究台**（交付路径）。两个方向现在都有定理。
+## 逐字核对（五）：Büthe 任务
+
+`cut-592a088bd055a12a970a181b`（965 分）的冻结陈述（前面已领取读出）：
+
+```lean
+∀ x1 : ℝ, 10^10 ≤ x1 → x1 ≤ 10^19 → -(0.94 * √x1) ≤ Chebyshev.psi x1 - x1 ∧ 10^10 ≤ x1
+```
+
+注意末尾那条**冗余合取** `10^10 ≤ x1`。两条定理分别给出：
+
+```lean
+theorem desk_buthe_of_ledger        (L) (x) … : -(0.94*√x) ≤ ψ x - x
+theorem desk_buthe_shape_of_ledger  (L) (x) … : -(0.94*√x) ≤ ψ x - x ∧ 10^10 ≤ x
+```
+
+后者与冻结命题逐字一致（连冗余项都保留）。
