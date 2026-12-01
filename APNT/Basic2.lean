@@ -3698,4 +3698,89 @@ theorem majorArc_main_pos {N : Nat} {eps : Real} (Q : Nat)
   have heps' : (0 : Real) < 1 - eps := by linarith
   positivity
 
+
+/-- **加权和被表示数控制**：`S(N) ≤ r(N)·(log N)²`。
+因为每个命中项满足 `p ≤ N`、`N − p ≤ N`，故 `log p, log(N−p) ≤ log N`。 -/
+theorem goldbachWeight_le_rep_mul_log_sq (N : Nat) :
+    goldbachWeight N ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+  unfold goldbachWeight goldbachRep
+  have hb : ∀ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+      Real.log (p : Real) * Real.log ((N - p : Nat) : Real) ≤ (Real.log (N : Real)) ^ 2 := by
+    intro p hp
+    simp only [Finset.mem_filter, Finset.mem_range] at hp
+    obtain ⟨hpn, hpp, hqp⟩ := hp
+    have hpN : p ≤ N := by omega
+    have hqN : N - p ≤ N := Nat.sub_le _ _
+    have hp0 : (0 : Real) < (p : Real) := by
+      have : 0 < p := by have := hpp.two_le; omega
+      exact_mod_cast this
+    have hq0 : (0 : Real) < ((N - p : Nat) : Real) := by
+      have : 0 < N - p := by have := hqp.two_le; omega
+      exact_mod_cast this
+    have hN0 : (0 : Real) < (N : Real) := by
+      have : 0 < N := by have := hpp.two_le; omega
+      exact_mod_cast this
+    have h1 : Real.log (p : Real) ≤ Real.log (N : Real) :=
+      Real.log_le_log hp0 (by exact_mod_cast hpN)
+    have h2 : Real.log ((N - p : Nat) : Real) ≤ Real.log (N : Real) :=
+      Real.log_le_log hq0 (by exact_mod_cast hqN)
+    have hp1 : 1 ≤ p := by have := hpp.two_le; omega
+    have hq1 : 1 ≤ N - p := by have := hqp.two_le; omega
+    have hN1 : 1 ≤ N := by have := hpp.two_le; omega
+    have h3 : 0 ≤ Real.log (p : Real) := Real.log_nonneg (by exact_mod_cast hp1)
+    have h4 : 0 ≤ Real.log ((N - p : Nat) : Real) := Real.log_nonneg (by exact_mod_cast hq1)
+    have h5 : 0 ≤ Real.log (N : Real) := Real.log_nonneg (by exact_mod_cast hN1)
+    nlinarith [h1, h2, h3, h4, h5]
+  calc ∑ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+        Real.log (p : Real) * Real.log ((N - p : Nat) : Real)
+      ≤ ∑ _p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+          (Real.log (N : Real)) ^ 2 := Finset.sum_le_sum hb
+    _ = ((Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p))).card
+          * (Real.log (N : Real)) ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+
+/-- **哥德巴赫账本**：major arc 主项输入 + minor arc 误差（`delta`）。
+`delta` 的文献来源：圆法 minor arc 估计（Vinogradov / Vaughan），
+RH/GRH 下可显著改进；也见 Helfgott 的三素数工作（弱哥德巴赫）。 -/
+structure GoldbachLedger (N : Nat) where
+  /-- 奇异级数截断阶。 -/
+  Q : Nat
+  /-- major arc 的相对误差。 -/
+  eps : Real
+  /-- minor arc 的相对误差预算。 -/
+  delta : Real
+  /-- major arc 主项。 -/
+  hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ goldbachWeight N
+  /-- 误差预算非负。 -/
+  hdel : 0 ≤ delta
+  /-- 相容性：`eps·𝔖 ≤ delta`，保证主项能被 `𝔖 − δ` 下界。 -/
+  hcons : eps * singularSeriesTrunc Q N ≤ delta
+
+/-- **条件下界主定理**：`r(N) ≥ N(𝔖_Q(N) − δ)/(log N)²`。 -/
+theorem goldbach_lower_of_ledger {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
+    (L : GoldbachLedger N) :
+    (N : Real) * (singularSeriesTrunc L.Q N - L.delta) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) := by
+  have hrep := goldbachWeight_le_rep_mul_log_sq N
+  have hsp := singularSeriesTrunc_pos (Q := L.Q) hN
+  have hkey : (N : Real) * (singularSeriesTrunc L.Q N - L.delta)
+      ≤ (1 - L.eps) * (N : Real) * singularSeriesTrunc L.Q N := by
+    have hc := L.hcons
+    nlinarith [hc, hsp]
+  have hchain : (N : Real) * (singularSeriesTrunc L.Q N - L.delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    have h1 := L.hmain
+    linarith [hkey, h1, hrep]
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos (by
+    have : (1 : Real) < (N : Real) := by
+      have h : (1 : Nat) < N := by omega
+      exact_mod_cast h
+    exact this)
+  have hsqpos : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  rw [div_le_iff₀ hsqpos]
+  linarith [hchain]
+
 end GoldbachAP
