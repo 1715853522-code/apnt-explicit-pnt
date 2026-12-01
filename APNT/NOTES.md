@@ -1386,3 +1386,23 @@ theorem goldbachRep_ge_const
 
 **下一步若要形式化 `hbig`**：需要 `Real.log_le_rpow_div (ε = 1/4)` 与
 `(N^{1/4})² = √N` 的 rpow 恒等式——和前面 `psi_upper_explicit_13869` 里用过的那套技巧相同。
+## 第 17 档：`(log N)² ≤ N/2`（`N ≥ 10¹²`）与 `r(N) ≥ 1`
+
+```lean
+theorem log_sq_le_half_of_large {N : Nat} (hN : 10^12 ≤ N) :
+    (Real.log (N : Real))^2 ≤ (1/2) * (N : Real)
+
+theorem goldbachRep_ge_one (L) (hser) (heps) (hsum) :
+    ∀ N, Even N → 10^12 ≤ N → 1 ≤ goldbachRep N
+```
+
+**三步**：
+1. `log N ≤ 4N^{1/4}`（`Real.log_le_rpow_div`，`ε = 1/4`）；
+2. `(N^{1/4})² = √N`（`rpow_natCast` + `rpow_mul`）；
+3. `16√N ≤ N/2` ⟸ `√N ≥ 32` ⟸ `N ≥ 1024`。
+
+于是 `goldbachRep_ge_const` 里那个 `hbig` 假设**被消掉**了，`c = 1` 成为定论。
+
+踩坑：
+- `Real.log_nonneg` 需要 `1 ≤ x`，传 `by linarith` 会失败——要 `exact_mod_cast (by omega : 1 ≤ N)`；
+- `pow_le_pow_left₀` 是**三参数**（`a ≤ b → a^n ≤ b^n`，末尾还要显式给 `n`），两参数写法报 `Type mismatch`。
