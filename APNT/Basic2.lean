@@ -4570,4 +4570,42 @@ theorem almost_all_goldbach
       ∀ᶠ X : Nat in Filter.atTop, (goldbachException X : Real) ≤ eps * (X : Real) :=
   fun eps heps => eventually_exception_le_mul (exception_ratio_tendsto_zero h) heps
 
+
+/-- 有素数对表示 ⇒ 表示数为正（`exists_prime_pair_of_rep_pos` 的逆）。 -/
+theorem goldbachRep_pos_of_prime_pair {N p : Nat} (hp : p ≤ N)
+    (h1 : Nat.Prime p) (h2 : Nat.Prime (N - p)) : 0 < goldbachRep N := by
+  unfold goldbachRep
+  apply Finset.card_pos.mpr
+  refine ⟨p, ?_⟩
+  simp only [Finset.mem_filter, Finset.mem_range]
+  exact ⟨by omega, h1, h2⟩
+
+/-- **账本 ⇒ 例外集有限**：若每个偶数 `N ≥ 10¹²` 都是两素数之和，
+则 `≤ X` 的例外个数对**所有** `X` 都被常数 `10¹² + 1` 控制。 -/
+theorem goldbachException_le_const
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 : Real) ≤ (L N hN hNbig).series)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (0 : Real) ≤ (L N hN hNbig).eps)
+    (hsum : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps + (L N hN hNbig).delta ≤ 1 / 2)
+    (X : Nat) :
+    goldbachException X ≤ (10 : Nat) ^ (12 : Nat) + 1 := by
+  unfold goldbachException
+  have hsub : (Finset.range (X + 1)).filter (fun n => Even n ∧ goldbachRep n = 0)
+      ⊆ Finset.range ((10 : Nat) ^ (12 : Nat) + 1) := by
+    intro n hn
+    simp only [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnX, hEven, hrep⟩ := hn
+    by_contra hge
+    push_neg at hge
+    have hbig : (10 : Nat) ^ (12 : Nat) ≤ n := by omega
+    obtain ⟨p, hp, h1, h2⟩ := goldbach_large_even_relaxed L hser heps hsum n hEven hbig
+    have hpos := goldbachRep_pos_of_prime_pair hp h1 h2
+    omega
+  calc ((Finset.range (X + 1)).filter (fun n => Even n ∧ goldbachRep n = 0)).card
+      ≤ (Finset.range ((10 : Nat) ^ (12 : Nat) + 1)).card := Finset.card_le_card hsub
+    _ = (10 : Nat) ^ (12 : Nat) + 1 := Finset.card_range _
+
 end GoldbachAP
