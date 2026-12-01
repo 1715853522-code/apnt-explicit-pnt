@@ -1,21 +1,42 @@
-# APNT — a Lean 4 skeleton for the explicit AP-PNT
+# APNT — explicit AP-PNT and a conditional Goldbach chain (Lean 4)
 
-Target: `|ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x)`, `3 ≤ q ≤ 105`, `x ≥ 8·10⁹`.
+One file, `Basic2.lean`: **4607 lines, 241 declarations** (202 theorems/lemmas, 29 defs, 9 structures),
+**no placeholders**, axioms only `propext` / `Classical.choice` / `Quot.sound`.
 
-Build: `lake build APNT` then `import APNT.Basic2` (Lean 4.36.0, Mathlib `fc4f59e577`).
+## Build
 
-Status: 1955 lines, 91 declarations, 0 placeholders, axioms only
-`propext / Classical.choice / Quot.sound` (checked declaration by declaration).
-SHA-256 `6029A006CC40729F7854DC3D12FFD4B3FA878EFCDBA529CB8D2C21480B0D6795`.
+    cd <goldbach-proofs>/lean
+    lake env lean APNT\Basic2.lean     # ~45-160 s
+    lake build APNT                    # needs [[lean_lib]] name = "APNT" in lakefile.toml
 
-## Reduction lattice
+Lean 4.36.0 with Mathlib `fc4f59e577`.
 
-Nine paths to `BMORExplicit`: `bmor_of_components` (three 1/3 budgets),
-`bmor_of_two`, `bmor_of_pnt_and_equi` (1/3 + 2/3), `bmor_of_pnt_and_chi`,
-`bmor_of_budgets` (`a + b ≤ 1`), `bmor_of_three_budgets` (`a + b + c ≤ 1`),
-and for the desk's actual domain `q ≤ 10`: `bmor_q10_budgets` (`a + b ≤ 7/9`)
-with endpoints `bmor_q10_relaxed` (4/9, 1/3) and `bmor_q10_pnt59` (5/9, 2/9).
+## Two threads
 
-Closed unconditionally: `correctionExplicit_holds`, `correction_q10`,
-`nonPrincipal_of_card_one`. Open (research level): `PsiExplicit`,
-`NonPrincipalExplicit q` for `q ≥ 3`.
+### A. Explicit AP-PNT
+
+* Two-sided psi bound: `psi_lower_explicit_693 : 0.693*x <= psi x`, `psi_upper_explicit_13869 : psi x <= 1.3869*x` for `x >= 8e9`
+* Unconditional correction term: `correctionExplicit_holds`
+* Nine reductions to `BMORExplicit`
+
+### B. Goldbach chain
+
+| Layer | Declarations |
+|---|---|
+| Definitions | `goldbachRep`, `goldbachWeight`, `goldbachException` |
+| Unconditional | `goldbachWeight_nonneg`, `goldbachRep_mul_log2_sq_le_weight`, `goldbachWeight_le_rep_mul_log_sq`, `goldbachRep_ten`, `goldbachRep_le_13869` (`r <= 2.89*N*log N`) |
+| Singular series | `singularFactor`, `singularSeriesTrunc`, and their evaluation/positivity/vanishing lemmas |
+| Ledger | `GoldbachLedger'`, `GoldbachLedger''`, `goldbach_lower_of_ledger''` |
+| Conditional | `goldbach_large_even_relaxed`, `goldbachRep_ge_one`, `goldbachException_le_const`, `almost_all_goldbach` |
+| GRH | four statements copied verbatim from `grh-compact/src/Statements.lean` |
+
+## The single open gap
+
+`GoldbachLedger''.hmain`: `(1-eps)*N*S(N) - delta*N <= goldbachWeight N` (circle-method major arc).
+Mathlib has no circle method; see Hardy-Wright Ch. 19, Montgomery-Vaughan Ch. 9.
+
+## Status of GRH
+
+The four `def`s are copied verbatim from `lsernau/grh-lean` (783 bytes) and compile unchanged here.
+**Statements only, not proofs**: that project pins Lean 4.35.0 and Mathlib `56a00585`, incompatible
+with this one. GRH supports *almost all* even numbers, not *every* even number.
