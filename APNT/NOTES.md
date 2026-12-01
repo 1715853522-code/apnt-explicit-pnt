@@ -1207,3 +1207,27 @@ theorem goldbach_lower_half_of_series
 `∏_{p>2}(1 − 1/(p−1)²) ≥ 1 − ∑_{n≥2} 1/n² ≥ 1 − 3/4 = 1/4` 得到 `𝔖 ≥ 2·(1/4) = 1/2`；
 要得到 `≥ 1` 需要更紧的 `∑_{n≥2} 1/n² ≤ 1/2`（真实值 `0.645`，故这条走不通），
 实际应直接用 `p=3,5,7` 的因子乘积 `0.75×0.9375×0.972 ≈ 0.68` 加尾部估计。
+## 第 9 档：`𝔖_7(N) ≥ 1` —— `hlo` 不再是纯假设
+
+```lean
+theorem singularSeriesTrunc_seven_ge_one {N : Nat} (hN : Even N) :
+    1 ≤ singularSeriesTrunc 7 N
+```
+
+证明：`Q = 7` 时只有四个素数因子，逐个取最坏分支：
+
+| 素数 | `p ∣ N` | `p ∤ N` | 用的下界 |
+|---|---|---|---|
+| 2 | `2` | —（偶数必整除） | `2` |
+| 3 | `3/2` | `3/4` | `3/4` |
+| 5 | `5/4` | `15/16` | `15/16` |
+| 7 | `7/6` | `35/36` | `35/36` |
+
+乘积 `2 × 3/4 × 15/16 × 35/36 = 1.3672 ≥ 1`。
+
+**意义**：`goldbach_lower_half_of_series` 里的 `hlo : 1 ≤ series` 与 `hle : series ≤ 𝔖_Q`
+在 `Q = 7` 时**同时可满足**（取 `series = 1`），所以那组假设不是空洞的。
+
+踩坑：`Finset.insert` 不是合法常量（应为 `insert`），改用
+`Finset.prod_insert (show 2 ∉ ({3,5,7} : Finset Nat) from by decide)` 逐个展开；
+最终 `nlinarith [h3,h5,h7]` 不足以处理三数乘积，需显式 `mul_le_mul` 链（`k5`、`k3`）。
