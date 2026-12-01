@@ -1429,3 +1429,32 @@ theorem goldbachRep_mul_log2_sq_le_log_mul_psiSum (N : Nat) :
 踩坑：`omega` 在 `1 ≤ N` 上失败两次——一次因为只知 `p < N+1`（`p` 可能为 0），
 需要 `hpp.two_le`；一次因为 `positivity` 上下文里没有 `1 ≤ N`，
 需 `rcases Nat.eq_zero_or_pos N` 拆 `N = 0`（`log 0 = 0`）与 `N > 0` 两支。
+## 第 19 档：第一个**无条件**的 `r(N)` 上界
+
+```lean
+theorem goldbachRep_mul_log2_sq_le_log_mul_psi (N : Nat) :
+    (goldbachRep N : Real) * (Real.log 2)^2 ≤ Real.log N * Chebyshev.psi N
+
+theorem goldbachRep_le_13869 {N : Nat} (hN : 8·10⁹ ≤ N) :
+    (goldbachRep N : Real) ≤ 1.3869 * N * Real.log N / (Real.log 2)^2
+```
+
+数值：`1.3869/(log 2)² = 1.3869/0.4805 ≈ 2.886`，即 **`r(N) ≤ 2.89·N·log N`**。
+
+**这是整条链第一个不含任何假设的哥德巴赫计数估计**——前面 18 档的结论要么带
+`GoldbachLedger''` 假设，要么只是定义层面的恒等式。它的来源是：
+
+```
+r(N)·(log2)² ≤ S(N) ≤ log N · ψ(N) ≤ 1.3869·N·log N
+              ↑ 第18档        ↑ 第107档的 ψ 显式上界
+```
+
+**ψ 的显式界第一次真正用于哥德巴赫**，而不是并列存在。
+
+**方向对比**：
+| 估计 | 方向 | 条件 |
+|---|---|---|
+| `r(N) ≥ (1/2)N/(log N)²` | 下界 | 需圆法（`GoldbachLedger''`） |
+| `r(N) ≤ 2.89·N·log N` | **上界** | **无条件** |
+
+上下界相差 `(log N)³` 量级——这正是圆法尚未形式化的那部分差距。
