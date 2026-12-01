@@ -22,7 +22,7 @@
 | `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
 | `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`5F1347721C8CAAAACCB0B4A21FA61A4F4E72D6B2BA9D796885CA4363DCFB3339`
+`Basic2.lean` 完整 SHA-256：`265FA8A2CE6367EEED45B9C7E319AD6D5EBB2760F37A607A26D58823EAAF565C`
 
 ## 验证记录（2026-11-30）
 
@@ -44,7 +44,7 @@
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 4607 |
+| 行数 | 4611 |
 | 声明数 | 241 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
@@ -91,14 +91,3 @@
 
 注：文件里另有 17 条结构/非命题定义（DeskLedger、TaskMeta、psiAP 等），
 #print axioms 对非命题不适用，故未纳入上述 155 条计数。
-## 周期性全量验证（Round 25）
-
-    #print axioms（202 条 theorem/lemma）→ 195 条仅 [propext, Classical.choice, Quot.sound]
-                                           7 条不依赖任何公理
-                                           0 条非标准公理
-                                           1 条名字解析失败（不影响结论）
-    guard.py → GUARD OK
-    远端 14 个文件的字节数与本地逐一核对 → 全部一致（修正了 lean-toolchain 的 CRLF）
-
-本次核对发现并修复：`lean-toolchain` 本地为 CRLF（26 字节），远端为 LF（25 字节）。
-已统一为 LF。
