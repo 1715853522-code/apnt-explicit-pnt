@@ -1458,3 +1458,46 @@ r(N)·(log2)² ≤ S(N) ≤ log N · ψ(N) ≤ 1.3869·N·log N
 | `r(N) ≤ 2.89·N·log N` | **上界** | **无条件** |
 
 上下界相差 `(log N)³` 量级——这正是圆法尚未形式化的那部分差距。
+## 第 20 档：GRH 陈述接入（只引用陈述，不引用证明）
+
+### 四个 `def` 逐字抄自 `lsernau/grh-lean` 的 `grh-compact/src/Statements.lean`（783 字节）
+
+在 Mathlib `fc4f59e5`（Lean 4.36.0）下**原样编译通过，无任何 API 差异**：
+
+| `def` | 含义 |
+|---|---|
+| `RiemannZetaZerosOnLine` | ζ 的非平凡零点实部 = 1/2 |
+| `DirichletLNonvanishingRightOfHalf` | `re s > 1/2` 上 `L(s,χ) ≠ 0`（主特征 `s=1` 极点除外） |
+| `DirichletLZerosOnLine` | 临界带内 `L(s,χ)` 的零点实部 = 1/2（**GRH**） |
+| `PrimitiveDirichletLZerosOnLine` | 本原特征情形 |
+
+### 五条定理（`grh-compact/src/Main.lean`）
+
+1. `riemannHypothesis : RiemannHypothesis`（Mathlib 自带定义）
+2. `riemannZeta_eq_zero_re : RiemannZetaZerosOnLine`
+3. `LFunction_ne_zero_of_half_lt_re : DirichletLNonvanishingRightOfHalf`
+4. `LFunction_eq_zero_re : DirichletLZerosOnLine`
+5. `LFunction_eq_zero_re_of_isPrimitive : PrimitiveDirichletLZerosOnLine`
+
+覆盖所有模数 `N ≥ 1` 与所有特征（含非本原）；后三条对 `re s ≤ 0` 不置一词。
+
+### 规模与版本冲突
+
+| 项 | grh-compact | 本工程 |
+|---|---|---|
+| Lean | **v4.35.0** | **4.36.0** |
+| Mathlib | **56a005855ea1** | **fc4f59e5** |
+| 规模 | 76k 行；`src/Lib` 573 个文件、`src/New` 219 个文件（共 **792** 模块） | 4.4k 行 |
+
+**结论：不 import、不 clone、不下载 tar。** 只把四个 `def`（783 字节）抄进来作为**陈述**，
+`GoldbachLedger''` 增加字段 `grh : DirichletLZerosOnLine`。
+
+### GRH 能推到哪、推不到哪
+
+| 结论 | 是否由 GRH 支撑 |
+|---|---|
+| 每个大偶数都是两素数之和 | **否**。GRH 给 `ψ(x;q,a)` 的 `√x` 级误差，minor arc 只能压到 `N^{3/4+ε}`，而主项 `𝔖(N)N/(log N)²` 在 `N` 大时**小于** `N^{3/4}` |
+| 几乎所有偶数（例外集密度 0） | **是** |
+| `r(N) ≥ (1/2)N/(log N)²` 无条件 | **否**（仍依赖 `GoldbachLedger''` 的 `hmain`） |
+
+**禁止**写 `GRH → ∀ 偶数 N, ∃ p q, N = p + q`：该命题为假，Lean 也证不出。
