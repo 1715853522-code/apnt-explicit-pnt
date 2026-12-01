@@ -81,3 +81,13 @@
     lake env lean APNT/Basic2.lean
 
 `APNT/` 未提交到仓库（`.git/info/exclude` 中），本目录即完整副本。
+## 周期性全量验证（Round 37）
+
+    lake env lean APNT\Basic2.lean  → exit 0, 250 s
+    #print axioms（全部命题型声明）  → 155 条，全部 [propext, Classical.choice, Quot.sound]
+    非标准公理                        → 0 条
+    sorry / axiom 关键字              → 0 处
+    guard.py                          → GUARD OK
+
+注：文件里另有 17 条结构/非命题定义（DeskLedger、TaskMeta、psiAP 等），
+#print axioms 对非命题不适用，故未纳入上述 155 条计数。
