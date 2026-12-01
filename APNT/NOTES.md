@@ -1255,3 +1255,31 @@ theorem ledger_Q7_series_one_consistent {N : Nat} (hN : Even N) :
 
 **注意**：`hmain` 现在读作 `S(N) ≥ (1−ε)N`。这与真实渐近 `S(N)/N → 1.32` 相容（`1.32 ≥ 1`），
 **但比真值弱**——是个保守但非空洞的要求。
+## 第 11 档：圆法形状的账本（误差以 `−δN` 出现）
+
+```lean
+structure GoldbachLedger'' (N : Nat) where
+  Q : Nat
+  series : Real
+  hle : series ≤ singularSeriesTrunc Q N
+  eps delta : Real
+  hmain : (1 − eps) * N * series − delta * N ≤ goldbachWeight N
+  hdel  : 0 ≤ delta
+
+theorem goldbach_lower_of_ledger'' (hN : Even N) (hN2 : 2 ≤ N) (L : GoldbachLedger'' N) :
+    N * ((1 − eps) * series − delta) / (log N)^2 ≤ goldbachRep N
+
+theorem goldbach_lower_half_Q7'' (L) (hser : series = 1) (heps : eps = 0)
+    (hdel : delta ≤ 1/2) :
+    ∀ N, Even N → 10^12 ≤ N → (1/2) * N / (log N)^2 ≤ goldbachRep N
+```
+
+**与前一版的区别**：
+
+| 版本 | 主项条件 | 误差的作用 |
+|---|---|---|
+| `GoldbachLedger'` | `(1−ε)N𝔖 ≤ S` | 通过 `ε𝔖 ≤ δ` 间接扣除（乘法相容性） |
+| `GoldbachLedger''` | `(1−ε)N𝔖 − δN ≤ S` | **直接减去**（加法误差） |
+
+后者与圆法 `S(N) = 主项 + minor arc 误差` 的实际结构一致：
+minor arc 误差是**加法**项，不是乘性系数。
