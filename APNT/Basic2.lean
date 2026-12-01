@@ -3388,4 +3388,14 @@ theorem psiAP_le_max_quant {x q a : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) 
 但账本收录的 8 条**一条都没被证出**。 -/
 theorem desk_scan_ledger_proved : deskScanSnapshot.ledgerProved = 0 := rfl
 
+
+/-- **与研究台的 cut 对齐**：`Cut003c9b9a41be7244156994d9` 的结论（`Odd q ≤ 30` 的双侧界）
+可本账本 `small` 字段直接给出。这也说明账本字段**强于**该 cut 的输入侧要求。 -/
+theorem small_odd_of_ledger (L : DeskLedger) (x1 x2 x3 : Nat)
+    (h1 : 3 ≤ x1) (h2 : x1 ≤ 105) (h3 : x1 ≤ 30) (h_odd : Odd x1) (h4 : x2 < x1)
+    (h5 : Nat.Coprime x2 x1) (h6 : 8000000000 ≤ x3) :
+    |(psiAP x3 x1 x2 : Real) - (x3 : Real) / (x1.totient : Real)|
+      ≤ (x3 : Real) / ((840 : Real) * Real.log (x3 : Real)) :=
+  desk_small_task_of_ledger L x1 x2 x3 h1 h2 h3 h4 h5 h6
+
 end GoldbachAP
