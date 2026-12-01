@@ -2893,7 +2893,7 @@ structure TaskMeta where
 /-- Büthe 型显式下界任务。 -/
 def butheTask : TaskMeta :=
   { id := "L-goldbach-cut-592a088bd055a12a970a181b"
-    points := 965
+    points := 1053
     claims := 0
     range_ := "[10^10, 10^19]"
     constant_ := "0.94 * sqrt x (lower side)"
@@ -2902,8 +2902,8 @@ def butheTask : TaskMeta :=
 /-- BKLNW 2021 Table 8 的双侧界任务。 -/
 def bklnwTask : TaskMeta :=
   { id := "L-goldbach-cut-ddcd994327b2928ec65b3f50"
-    points := 820
-    claims := 0
+    points := 909
+    claims := 1
     range_ := "[e^40, e^100]"
     constant_ := "1.93378e-8 * x (two-sided)"
     feeds := "PsiExplicit both sides" }
@@ -2911,7 +2911,7 @@ def bklnwTask : TaskMeta :=
 /-- 逐类正偏差任务。 -/
 def deviationPosTask : TaskMeta :=
   { id := "L-goldbach-cut-10977f96488db8504a37009c"
-    points := 773
+    points := 862
     claims := 0
     range_ := "31 <= q <= 105, x >= 10^12"
     constant_ := "x/(6720 log x) (positive deviation)"
@@ -2920,7 +2920,7 @@ def deviationPosTask : TaskMeta :=
 /-- 逐类负偏差任务。 -/
 def deviationNegTask : TaskMeta :=
   { id := "L-goldbach-cut-d01ea712b82c5962ce2d67a1"
-    points := 773
+    points := 862
     claims := 0
     range_ := "31 <= q <= 105, x >= 10^12"
     constant_ := "x/(6720 log x) (negative deviation)"
@@ -2929,7 +2929,7 @@ def deviationNegTask : TaskMeta :=
 /-- 小模数逐类偏差任务（显式零点表可核）。 -/
 def smallDeviationTask : TaskMeta :=
   { id := "L-goldbach-cut-bd41b4a60f50c301d8006d5b"
-    points := 1193
+    points := 1282
     claims := 4
     range_ := "3 <= q <= 30, x >= 10^12"
     constant_ := "x/(6720 log x) (explicit zero tables)"
@@ -2938,8 +2938,8 @@ def smallDeviationTask : TaskMeta :=
 /-- 低段逐类偏差任务（研究台 cut-09d6deb0，847 分）。 -/
 def lowRangeTask : TaskMeta :=
   { id := "L-goldbach-cut-09d6deb0cd8ac6095c15f4bf"
-    points := 1072
-    claims := 2
+    points := 1161
+    claims := 1
     range_ := "8e9 <= x <= 9e9, 3 <= q <= 105"
     constant_ := "4*sqrt(x) + log x"
     feeds := "BMOR low range" }
@@ -2947,7 +2947,7 @@ def lowRangeTask : TaskMeta :=
 /-- 中段下半（`8·10⁹ ≤ x ≤ 5·10¹¹`，`4√x + log x`）。 -/
 def midLowerTask : TaskMeta :=
   { id := "L-goldbach-cut-9b9154c5f9898ffb2a0bcc2e"
-    points := 859
+    points := 947
     claims := 0
     range_ := "8e9 <= x3 <= 5e11"
     constant_ := "4*sqrt(x3) + log x3"
@@ -2956,7 +2956,7 @@ def midLowerTask : TaskMeta :=
 /-- 中段上半（`5·10¹¹ ≤ x ≤ 10¹²`，`4√x + log x`）。 -/
 def midUpperTask : TaskMeta :=
   { id := "L-goldbach-cut-26840b973b7c51913003379e"
-    points := 859
+    points := 947
     claims := 0
     range_ := "5e11 <= x3 <= 1e12"
     constant_ := "4*sqrt(x3) + log x3"
@@ -2979,7 +2979,7 @@ def ledgerPoints : Nat := (ledgerReport.map TaskMeta.points).sum
 theorem ledger_size : ledgerReport.length = 8 := rfl
 
 /-- 工单总分（编译期事实）：改动任何分值都会让这里编译失败。 -/
-theorem ledger_total : ledgerPoints = 7314 := by decide
+theorem ledger_total : ledgerPoints = 8023 := by decide
 
 /-- 工单覆盖的接口清单（编译期事实）。 -/
 theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
@@ -2988,7 +2988,7 @@ theorem ledger_feeds : ledgerReport.map TaskMeta.feeds
        "BMOR small moduli", "BMOR low range", "BMOR low range", "BMOR low range"] := rfl
 
 /-- 工单分值清单（编译期事实）。 -/
-theorem ledger_point_list : ledgerReport.map TaskMeta.points = [965, 820, 773, 773, 1193, 1072, 859, 859] := rfl
+theorem ledger_point_list : ledgerReport.map TaskMeta.points = [1053, 909, 862, 862, 1282, 1161, 947, 947] := rfl
 
 
 /-- 低段数值事实：`x ∈ [8·10⁹, 9·10⁹]` 时 `4√x + log x ≤ x/(840·log x)`。
@@ -3331,10 +3331,10 @@ structure DeskScan where
 
 /-- 2026-12-04 的扫描结果：1446 条任务，134 条"看起来初等"，本工件收录 8 条，能在 Mathlib 内证完的 **0 条**。 -/
 def deskScanSnapshot : DeskScan :=
-  { totalTasks := 1446
-    elementaryCandidates := 134
+  { totalTasks := 1366
+    elementaryCandidates := 124
     ledgerTasks := 8
-    ledgerPoints_ := 7314
+    ledgerPoints_ := 8023
     provableFromMathlib := 0 }
 
 /-- 负结果（编译期事实）：本工件收录的任务中，能在当前 Mathlib 下证完的为零。 -/
