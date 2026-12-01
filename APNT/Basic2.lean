@@ -4486,4 +4486,59 @@ theorem goldbachRep_le_13869 {N : Nat} (hN : 8000000000 ≤ N) :
 
 
 
+
+/-! ### 哥德巴赫例外集与"密度为零"的最后一步
+
+`goldbachException X` 是 `≤ X` 的偶数中没有素数对表示的个数。
+若它能被 `X / log X` 控制，则其相对密度趋于零——这是"几乎所有偶数"论证的最后一环。
+第一步（例外集计数 `≤ X/log X`）需要圆法 + GRH 型输入，本工程未形式化。 -/
+
+/-- `≤ X` 的偶数中不能写成两素数之和的个数。 -/
+def goldbachException (X : Nat) : Nat :=
+  ((Finset.range (X + 1)).filter (fun n => Even n ∧ goldbachRep n = 0)).card
+
+/-- 例外集不超过区间长度。 -/
+theorem goldbachException_le (X : Nat) : goldbachException X ≤ X + 1 := by
+  unfold goldbachException
+  calc ((Finset.range (X + 1)).filter (fun n => Even n ∧ goldbachRep n = 0)).card
+      ≤ (Finset.range (X + 1)).card := Finset.card_filter_le _ _
+    _ = X + 1 := Finset.card_range (X + 1)
+
+/-- **密度为零的最后一步**：若 `例外数 ≤ X/log X`，则相对密度 `例外数/X → 0`。 -/
+theorem exception_ratio_tendsto_zero
+    (h : ∀ X : Nat, 8 ≤ X → (goldbachException X : Real) ≤ (X : Real) / Real.log (X : Real)) :
+    Filter.Tendsto (fun X : Nat => (goldbachException X : Real) / (X : Real))
+      Filter.atTop (nhds 0) := by
+  have hlog : Filter.Tendsto (fun X : Nat => (Real.log (X : Real))⁻¹) Filter.atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
+  rw [Metric.tendsto_atTop] at hlog ⊢
+  intro eps heps
+  obtain ⟨N, hN⟩ := hlog eps heps
+  refine ⟨max N 8, fun n hn => ?_⟩
+  have hn8 : 8 ≤ n := le_trans (le_max_right _ _) hn
+  have hnN : N ≤ n := le_trans (le_max_left _ _) hn
+  have hb := hN n hnN
+  have hnpos : (0 : Real) < (n : Real) := by
+    have : 0 < n := by omega
+    exact_mod_cast this
+  have hn1 : (1 : Real) < (n : Real) := by
+    have : 1 < n := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (n : Real) := Real.log_pos hn1
+  have hnn : (0 : Real) ≤ (goldbachException n : Real) / (n : Real) :=
+    div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  have hub : (goldbachException n : Real) / (n : Real) ≤ (Real.log (n : Real))⁻¹ := by
+    calc (goldbachException n : Real) / (n : Real)
+        ≤ ((n : Real) / Real.log (n : Real)) / (n : Real) :=
+          div_le_div_of_nonneg_right (h n hn8) (le_of_lt hnpos)
+      _ = (Real.log (n : Real))⁻¹ := by field_simp
+  calc dist ((goldbachException n : Real) / (n : Real)) 0
+      = |(goldbachException n : Real) / (n : Real)| := by rw [Real.dist_eq, sub_zero]
+    _ = (goldbachException n : Real) / (n : Real) := abs_of_nonneg hnn
+    _ ≤ (Real.log (n : Real))⁻¹ := hub
+    _ = |(Real.log (n : Real))⁻¹| := (abs_of_nonneg (le_of_lt (inv_pos.mpr hlogpos))).symm
+    _ = dist ((Real.log (n : Real))⁻¹) 0 := by
+        rw [Real.dist_eq, sub_zero]
+    _ < eps := hb
+
 end GoldbachAP
