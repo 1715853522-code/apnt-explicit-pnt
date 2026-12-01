@@ -596,3 +596,19 @@ theorem desk_deviation_pos_of_ledger (L : DeskLedger) … :
 ```
 
 已按 `missing_lemma` 归还。
+## 逐字核对（三）：负偏差任务
+
+领取 `cut-d01ea712b82c5962ce2d67a1`（779 分）后读到的冻结命题：
+
+```lean
+∀ x1 x2 x3 : ℕ, 31 ≤ x1 → x1 ≤ 105 → x2 < x1 → x2.Coprime x1 → 10^12 ≤ x3 →
+  -(∑ ... Λ x9 − x3/φ(x1)) ≤ x3/(6720·log x3)
+```
+
+由 `DeskLedger.deviations` 的左半 + 取负即得：
+
+```lean
+theorem desk_deviation_neg_of_ledger (L : DeskLedger) … : -(psiAP − x3/φ) ≤ x3/(6720·log x3)
+```
+
+已归还。至此 **中段、正偏差、负偏差三条都已逐字对齐**。
