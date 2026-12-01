@@ -1675,3 +1675,30 @@ lean/lakefile.toml                  新增 [[lean_lib]] name = "GRHCompact"（ro
 - 收益：`grh` 字段可填真证明；`#print axioms` 可核验五条定理
 - 代价：一小时以上的机器时间，且构建期间无法做别的编译
 - 不做的理由：它**不改变**任何哥德巴赫结论的成立条件（`hmain` 仍在）
+## 第 30 档：模型的四个新检验（并纠正一处误判）
+
+```lean
+theorem goldbachRep_four    : goldbachRep 4 = 1 := by decide   -- 2+2
+theorem goldbachRep_six     : goldbachRep 6 = 1 := by decide   -- 3+3
+theorem goldbachException_ten    : goldbachException 10 = 2 := by decide
+theorem goldbachException_twenty : goldbachException 20 = 2 := by decide
+```
+
+### 纠正：`0` 与 `2` 被算作例外
+
+我最初写的是 `goldbachException 10 = 0`，**`decide` 判定为假**。原因是定义按"偶数且 `r(n) = 0`"计数：
+
+| n | 偶数 | `r(n)` | 计入例外 |
+|---|---|---|---|
+| 0 | ✓ | 0（`p ≤ 0` 无素数） | **✓** |
+| 2 | ✓ | 0（`2−2 = 0` 非素数） | **✓** |
+| 4,6,8,10 | ✓ | 1,1,2,3 | ✗ |
+
+所以 `goldbachException 10 = 2`、扩到 `20` 仍是 `2`——**≤ 20 的例外集恰好是 `{0, 2}`**。
+
+这不是 bug：`0` 和 `2` 数学上本就是平凡情形（`2 = ?+?` 无解，`0` 不是正偶数）。
+但**定义把它们算了进去**，所以"例外集有限"的常数界 `10¹²+1` 里也包含它们——
+在 `goldbachException_le_const` 的陈述里这是无害的（上界仍然成立），但读者需要知道。
+
+**教训**：`decide` 又一次抓住我的预期错误（上次是 `r(10) = 3` 那次方向对、这次数值错）。
+凡是"我以为等于 0"的地方，都要让 `decide` 说话。
