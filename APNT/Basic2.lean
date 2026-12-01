@@ -3571,4 +3571,61 @@ theorem psiAP_le_max_quant {x q a : Nat} (hx : 8000000000 ≤ x) (hq : 3 ≤ q) 
     _ ≤ max (1.3869 * (x : Real)) ((x : Real) / (2520 * Real.log (x : Real))) :=
         max_le_max h1 h2
 
+
+/-! ## Goldbach 计数骨架
+
+本段开始接入哥德巴赫主线：定义表示函数 `goldbachRep`（满足 `p + q = N` 的素数对个数）
+与加权和 `goldbachWeight`（`∑ log p · log(N−p)`），并给出它们之间的第一条不等式。 -/
+
+/-- **哥德巴赫表示数**：`p ≤ N` 且 `p`、`N − p` 均为素数的个数。 -/
+def goldbachRep (N : Nat) : Nat :=
+  ((Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p))).card
+
+/-- **加权表示和**：`S(N) = ∑_{p ≤ N, p, N−p 素数} log p · log(N − p)`。 -/
+noncomputable def goldbachWeight (N : Nat) : Real :=
+  ∑ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+    Real.log (p : Real) * Real.log ((N - p : Nat) : Real)
+
+/-- `S(N) ≥ 0`（每一项都是两个非负对数的乘积）。 -/
+theorem goldbachWeight_nonneg (N : Nat) : 0 ≤ goldbachWeight N := by
+  unfold goldbachWeight
+  apply Finset.sum_nonneg
+  intro p hp
+  simp only [Finset.mem_filter, Finset.mem_range] at hp
+  obtain ⟨_, hpp, hqp⟩ := hp
+  have hp2 : (2 : Nat) ≤ p := hpp.two_le
+  have hq2 : (2 : Nat) ≤ N - p := hqp.two_le
+  have hpR : (2 : Real) ≤ (p : Real) := by exact_mod_cast hp2
+  have hqR : (2 : Real) ≤ ((N - p : Nat) : Real) := by exact_mod_cast hq2
+  have h1 : (0 : Real) ≤ Real.log (p : Real) := Real.log_nonneg (by linarith)
+  have h2 : (0 : Real) ≤ Real.log ((N - p : Nat) : Real) := Real.log_nonneg (by linarith)
+  exact mul_nonneg h1 h2
+
+/-- **表示数被加权和控制**：`r(N)·(log 2)² ≤ S(N)`。
+因为每个命中项 `log p · log(N−p) ≥ (log 2)²`（两个因子都 ≥ log 2）。 -/
+theorem goldbachRep_mul_log2_sq_le_weight (N : Nat) :
+    (goldbachRep N : Real) * (Real.log 2) ^ 2 ≤ goldbachWeight N := by
+  unfold goldbachRep goldbachWeight
+  have hb : ∀ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+      (Real.log 2) ^ 2 ≤ Real.log (p : Real) * Real.log ((N - p : Nat) : Real) := by
+    intro p hp
+    simp only [Finset.mem_filter, Finset.mem_range] at hp
+    obtain ⟨_, hpp, hqp⟩ := hp
+    have hp2 : (2 : Nat) ≤ p := hpp.two_le
+    have hq2 : (2 : Nat) ≤ N - p := hqp.two_le
+    have hpR : (2 : Real) ≤ (p : Real) := by exact_mod_cast hp2
+    have hqR : (2 : Real) ≤ ((N - p : Nat) : Real) := by exact_mod_cast hq2
+    have h1 : Real.log 2 ≤ Real.log (p : Real) := Real.log_le_log (by norm_num) hpR
+    have h2 : Real.log 2 ≤ Real.log ((N - p : Nat) : Real) :=
+      Real.log_le_log (by norm_num) hqR
+    have h3 : (0 : Real) ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+    nlinarith [h1, h2, h3]
+  calc ((Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p))).card
+        * (Real.log 2) ^ 2
+      = ∑ _p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+          (Real.log 2) ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ ≤ ∑ p ∈ (Finset.range (N + 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (N - p)),
+          Real.log (p : Real) * Real.log ((N - p : Nat) : Real) := Finset.sum_le_sum hb
+
 end GoldbachAP
