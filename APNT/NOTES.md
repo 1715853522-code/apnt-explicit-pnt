@@ -896,3 +896,26 @@ theorem small_odd_of_ledger (L : DeskLedger) … (h_odd : Odd x1) … :
 theorem desk_scan_cuts_complete :
     deskScanSnapshot.cutModules = deskScanSnapshot.cutsSorryFree := rfl   -- 3963 = 3963
 ```
+## 三条关键 cut 的解剖：账本字段确实喂得进去
+
+| cut 模块 | 输入 | 输出 |
+|---|---|---|
+| `Cut8103b807…` | 正/负偏差各一条（**6720**，31≤q≤105，x≥10¹²） | 双侧 6720 |
+| `Cut1d7e7d50…` | **[8e9,1e12] 的 `4√x+log x`** + [10¹²,∞) 的 **3360** | 双侧 |
+| `Cut52c47948…` | **q≤30 的 840** + **q>30 的 840** | 全模数 840 |
+
+对照我们的账本：
+
+* `Cut8103b807` 与我们的 `deviations_of_desk` **完全同形**（我们要输入 6720 单侧）；
+* `Cut1d7e7d50` 的第一条假设 = 我们的 `lowRange` 字段（`[8e9,1e12]`，`4√x+log x`）**逐字一致**；
+* `Cut52c47948` 需要 q>30 的 **840**，而我们的 `deviations` 是 6720——**更强**，于是新增：
+
+```lean
+theorem deviations_implies_840 (L : DeskLedger) … :
+    |ψ_AP x q a − x/φ| ≤ x / (840 * log x)
+```
+
+（6720 的界 ⇒ 840 的界，因为 `x/(6720 log x) ≤ x/(840 log x)`。）
+
+加上已有的 `small`（q≤30, 840），账本两半合起来正好满足 `Cut52c47948` 的两个前提——
+也就是说 **`ledger_bmor_all` 的结果与这条 cut 的输出逐字相同**。
