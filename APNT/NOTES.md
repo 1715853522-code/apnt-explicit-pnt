@@ -770,3 +770,24 @@ theorem desk_scan_points_consistent : deskScanSnapshot.ledgerPoints_ = ledgerPoi
 
 **观察**：两个小时内任务从 1446 降到 1366——研究台在高速消化任务，
 账本作为快照必须定期刷新，否则分值会失真。
+## 逐类的统一上界（无需对 a 作假设）
+
+```lean
+theorem psiAP_le_max (x q a : Nat) :
+    psiAP x q a ≤ max (ψ x − C(x,q)) C(x,q)
+```
+
+`Coprime a q` 时用 `psiAP_le_psi_sub_nonCoprime`，否则用 `psiAP_le_nonCoprime_of_not_coprime`，
+两支合起来就是"每个类要么落在既约池子里，要么落在修正项里"。
+
+## 市场观察（2026-12-04 下午）
+
+| 观察 | 数据 |
+|---|---|
+| 任务分值下限 | **859**（早期有 500–600 分的，现在全部 ≥ 859） |
+| 分值中位数 | 1012 |
+| 分值上限 | 2845 |
+| `depth` 字段 | `tasks` 列表接口**不返回**（只有 `claim` 响应里有），故无法按深度筛选 |
+
+**含义**：研究台的"便宜任务"已经被消化完，剩下的都是高分值硬骨头。
+这与"任务总数从 1789 → 1446 → 1366"的趋势一致：**台子在变硬**。
