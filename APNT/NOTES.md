@@ -1743,3 +1743,33 @@ grh : Prop := True     -- 恒真、有默认值、不参与推导
 
 **明确否定**：本工程**没有**「GRH ⇒ 几乎全部偶数」这条定理；
 只有「例外计数 `≤ X/log X` ⇒ 几乎全部」，两者之间隔着整个圆法。
+---
+
+# 新目标（滚动 500 轮）：以 GRH 为唯一外部输入
+
+轨道 ①接口层 / ②账本替换 / ③数值显式化 / ④每 10 轮审计 / ⑤每 50 轮阶段总结。
+禁止 `sorry` / `True` / 字段默认值伪造假设；每轮 `lake env lean` exit 0 才进入下一轮。
+
+## GRH 接口表
+
+| # | 定理 | 输入 | 输出 | 依赖 | 状态 |
+|---|---|---|---|---|---|
+| 1 | `grh_zeros_of_primitive` | `DirichletLZerosOnLine` + `χ.IsPrimitive` + `0 < re s < 1` + `L(s,χ)=0` | `re s = 1/2` | GRH | ✅ 编译 |
+| 2 | `primitive_of_dirichletLZeros` | `DirichletLZerosOnLine` | `PrimitiveDirichletLZerosOnLine` | 接口 1 | ✅ 编译 |
+
+**接口 1** 是提取：把 GRH 的整体量词实例化到本原特征。
+**接口 2** 是推导：把 `PrimitiveDirichletLZerosOnLine` 作为**整体命题**证出来，
+说明四条第 4 条是第 3 条的直接推论——这条关系此前只是注释，现在是定理。
+
+### 第 1 轮验收
+
+```
+lake env lean APNT\Basic2.lean → exit 0, 126 s
+两条接口 #print axioms → [propext, Classical.choice, Quot.sound]
+```
+
+### 这一轮往"GRH → 每个偶数"补了哪一段
+
+补的是**最底层的一节**：把 GRH 从"一个假设名字"变成"可被后续引理消费的形式"。
+下一步（接口 3）要证的是**零点计数**：`#{ρ : L(ρ,χ)=0, |im ρ| ≤ T, 0 < re ρ < 1} ≤ C·T·log(NT)`。
+这是从"每个零点在线上"到"零点不太多"的跳跃——也是通往显式公式误差项的第一块砖。
