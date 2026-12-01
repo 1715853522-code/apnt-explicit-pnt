@@ -1109,3 +1109,24 @@ theorem goldbach_lower_half (L) (hcert : ∀ N hN hNbig, 1/2 ≤ 𝔖_Q(N) − �
 原因：major arc 需要 `[N−N/log N, N+N/log N]` 整段上的分布信息，
 而账本给的是单点界。要接上需要"区间求和版的 ψ_AP 估计"，是另一个量级的工程。
 这条偏离不隐藏，写在此处。
+## `hcert` 具体化：`𝔖_2(N) = 2`，只需 `δ ≤ 1`
+
+```lean
+theorem singularSeriesTrunc_two {N : Nat} (hN : Even N) :
+    singularSeriesTrunc 2 N = 2
+
+theorem goldbach_lower_half_concrete
+    (L) (hQ : ∀ N hN hNbig, (L N hN hNbig).Q = 2)
+    (hdel : ∀ N hN hNbig, (L N hN hNbig).delta ≤ 1) :
+    ∀ N, Even N → 10^12 ≤ N → (1/2) * N / (log N)^2 ≤ goldbachRep N
+```
+
+**这一步的意义**：④ 档原来的 `hcert` 是"存在某个正下界"，现在变成两个**可检验的具体条件**：
+
+1. 账本取 `Q = 2`（即奇异级数只算 `p = 2` 的因子）；
+2. minor arc 误差预算 `δ ≤ 1`。
+
+此时 `𝔖_2 − δ = 2 − δ ≥ 1 > 1/2`，于是 `c₀ = 1/2` 被满足。
+
+**这仍然不是无条件定理**——`MajorArcInput` 和 `δ ≤ 1` 都还是假设。
+但它把"抽象的洞"压缩成"一个明确的数值不等式"：**`δ ≤ 1` 是否成立，是可以被圆法估计直接检验的**。
