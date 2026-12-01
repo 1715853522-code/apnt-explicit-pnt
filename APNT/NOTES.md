@@ -708,3 +708,18 @@ def DeskLedger.deliver (L : DeskLedger) : DeskDeliveries
 （每条都是原样陈述，可直接提交）。
 
 新增 `desk_small_task_of_ledger` 补齐 `small` 的交付方向。
+## 双向对齐完成（八格全满）
+
+| 账本字段 | 任务 ⇒ 账本 | 账本 ⇒ 任务 |
+|---|---|---|
+| `lowRange` | `lowRange_of_desk` | `desk_mid_task_of_ledger` |
+| `deviations` | `deviations_of_desk`（需正+负两条） | `desk_deviation_{pos,neg}_of_ledger` |
+| `small` | `small_of_desk` | `desk_small_task_of_ledger` |
+| `buthe` | `buthe_of_desk` | `desk_buthe_shape_of_ledger` |
+| `bklnw` | `bklnw_of_desk` | （字段弱于任务，无需反向） |
+
+`DeskLedger.deliver` 由 `def` 改为 `theorem`（结构体所有字段都是 `Prop`，用 `def` 会触发
+"definition is a proposition" 警告）。
+
+**含义**：账本与《研究台冻结命题》之间的关系是**双向可验证**的：
+往上（填值）有"任务 ⇒ 字段"，往下（交付）有"字段 ⇒ 任务"，两边都是编译器检查过的项。
