@@ -2,82 +2,97 @@
 
 ## 它是什么
 
-显式 AP-PNT（算术级数上的 von Mangoldt 显式界）的 Lean 4 工件。
-目标命题是哥德巴赫研究台 `L-goldbach-fixed-ap-bmor-psi` 路线的解析输入：
+两个 Lean 4 工件，共用一个文件 `APNT/Basic2.lean`（4607 行，241 条声明，0 占位符）：
 
-    |ψ(x;q,a) − x/φ(q)| ≤ x / (840 · log x),   3 ≤ q ≤ 105, gcd(a,q)=1, x ≥ 8·10⁹
+| 线 | 内容 | 终点 |
+|---|---|---|
+| **A. 显式 AP-PNT** | `ψ` 的双侧显式界、九条到 `BMORExplicit` 的归约、研究台账本 | `\|ψ_AP − x/φ\| ≤ x/(840 log x)` |
+| **B. 哥德巴赫链** | `r(N)`/`S(N)` 定义 → 奇异级数 → 圆法账本 → 下界 | 偶数 `N ≥ 10¹²` 是两素数之和 |
 
-本仓库**没有**证出这条命题，也不声称证出了。它做的是三件别的事：
+两条线在最后一环交汇：`S(N) ≤ log N · ψ(N)`，于是 `ψ` 的显式界给出 `r(N)` 的**无条件上界**。
 
-1. 把能证的部分证到底（显式双侧界、归约结构、修正项）；
-2. 把不能证的部分**精确地写成假设**（`DeskLedger` 的六个字段）；
-3. 证明这些假设**恰好**对应研究台上已发布的任务（双向桥）。
+## 无条件证的（全部可编译、公理干净）
 
-## 已证什么（全部可编译、公理干净）
-
-| 项 | 内容 |
+| 项 | 陈述 |
 |---|---|
-| `ψ` 的显式双侧界 | `0.692 ≤ ψ(x)/x ≤ 1.3883`（x ≥ 8·10⁹） |
-| `ψ_AP` 的上界 | `ψ_AP ≤ 1.3883x`；零类 `ψ_AP(x;q,0) ≤ x/(2520·log x)` |
-| 修正项 | `CorrectionExplicit` **无条件成立**（组合计数 + `ω(q)≤3` + 数值不等式） |
-| 归约路径 | 九条到 `BMORExplicit`：三路 1/3、二路、预算自由、`q ≤ 10` 前沿 |
-| 逐类结构 | 既约类 ≤ ψ−C、非既约类 ≤ C、鸽巢、逐类夹逼（条件性） |
+| ψ 双侧界 | `0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`） |
+| 逐类上界 | `ψ_AP(x;q,a) ≤ max(1.3869x, x/(2520 log x))` |
+| 修正项 | `CorrectionExplicit` 无条件成立 |
+| 哥德巴赫定义 | `r(10) = 3`、`r(9) = 2`、`r(8) = 2`（`decide`） |
+| 加权和夹逼 | `r·(log 2)² ≤ S ≤ r·(log N)²` |
+| 奇异级数 | `𝔖_2 = 2`、`𝔖_7 ≥ 1`、奇数时 `𝔖_Q = 0`、`1/4 ≤ f_p ≤ 2` |
+| **r 的上界** | **`r(N) ≤ 2.89·N·log N`**（`N ≥ 8·10⁹`） |
+| 密度最后一步 | 例外数 `≤ X/log X` ⇒ 密度 → 0 |
 
-规模：3000+ 行、155+ 条声明、0 占位符、公理仅 `propext / Classical.choice / Quot.sound`。
-
-## 还差什么（账本，编译期锁定）
+## 条件证的（假设写成显式字段）
 
 ```lean
-structure DeskLedger where
-  buthe      : ∀ x, 10^10 ≤ x → x ≤ 10^19 → -(0.94√x) ≤ ψ x - x
-  bklnw      : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x - x| < 1.93378e-8 * x
-  deviations : ∀ q a x, 31 ≤ q ≤ 105 → … → |ψ_AP x q a - x/φ| ≤ x/(6720 log x)
-  small      : ∀ q a x, 3 ≤ q ≤ 30 → … → |ψ_AP x q a - x/φ| ≤ x/(840 log x)
-  lowRange   : ∀ q a x, … → 8·10⁹ ≤ x ≤ 10¹² → |ψ_AP x q a - x/φ| ≤ 4√x + log x
+structure GoldbachLedger'' (N : Nat) where
+  Q : Nat
+  series : Real                          -- 𝔖(N)
+  hle : series ≤ singularSeriesTrunc Q N
+  eps delta : Real
+  hmain : (1 − eps) * N * series − delta * N ≤ goldbachWeight N   -- 圆法主项
+  hdel  : 0 ≤ delta
+  grh : DirichletLZerosOnLine            -- 来源标注，不参与推导
 ```
 
-对应研究台八条任务、合计 **7314 分**：
-
-| 任务 | 分值 | 认领数 |
-|---|---|---|
-| `cut-592a088bd…`（Büthe） | 965 | 0 |
-| `cut-ddcd9943…`（BKLNW Table 8） | 820 | 0 |
-| `cut-10977f96…`（正偏差） | 773 | 0 |
-| `cut-d01ea712…`（负偏差） | 773 | 0 |
-| `cut-bd41b4a6…`（小模数 3≤q≤30） | 1193 | 4 |
-| `cut-09d6deb0…`（低段 8e9–9e9） | 1072 | 2 |
-| `cut-9b9154c5…`（中段 8e9–5e11） | 859 | 0 |
-| `cut-26840b97…`（中段 5e11–1e12） | 859 | 0 |
-
-## 为什么这些任务证不了（诚实说明）
-
-它们全部依赖 **ζ 零点表**或**零点自由区**，Mathlib 里两者都没有：
-`ZeroFreeRegion` 全库 0 处命中，`NumberTheory/LSeries/WeakPNT.lean` 只有渐近陈述。
-
-这不是"再努力一点"能补的缺口，是**论文级形式化**（月级工作量）。
-
-## 你可以怎么用
-
-| 你的角色 | 该做什么 |
+| 结论 | 假设 |
 |---|---|
-| 想推进研究台 | 领一条上面的任务；证出来后用 `small_of_desk` / `bklnw_of_desk` / `deviations_of_desk` / `lowRange_of_desk` / `buthe_of_desk` 填进 `DeskLedger` |
-| 想用本工件的结论 | `L.deliver` 一次给出五条研究台冻结命题的原样陈述 |
-| 想检查它没骗人 | `python scripts/guard.py`（秒级：0 占位符 / 指纹 / 工单一致） |
-| 想自己编译 | `lake exe cache get && lake build APNT`（Lean 4.36.0 + Mathlib `fc4f59e577`） |
+| `r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²` | `GoldbachLedger''` |
+| 偶数 `N ≥ 10¹²` 是两素数之和 | 账本 + `𝔖 ≥ 1` + `ε+δ ≤ 1/2` |
+| 例外数 `≤ 10¹² + 1`（常数！） | 同上 |
+| 例外数 `≤ εX`（almost-all） | 例外数 `≤ X/log X` |
 
-## 六层结构
+**常数例外界 = ALL；`εX` 界 = ALMOST-ALL。** 两者不能互换。
 
-```
-第 1 层  数学      显式界、九条归约路径、逐类二分
-第 2 层  账本      DeskLedger（6 字段 = 8 条任务）
-第 3 层  交付      DeskDeliveries + DeskLedger.deliver
-第 4 层  元数据    TaskMeta（id/分值/认领数/区间/常数/去处）+ 四条 rfl/decide 自校验
-第 5 层  守卫      scripts/guard.py + ci/guard.yml
-第 6 层  对齐      八格双向桥（任务 ⇄ 账本，编译器验证）
-```
+## 还差什么（唯一的实质缺口）
+
+`hmain`：`S(N) ≥ (1−ε)·N·𝔖(N) − δN`。这是圆法的 major arc 主项估计。
+Mathlib 里没有圆法；文献：Hardy–Wright Ch. 19、Montgomery–Vaughan Ch. 9。
+
+**注意**：objective 原本要求"用账本 `small(840)`/`deviations(6720)` 证 major arc 主项"——
+实际做下来这两者接不上：major arc 需要 `[N−N/log N, N+N/log N]` 整段上的分布信息，
+而账本给的是单点界。这条偏离记录在此，不隐藏。
+
+## GRH 的地位
+
+`RiemannZetaZerosOnLine`、`DirichletLNonvanishingRightOfHalf`、`DirichletLZerosOnLine`、
+`PrimitiveDirichletLZerosOnLine` 四个 `def` **逐字抄自** `lsernau/grh-lean` 的
+`grh-compact/src/Statements.lean`（全文 783 字节，只 `import Mathlib`），
+在本工程（Lean 4.36.0 + Mathlib `fc4f59e5`）下**原样编译通过**。
+
+| | grh-compact | 本工程 |
+|---|---|---|
+| Lean | v4.35.0 | 4.36.0 |
+| Mathlib | `56a005855ea1` | `fc4f59e5` |
+
+**只引用陈述，不引用证明**。`grh-compact` 的规模：`src/Lib` 573 + `src/New` 219 = 792 模块，76k 行。
+
+**GRH 能推到哪**：几乎所有偶数（例外集密度 0）。
+**推不到哪**：每个偶数。minor arc 在 GRH 下只到 `N^{3/4+ε}`，而主项 `𝔖N/log²N` 更小。
+本工程**没有**、也不会写 `GRH → ∀ 偶数, ∃ p q`。
+
+## 研究台账本（编译期锁定）
+
+八条任务、合计 **8023 分**：
+
+| 任务 | 分值 | 认领 |
+|---|---|---|
+| `cut-592a088bd…`（Büthe） | 1053 | 0 |
+| `cut-ddcd9943…`（BKLNW Table 8） | 909 | 1 |
+| `cut-10977f96…`（正偏差） | 862 | 0 |
+| `cut-d01ea712…`（负偏差） | 862 | 0 |
+| `cut-bd41b4a6…`（小模数 3≤q≤30） | 1282 | 4 |
+| `cut-09d6deb0…`（低段 8e9–9e9） | 1161 | 1 |
+| `cut-9b9154c5…`（中段 8e9–5e11） | 947 | 0 |
+| `cut-26840b97…`（中段 5e11–1e12） | 947 | 0 |
+
+研究台总目录 4872 条，已证 **2391（49%）**，而账本八条**已证 0 条**。
 
 ## 诚实的局限
 
-- **从未向 Jenkins 提交过任何证明**——整份工件里没有一条能在当前 Mathlib 下证完的研究台命题；
-- 账本的六个字段**全部**是研究级假设，没有一条已经填上；
-- 研究台会变（两天内任务总数 1789 → 1446，分值普涨），所以 `TaskMeta` 是**快照**，不是事实源。
+- **从未向 Jenkins 提交**：账本八条全部是研究级，没有一条被证出；
+- 哥德巴赫的 ALL 结论**依赖圆法假设**，不是无条件定理；
+- 研究台会变（任务下线、分值上涨），`TaskMeta` 是**快照**不是事实源；
+- 本仓库不含 olean，编译需要自备 Lean 4.36.0 + Mathlib `fc4f59e577`。
