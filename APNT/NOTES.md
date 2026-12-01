@@ -1501,3 +1501,26 @@ r(N)·(log2)² ≤ S(N) ≤ log N · ψ(N) ≤ 1.3869·N·log N
 | `r(N) ≥ (1/2)N/(log N)²` 无条件 | **否**（仍依赖 `GoldbachLedger''` 的 `hmain`） |
 
 **禁止**写 `GRH → ∀ 偶数 N, ∃ p q, N = p + q`：该命题为假，Lean 也证不出。
+## 第 21 档：例外集与"密度为零"的最后一环
+
+```lean
+/-- `≤ X` 的偶数中不能写成两素数之和的个数。 -/
+def goldbachException (X : Nat) : Nat :=
+  ((Finset.range (X + 1)).filter (fun n => Even n ∧ goldbachRep n = 0)).card
+
+theorem goldbachException_le (X : Nat) : goldbachException X ≤ X + 1
+
+/-- 若 `例外数 ≤ X/log X`，则相对密度 → 0。 -/
+theorem exception_ratio_tendsto_zero
+    (h : ∀ X : Nat, 8 ≤ X → (goldbachException X : Real) ≤ X / Real.log X) :
+    Filter.Tendsto (fun X : Nat => (goldbachException X : Real) / X) Filter.atTop (nhds 0)
+```
+
+**这是"几乎所有偶数"论证的最后一环**：第一步（例外集计数 `≤ X/log X`）需要圆法 + GRH 型输入，
+本工程未形式化；但**从计数到密度为零**这一步现在是无条件定理。
+
+证明用 `Metric.tendsto_atTop` 的 ε–N 定义手工完成：
+`例外数/X ≤ 1/log X`，而 `1/log X → 0`（由 `tendsto_inv_atTop_zero ∘ Real.tendsto_log_atTop`）。
+
+踩坑：`Real.dist_eq a b : dist a b = |a − b|`，要得到 `dist a 0 = |a|` 必须先
+`rw [Real.dist_eq, sub_zero]`——直接 `Real.dist_eq` 类型不匹配（差一个 `− 0`）。
