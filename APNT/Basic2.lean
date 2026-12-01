@@ -4175,4 +4175,39 @@ theorem goldbachWeight_pos_of_rep_pos {N : Nat} (h : 0 < goldbachRep N) :
   have hpos : 0 < (goldbachRep N : Real) * (Real.log 2) ^ 2 := by positivity
   linarith [hb, hpos]
 
+
+/-- **`r(N) > 0` 等价于"`N` 是两个素数之和"**（抽出见证）。 -/
+theorem exists_prime_pair_of_rep_pos {N : Nat} (h : 0 < goldbachRep N) :
+    ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p) := by
+  unfold goldbachRep at h
+  obtain ⟨p, hp⟩ := Finset.card_pos.mp h
+  simp only [Finset.mem_filter, Finset.mem_range] at hp
+  exact ⟨p, by omega, hp.2.1, hp.2.2⟩
+
+/-- **条件化的哥德巴赫（大偶数）**：若账本在 `Q = 7`、`series = 1`、`ε = 0`、`δ ≤ 1/2` 下成立，
+则每个偶数 `N ≥ 10¹²` 都是两个素数之和。 -/
+theorem goldbach_large_even
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).series = 1)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps = 0)
+    (hdel : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).delta ≤ 1 / 2) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p) := by
+  intro N hN hNbig
+  have hbound := goldbach_lower_half_Q7'' L hser heps hdel N hN hNbig
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hpos : (0 : Real) < (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 := by
+    positivity
+  have hr : (0 : Real) < (goldbachRep N : Real) := lt_of_lt_of_le hpos hbound
+  exact exists_prime_pair_of_rep_pos (by exact_mod_cast hr)
+
 end GoldbachAP
