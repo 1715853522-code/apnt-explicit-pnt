@@ -4260,4 +4260,50 @@ theorem goldbach_large_even_relaxed
     nlinarith [hfinal, hposnum, hc, hsq]
   exact exists_prime_pair_of_rep_pos (by exact_mod_cast hr)
 
+
+/-- **任意常数下界**：只要 `c·(log N)² ≤ N/2`，就有 `r(N) ≥ c`。
+（`N/(log N)² → ∞`，故任何 `c` 在足够大的 `N` 上都被超过。） -/
+theorem goldbachRep_ge_const
+    (c : Real)
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 : Real) ≤ (L N hN hNbig).series)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (0 : Real) ≤ (L N hN hNbig).eps)
+    (hsum : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps + (L N hN hNbig).delta ≤ 1 / 2)
+    (hbig : ∀ (N : Nat), Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      c * (Real.log (N : Real)) ^ 2 ≤ (1 / 2) * (N : Real)) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → c ≤ (goldbachRep N : Real) := by
+  intro N hN hNbig
+  set Lg := L N hN hNbig with hLg
+  have h2 : 2 ≤ N := by omega
+  have hbase := goldbach_lower_of_ledger'' hN h2 Lg
+  have hs : (1 : Real) ≤ Lg.series := hser N hN hNbig
+  have hd : Lg.eps + Lg.delta ≤ 1 / 2 := hsum N hN hNbig
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hcoef : (1 / 2 : Real) ≤ (1 - Lg.eps) * Lg.series - Lg.delta := by
+    have h1nn : (0 : Real) ≤ 1 - Lg.eps := by
+      have := Lg.hdel
+      linarith
+    have h2' : (1 - Lg.eps) * 1 ≤ (1 - Lg.eps) * Lg.series :=
+      mul_le_mul_of_nonneg_left hs h1nn
+    linarith [h2', hd]
+  have hbase' : (N : Real) * ((1 - Lg.eps) * Lg.series - Lg.delta)
+      ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    rw [div_le_iff₀ hsq] at hbase
+    linarith [hbase]
+  have hhalf : (1 / 2 : Real) * (N : Real)
+      ≤ (N : Real) * ((1 - Lg.eps) * Lg.series - Lg.delta) := by
+    have hNpos : (0 : Real) < (N : Real) := by linarith
+    nlinarith [hcoef, hNpos]
+  have hkey := hbig N hN hNbig
+  have : c * (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) * (Real.log (N : Real)) ^ 2 := by
+    linarith [hkey, hhalf, hbase']
+  exact le_of_mul_le_mul_right this hsq
+
 end GoldbachAP
