@@ -4035,4 +4035,26 @@ theorem singularSeriesTrunc_seven_ge_one {N : Nat} (hN : Even N) :
     mul_le_mul h3 k5 (by norm_num) (by linarith)
   nlinarith [k3]
 
+
+/-- **最终定理（`Q = 7`、`series = 1`）**：账本取 `𝔖` 的替身为 `1`、截断阶为 `7` 时，
+`hle` 由 `𝔖_7(N) ≥ 1` 自动满足；只要 `δ ≤ 1/2`，即得 `r(N) ≥ (1/2)·N/(log N)²`。 -/
+theorem goldbach_lower_half_Q7
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).series = 1)
+    (hdel : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).delta ≤ 1 / 2) :
+    ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  refine goldbach_lower_uniform' (1 / 2) (by norm_num) L ?_
+  intro N hN hNbig
+  have h1 := hser N hN hNbig
+  have h2 := hdel N hN hNbig
+  linarith
+
+/-- `(Q, series) = (7, 1)` 满足账本的 `hle` 约束（相容性证书）。 -/
+theorem ledger_Q7_series_one_consistent {N : Nat} (hN : Even N) :
+    (1 : Real) ≤ singularSeriesTrunc 7 N :=
+  singularSeriesTrunc_seven_ge_one hN
+
 end GoldbachAP
