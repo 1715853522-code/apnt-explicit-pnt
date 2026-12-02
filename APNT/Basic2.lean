@@ -6137,4 +6137,44 @@ theorem psi_upper_grh_10001 (hgrh : DirichletLZerosOnLine)
   rw [hsqrt] at hup
   nlinarith [hup, hle]
 
+
+/-- **ψ 的 GRH 型双侧界（参数化）**：对任意 `eps > 0`，只要 `x ≥ 4/eps²`，
+
+```
+(1 − eps)·x  ≤  ψ(x)  ≤  (1 + eps)·x
+```
+
+**一档覆盖所有精度**：`eps = 10⁻⁴` 需 `x ≥ 4·10⁸`；`eps = 10⁻³` 只需 `x ≥ 4·10⁶`。 -/
+theorem psi_grh_two_sided (hgrh : DirichletLZerosOnLine)
+    {eps : Real} (heps : 0 < eps) {x : Nat} (hx : 4 / eps ^ 2 ≤ (x : Real))
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi (x : Real) - (x : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (1 - eps) * (x : Real) ≤ Chebyshev.psi (x : Real) ∧
+      Chebyshev.psi (x : Real) ≤ (1 + eps) * (x : Real) := by
+  have heps2 : (0 : Real) < eps ^ 2 := pow_pos heps 2
+  have hqpos : (0 : Real) < 4 / eps ^ 2 := by positivity
+  have hxpos : (0 : Real) < (x : Real) := lt_of_lt_of_le hqpos hx
+  have h := psi_abs_sub_le_two_sqrt hgrh hxpos (f := f) hzero hgrowth hrepr
+  obtain ⟨hlo, hhi⟩ := abs_le.mp h
+  have hsq : Real.sqrt (x : Real) * Real.sqrt (x : Real) = (x : Real) := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hsqrt : (x : Real) ^ (1 / 2 : Real) = Real.sqrt (x : Real) := (Real.sqrt_eq_rpow _).symm
+  rw [hsqrt] at hlo hhi
+  have htarget : 4 / eps ^ 2 = (2 / eps) ^ 2 := by field_simp; ring
+  rw [htarget] at hx
+  have h2eps : (0 : Real) < 2 / eps := by positivity
+  have hge : 2 / eps ≤ Real.sqrt (x : Real) := Real.le_sqrt_of_sq_le hx
+  have hge2 : (0 : Real) ≤ Real.sqrt (x : Real) := Real.sqrt_nonneg _
+  have hkey : 2 * Real.sqrt (x : Real) ≤ eps * (x : Real) := by
+    have h1 : eps * (2 / eps) ≤ eps * Real.sqrt (x : Real) :=
+      mul_le_mul_of_nonneg_left hge (le_of_lt heps)
+    rw [mul_div_cancel₀ 2 (ne_of_gt heps)] at h1
+    nlinarith [h1, hsq, heps, hge2]
+  constructor <;> nlinarith [hlo, hhi, hkey]
+
 end GoldbachAP
