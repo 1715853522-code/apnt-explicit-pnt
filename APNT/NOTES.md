@@ -2485,3 +2485,47 @@ theorem zero_sum_norm_bounded (hgrh) (S : Finset ι) (f : ι → ℂ) (hx : 0 < 
 
 下一轮做那一步——届时 `goldbach_final` 的输入会从"`|S(N)−N| ≤ eps·N`"（抽象）
 变成"`N1` 足够小"（具体计数条件）。
+### 第 27 轮：从"零点计数"到"相对误差"（接口 23）
+
+```lean
+theorem rel_error_of_zero_count (hgrh) (S : Finset ι) (f : ι → ℂ) (hx : 0 < x) (N1 : Nat)
+    {eps : Real} (heps : 0 ≤ eps)
+    (hzero) (hcard : … ≤ N1) (htail : … ≤ 2)
+    (hrepr : |S(N) − N| ≤ ‖∑_{i∈S} x^(f i)/((f i)(1−f i))‖)
+    (hcount : 4·N1 + 2 ≤ eps·x^(1/2)) :
+    |S(N) − N| ≤ eps·x
+```
+
+**链条**：
+```
+|S(N) − N| ≤ ‖∑‖                     （hrepr，显式公式）
+           ≤ x^(1/2)·(4N1+2)          （接口 22）
+           ≤ x^(1/2)·(eps·x^(1/2))    （hcount）
+           = eps·x                    （x^(1/2)·x^(1/2) = x）
+```
+
+**`eps` 的来源变成了一个可检验的计数条件**：`4·N1 + 2 ≤ eps·√x`。
+
+### 这条接上了 `goldbach_final` 的第 2 项输入
+
+`goldbach_final` 要的是 `|S(N) − N| ≤ eps·N`（取 `x = N`）。
+接口 23 正是它的来源，而且是**具体形式**：只要近零点个数 `N1` 满足 `4N1 + 2 ≤ eps·√N`。
+
+### 自检
+
+这一轮补的是**最后一段接线**：把"接口层"与"总装定理"接上。
+现在 `goldbach_final` 的四项输入里，第 2 项可以追溯到：
+`GRH → 零点和界（接口 22）→ 计数条件（hcount）→ 相对误差（接口 23）`。
+
+### 第 28 轮
+
+把接口 23 真的接到 `goldbach_final` 上，得到最终形式：
+
+```lean
+theorem goldbach_final_counted (hgrh) (N0 N1) (eps C : ℝ) …
+    (hcount : ∀ N, Even N → N0 ≤ N → 4·N1 + 2 ≤ eps·N^(1/2))
+    (hrepr : ∀ N, … → |S(N) − N| ≤ ‖∑_{ρ∈S_N} …‖)
+    … : ∀ N, Even N → N0 ≤ N → ∃ p, p ≤ N ∧ Prime p ∧ Prime (N−p)
+```
+
+这将是**条件最强、最可攻击**的版本：所有输入都是具体的、可代入的。
