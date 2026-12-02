@@ -5837,4 +5837,65 @@ theorem goldbach_lower_four_inputs (hgrh : DirichletLZerosOnLine)
       ≤ (goldbachRep N : Real) :=
   goldbach_lower_sharp_c hgrh chi hN (by omega) hN64 f hzero hgrowth hrepr
 
+
+/-- **轨道 ③ 的 `c ↔ N0` 权衡**：把阈值从 `64` 降到 `16`，代价是 `c` 从 `3/4 − 2/√N` 降到 `1/4`。
+
+算术：`c = 1 − 2/√N − 1/4 = 3/4 − 2/√N ≥ 1/4 ⟺ 2/√N ≤ 1/2 ⟺ √N ≥ 4 ⟺ N ≥ 16`。 -/
+theorem goldbach_lower_quarter_at_sixteen (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN16 : 16 ≤ N)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ k : Fin n, (N : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (1 / 4 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hNpos : (0 : Nat) < N := by omega
+  have hN2 : 2 ≤ N := by omega
+  have hxpos : (0 : Real) < (N : Real) := by exact_mod_cast hNpos
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsqrt : (N : Real) ^ (1 / 2 : Real) = Real.sqrt (N : Real) := (Real.sqrt_eq_rpow _).symm
+  have hspos : (0 : Real) < Real.sqrt (N : Real) := Real.sqrt_pos.mpr hxpos
+  have h4 : (4 : Real) ≤ Real.sqrt (N : Real) := by
+    apply Real.le_sqrt_of_sq_le
+    have h16 : (16 : Real) ≤ (N : Real) := by exact_mod_cast hN16
+    norm_num
+    linarith
+  have hrel := goldbach_rel_error_two_sqrt hgrh chi hNpos f hzero hgrowth hrepr
+  have hrel' : |(goldbachWeight N : Real) - (N : Real)| ≤ 2 * Real.sqrt (N : Real) := by
+    rw [← hsqrt]; exact hrel
+  have hsq : Real.sqrt (N : Real) * Real.sqrt (N : Real) = (N : Real) := by
+    rw [← sq]; exact Real.sq_sqrt (le_of_lt hxpos)
+  have hval : 2 / Real.sqrt (N : Real) * (N : Real) = 2 * Real.sqrt (N : Real) := by
+    field_simp; linarith [hsq]
+  have hmajor : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ (2 / Real.sqrt (N : Real)) * (N : Real) := by rw [hval]; exact hrel'
+  have hmajor' : |(goldbachWeight N : Real) - (N : Real) * 1|
+      ≤ (2 / Real.sqrt (N : Real)) * (N : Real) := by simpa using hmajor
+  have hmain0 := hmain_of_rel_error (N := N) (series := 1) (eps := 2 / Real.sqrt (N : Real))
+    (le_of_lt hxpos) (le_refl 1) (by positivity) hmajor'
+  have hC : (0 : Real) ≤ Real.log (N : Real) / 16 := by positivity
+  have hdelta : 4 * (Real.log (N : Real) / 16) / Real.log (N : Real) = 1 / 4 := by
+    have hne : Real.log (N : Real) ≠ 0 := ne_of_gt hlogpos
+    field_simp
+    ring
+  have hnn : (0 : Real) ≤ (4 * (Real.log (N : Real) / 16) / Real.log (N : Real)) * (N : Real) := by
+    rw [hdelta]; positivity
+  have hmain : (1 - 2 / Real.sqrt (N : Real)) * (N : Real) * 1
+      - (4 * (Real.log (N : Real) / 16) / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N := by
+    linarith [hmain0, hnn]
+  have hminor : 2 / Real.sqrt (N : Real)
+      + 4 * (Real.log (N : Real) / 16) / Real.log (N : Real) ≤ 1 - 1 / 4 := by
+    rw [hdelta]
+    have h1 : 2 / Real.sqrt (N : Real) ≤ 1 / 2 := by
+      rw [div_le_iff₀ hspos]
+      linarith
+    linarith
+  exact goldbach_lower_c_inputs hgrh hN hN2 hC hminor hmain
+
 end GoldbachAP
