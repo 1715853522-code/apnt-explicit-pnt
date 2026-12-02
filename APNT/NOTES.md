@@ -3299,3 +3299,35 @@ theorem goldbach_lower_four_inputs (hgrh : DirichletLZerosOnLine)
 1. **"假设变少"比"接口变多"难得多**——39 条接口里，真正推进结论的是那四次假设减少。
 2. **`decide` 和 `#print axioms` 抓过我三次错**（`r(10)=3`、`exception(10)=2`、接口名误报）。
 3. **文档腐化比代码错误更隐蔽**——README 曾落后 26 轮，STATUS 曾自相矛盾，接口编号曾跳号。
+### 第 52 轮：增长条件 ⇒ 零点计数（接口 40）
+
+```lean
+theorem count_le_of_growth {n T : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    (Finset.univ.filter (fun k : Fin n => |im k| ≤ T)).card ≤ T
+```
+
+**一次编译通过。**
+
+### 这条补上了链条上的一处断裂
+
+第 50 轮总结里我把 `hgrowth`（增长）与 `hcard`（计数）列为**两个独立的假设**。
+本条定理说明：**增长 ⇒ 计数**。
+
+```
+|im ρ_k| ≥ k+1  ⟹  #{k : |im ρ_k| ≤ T} ≤ T
+```
+
+于是接口 21 的 `hcard` 可以从 `hgrowth` 得到，而不是另外假设。
+
+### 证明结构
+
+1. 若 `|im k| ≤ T` 且 `|im k| ≥ k+1`，则 `k + 1 ≤ T`，故 `k < T`；
+2. 所以过滤集包含于 `{k : k.val < T}`；
+3. 后者经 `k ↦ k.val` 单射进入 `range T`，故基数 `≤ T`。
+
+### 接口数：40
+
+### 自检
+
+这是第 51–59 轮维护期里第一个**真正的数学增量**——不是加包装，而是把两个原本独立的假设连成一条蕴含。
