@@ -5450,4 +5450,30 @@ theorem goldbach_lower_of_zero_count (hgrh : DirichletLZerosOnLine)
       ≤ goldbachWeight N := by linarith [hmain0, hnn]
   exact goldbach_lower_half_inputs hgrh hN hN2 hC heps hminor hmain
 
+
+/-- **具体计数条件（`eps = 1/4`）**：`16·N1 + 8 ≤ √N` 等价于 `4·N1 + 2 ≤ (1/4)√N`。
+于是"近零点最多多少个"有了**具体的数字条件**：`N1 ≤ (√N − 8)/16`。 -/
+theorem count_condition_of_sixteen {N : Real} {N1 : Nat}
+    (h : 16 * (N1 : Real) + 8 ≤ N ^ (1 / 2 : Real)) :
+    4 * (N1 : Real) + 2 ≤ (1 / 4) * N ^ (1 / 2 : Real) := by
+  nlinarith [h]
+
+/-- **总装（`eps = 1/4` 特化）**：计数条件写成 `16·N1 + 8 ≤ √N` 的形式。 -/
+theorem goldbach_lower_quarter_zeros (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN2 : 2 ≤ N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) (N1 : Nat)
+    {C : Real} (hC : 0 ≤ C)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ 2)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (N : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖)
+    (hcount : 16 * (N1 : Real) + 8 ≤ (N : Real) ^ (1 / 2 : Real))
+    (hminor : 16 * C ≤ Real.log (N : Real)) :
+    (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) :=
+  goldbach_lower_of_zero_count hgrh chi hN hN2 S f N1 (by norm_num) (by norm_num) hC
+    hzero hcard htail hrepr (count_condition_of_sixteen hcount) hminor
+
 end GoldbachAP
