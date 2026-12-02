@@ -4902,3 +4902,94 @@ theorem deviations_of_grh_pi (hgrh) (hEF : ∀ q a x, 31 ≤ q → q ≤ 105 →
 | `lowRange` | `lowRange_of_grh` | 平凡 |
 | `bklnw` | `bklnw_of_grh` | 需要零点集 |
 | `buthe` | — | 缺口（需 `c ≤ 0.94`，最好 1.32） |
+---
+
+# L3 起点：圆法的两块分解（本轮骨架）+ 两路侦察
+
+## 一、L3 骨架（已编译）
+
+```lean
+structure CircleMethodSplit (N : Nat) where
+  major : Real          -- major arc 贡献（应为 𝔖_Q(N)·N 量级）
+  minor : Real          -- minor arc 贡献（应为 o(N)）
+  split : major + minor = goldbachWeight N
+
+theorem circleMethodSplit_eq (N) (h) : goldbachWeight N = h.major + h.minor
+
+theorem goldbachWeight_lower_of_split (h : CircleMethodSplit N) {Q} {eps M}
+    (hmain : (1 - eps) * N * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(M) ≤ h.minor) :
+    (1 - eps) * N * singularSeriesTrunc Q N - M ≤ goldbachWeight N
+
+noncomputable def circleMethodSplit_of_major (h : MajorArcInput N eps) (minor) (hsplit) :
+    CircleMethodSplit N
+```
+
+**这是 L3 的第一个可编译结构**：把「major arc 给主项、minor arc 给误差」形式化为
+一个结构（分解恒等式作为字段）+ 一条装配定理（主项下界 + minor 下界 ⇒ 表示数下界）。
+
+Mathlib 没有指数和，所以 `major`/`minor` 目前是**抽象实数**；解析表达式（积分形式）留给后续。
+**分解恒等式是圆法的骨架，主项与误差的解析表达是血肉——本轮搭骨架。**
+
+## 二、A 路侦察：Mathlib 离 `hEF` 差整条流水线
+
+| 项 | 状态 |
+|---|---|
+| 函数方程的对数导数 | ✅ `logDeriv_riemannZeta_one_sub`（该文件唯一一条） |
+| `-ζ'/ζ = ∑ Λ(n)n^{-s}` | ✅（`re s > 1`） |
+| Mellin 变换 / 反演 | ✅ |
+| `riemannZetaZeros` 拓扑（闭/离散/紧内有限/逃逸） | ✅ 5 条 |
+| PNT-AP | ✅ 但走 Wiener–Ikehara，**o(x) 级，无误差项** |
+| **explicit formula** | ❌ 全库 25 个 LSeries 文件零命中 |
+| **Perron / 围道移位 / 留数定理** | ❌ **最硬阻塞**——`Analysis/Complex` 只有单点 Cauchy 积分，无 residue |
+| Hadamard 乘积 / ξ | ❌ 零命中 |
+| 零点计数 `N(T)` | ❌ |
+
+**结论：`hEF` 不是"差一个引理"，是差整条流水线**（Perron + 留数 + ξ 分解 + 零点计数）。
+
+## 三、A 路指出的两个建模风险（必须记录）
+
+### 风险 1：`hEF` 的零点集只覆盖平凡特征
+
+```lean
+DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0
+```
+
+`1` 是**模 1 的平凡特征**，其 L 函数就是 ζ。但 `ψ_AP(x;q,a)` 的误差
+来自**模 q 的所有特征**（含非主特征）的零点。
+
+**用 ζ 的零点集控制 `ψ_AP` 的误差，在数学上不完备**——这个假设很可能不成立。
+
+**处理**：`hEF` 必须标注为**建模简化**——它服务于把结构搭起来，不服务于数学真实性。
+要贴近真实，零点集应换成 `⋃_{χ mod q} (LFunction χ) ⁻¹' {0}`。
+
+### 风险 2：`1 : DirichletCharacter ℂ N` 的 level 参数
+
+A 路提醒可能 elaboration 问题。**实际已编译通过**（用 `ℂ 1`），但需记下这一点。
+
+## 四、`buthe` 标注为外部输入（按第 82 轮指令）
+
+> **`buthe` 是外部输入**：`−(0.94·√x) ≤ ψ(x) − x`（`10¹⁰ ≤ x ≤ 10¹⁹`）。
+> **来源**：Büthe, *An analytic method for bounding ψ(x)*, Math. Comp. 87 (2018), 3021–3037。
+> 我们最好能给 `1.32√x`（`hgrowth` 条件下 `∑ 1/(1/4+γ²)` 的真实值），**差 40%**。
+> **不阻塞 L3。**
+
+至此账本的依赖表定型：
+
+| 字段 | 依赖 | 性质 |
+|---|---|---|
+| `deviations` | `deviations_of_grh_pi`（π²/6 直通） | GRH + `hEF` |
+| `small` | `bmor_of_pi_sqrt` / `small_of_grh` | GRH + `hEF` |
+| `lowRange` | `lowRange_of_grh` | 平凡 |
+| `bklnw` | `bklnw_of_grh` | GRH + 零点集 |
+| **`buthe`** | **外部输入（Büthe 2018）** | **文献** |
+
+## 五、本轮另两条交付
+
+```lean
+theorem hpsi_of_ef (hgrh) (hEF) : <hpsi 的形状>          -- 从显式公式结构构造 2√x 界
+theorem deskLedger_of_ef_buthe (hgrh) (hEF) (hpsirel) (hbuthe) : DeskLedger
+```
+
+**`deskLedger_of_ef_buthe` 与 `bmor_of_pi_sqrt` 共用同一个 `hEF`**——
+一次提供显式公式结构，可以同时喂 `BMORExplicit` 和 `DeskLedger`。
