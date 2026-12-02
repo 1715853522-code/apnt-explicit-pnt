@@ -6199,4 +6199,31 @@ theorem bmor_of_grh_interface
   intro q a x hq hq' ha hcop hx
   exact le_trans (hpsi q a x hq hq' ha hcop hx) (hbound x hx)
 
+
+/-- `e³ > 20`。 -/
+theorem exp_three_gt_twenty : (20 : Real) < Real.exp 3 := by
+  have h1 : (2.7182818283 : Real) < Real.exp 1 := Real.exp_one_gt_d9
+  have h3 : Real.exp 3 = (Real.exp 1) ^ 3 := by
+    have e1 : Real.exp 3 = Real.exp (1 + 1 + 1) := by norm_num
+    rw [e1, Real.exp_add, Real.exp_add]
+    ring
+  rw [h3]
+  have hcube : (20 : Real) < (2.7182818283 : Real) ^ 3 := by norm_num
+  exact lt_trans hcube (pow_lt_pow_left₀ h1 (by norm_num) (by norm_num))
+
+/-- `e³⁶ > 2.1·10¹⁵`（由 `e³ > 20` 与 `20¹² = 4.096·10¹⁵`）。 -/
+theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36 := by
+  have h3 := exp_three_gt_twenty
+  have h36 : Real.exp 36 = (Real.exp 3) ^ 12 := by
+    have hsum : (∑ _i ∈ Finset.range 12, (3 : Real)) = 36 := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      norm_num
+    rw [← hsum, Real.exp_sum]
+    simp [Finset.prod_const, Finset.card_range]
+  rw [h36]
+  have hpow : (20 : Real) ^ 12 = 4096000000000000 := by norm_num
+  have hp := pow_lt_pow_left₀ h3 (by norm_num : (0:Real) ≤ 20) (by norm_num : (12:ℕ) ≠ 0)
+  rw [hpow] at hp
+  linarith
+
 end GoldbachAP
