@@ -3563,3 +3563,77 @@ theorem zero_sum_inv_bounded_div_sq {ι} (S : Finset ι) (t : ι → Real) (N1 :
 > 在 Mathlib `fc4f59e5` 上，`hrepr` 无法形式化。要推进，必须先补 Poisson 求和或指数和估计。
 
 **这比"需要圆法"这句空话有用。**
+---
+
+## 纠错日志：构建 vendored GRH 的尝试（已授权，失败，环境已还原）
+
+### 做了什么
+
+在获得明确授权后，尝试 `lake build GRHCompact`（`ResearchSupport/GRHSource`，795 个模块，7.6 MB）。
+共尝试四种方式：
+
+| 方式 | 结果 |
+|---|---|
+| `lake build GRHCompact`（默认 16 并行） | **OOM**：`libc++abi: std::bad_alloc`，lean 退出码 `3221226505` |
+| `lake build GRHCompact -j 1` | **不支持**：`unknown short option '-j'`（Lake 5.0 无此选项） |
+| `LAKE_JOBS=1 lake build ...` | **无效**：仍有 11 个 lean 进程并发 |
+| 自建脚本：拓扑排序 + 逐模块 `lean --tstack=400000 -DmaxHeartbeats=4000000 ...`（3 并行） | **推进到 7/795 后停滞** |
+
+### 两个根因（按严重性）
+
+#### 1. 源码与 Mathlib 版本不匹配（**决定性**）
+
+成功构建 7 个模块后，以下模块**确定编译失败**：
+
+| 模块 | 错误 |
+|---|---|
+| `Lib/General/Measure/SubgroupIntegral` | `mul_eq_right₀ this` 期望 `?m ≠ 0`，但给了 `¬ν.real (univ ∩ ↑M) = ν.real ↑M` |
+| `Lib/General/Groups/ValuationPair` | `apply @Subtype.ext` 无法 unify |
+| `Lib/Adelic/Adeles/AdeleTopology` | 见 buildlog（同类 API 漂移） |
+
+**这是 Mathlib API 漂移，不是我的调用问题**：我最终已把 lakefile 里的 `leanOptions`
+（`maxHeartbeats=4000000`、`autoImplicit=false`、`relaxedAutoImplicit=false`、
+`pp.unicode.fun=true`、`maxSynthPendingDepth=3`）全部通过 `-D` 传入，错误依旧。
+
+#### 2. 内存不足（**次要但致命**）
+
+```
+总内存 15.7 GB（16 核），空闲 4.4 GB，页面文件 24.5 GB
+上游自述需要 24 GB
+```
+
+3 并行时空闲降到 0.9 GB，Lean 进程开始 `bad_alloc`，
+连**读取 Mathlib olean** 都失败（`failed to read file '...olean.private'`——
+该文件实际存在，675 KB）。
+
+### 结论
+
+**这个 vendored GRH 证明在当前环境（15.7 GB / Mathlib `fc4f59e5`）无法构建。**
+
+两个原因中，**第 1 个是决定性的**：即使内存充足，API 漂移也会让至少 3 个模块编译失败，
+而 `Main` 的依赖闭包是**全部 795 个模块**（已用图算法核实），任何一个失败都会阻断。
+
+修 3 个模块理论上可行（每处 1–2 行），但已完成的部分只有 7/795，
+**无法估计后续还有多少处漂移**——这是不可控的投入。
+
+### 已还原
+
+- `lakefile.toml` 恢复到原始内容（`roots = ["ResearchSupport.GRHSource"]`，未修改）；
+- 清理了自建脚本产生的 `.buildlog`；
+- `git status` 干净；
+- 构建脚本与图数据保留在 `D:\gbmeta\`（`build_grh.py`、`grh_graph.json`），下次可直接复用。
+
+### 对主线的意义
+
+**`hgrh` 仍然是假设。** 第 50 轮总结里把"构建 vendored GRH"列为性价比最高的下一步——
+**这个判断被本次实测推翻了**。
+
+现在"减少假设"的路只剩：
+
+| 路 | 状态 |
+|---|---|
+| 构建 GRH | ❌ 实测不可行（本环境） |
+| 攻 `hrepr`（圆法） | ❌ Mathlib 无 Poisson 求和/指数和/Vinogradov（第 63 轮实测） |
+| 攻 `hgrowth`（零点计数） | ⚠️ 需复分析离散性，未试 |
+
+**三条路里两条已被实测排除。** 这本身就是有价值的进展——它把"能不能做"的问题变成了"已知不能做，原因如下"。
