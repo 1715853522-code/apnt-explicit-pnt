@@ -5287,4 +5287,39 @@ theorem sum_inv_split {ι : Type*} (S : Finset ι) (t : ι → Real) :
     exact inv_quarter_add_sq_le_inv_sq (not_lt.mp hmem.2)
   linarith [h1, h2]
 
+
+
+
+/-- **GRH 接口 19**：`∑_{i ∈ Ioo 1 (n+1)} 1/i² ≤ 1`（用 Mathlib `sum_Ioo_inv_sq_le`，根命名空间，取 `k = 1`）。 -/
+theorem sum_Ioo_inv_sq_le_one (n : Nat) :
+    ∑ i ∈ Finset.Ioo 1 (n + 1), ((i : Real) ^ 2)⁻¹ ≤ 1 := by
+  have h := sum_Ioo_inv_sq_le (α := Real) 1 (n + 1)
+  have h2 : (2 : Real) / (((1 : Nat) + 1 : Nat) : Real) = 1 := by norm_num
+  linarith [h, h2]
+
+/-- **GRH 接口 20**：`∑_{i=1}^{n} 1/i² ≤ 2`。 -/
+theorem sum_Icc_inv_sq_le_two (n : Nat) :
+    ∑ i ∈ Finset.Icc 1 n, ((i : Real) ^ 2)⁻¹ ≤ 2 := by
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h
+    simp
+  · have hset : Finset.Icc 1 n = insert 1 (Finset.Ioo 1 (n + 1)) := by
+      ext i
+      simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ioo]
+      constructor
+      · intro hi
+        rcases Nat.lt_or_ge 1 i with h1 | h1
+        · exact Or.inr ⟨h1, by omega⟩
+        · exact Or.inl (by omega)
+      · intro hi
+        rcases hi with h1 | h1
+        · subst h1
+          exact ⟨le_refl 1, by omega⟩
+        · exact ⟨by omega, by omega⟩
+    rw [hset, Finset.sum_insert (by simp)]
+    have hone : (((1 : Nat) ^ 2 : Real))⁻¹ = 1 := by norm_num
+    rw [hone]
+    have h19 := sum_Ioo_inv_sq_le_one n
+    linarith
+
 end GoldbachAP
