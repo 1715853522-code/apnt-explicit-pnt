@@ -10,39 +10,38 @@
 ## 哥德巴赫的当前最强形态
 
 ```lean
-theorem goldbach_lower_growth (hgrh : DirichletLZerosOnLine)
+theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
-    {n : Nat} (f : Fin n → Complex) {C : Real} (hC : 0 ≤ C)
+    {n : Nat} (f : Fin n → Complex)
     (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
     (hgrowth : ∀ k, (k : ℝ) + 1 ≤ |(f k).im|)
-    (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖)
-    (hminor : 16·C ≤ Real.log N) :
+    (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
     (1/2)·N/(log N)² ≤ r(N)
 ```
 
-**七项输入**：
+**五项输入**：
 
 | # | 输入 | 性质 |
 |---|---|---|
-| 1 | `hgrh` | GRH（陈述已形式化；证明在 `ResearchSupport/GRHSource` vendored，未构建） |
-| 2 | `hN` / `hN2` / `hN64` | 纯数值（偶、≥2、≥64） |
+| 1 | `hgrh` | GRH |
+| 2 | `hN`/`hN2`/`hN64` | 纯数值（偶、≥2、≥64） |
 | 3 | `hzero` | 零点在临界带内 |
-| 4 | `hgrowth` | 增长条件 `\|im ρ_k\| ≥ k+1`（可检验） |
-| 5 | `hrepr` | **显式公式（唯一未形式化）** |
-| 6 | `hminor` / `hC` | 纯数值（`16C ≤ log N`、`0 ≤ C`） |
+| 4 | `hgrowth` | 增长条件 `|im ρ_k| ≥ k+1` |
+| 5 | `hrepr` | **显式公式（唯一实质缺口）** |
 
-**`eps` 与 `c` 都已被定义**：`eps = 2/√N`（`≤ 1/4` 由 `N ≥ 64` 自动），`c = 1/2`。
+`eps = 2/√N` 与 `c = 1/2` 都是**定义**，不是假设。
 
-## 三次真实的假设减少
+## 四次真实的假设减少
 
 | 轮 | 假设 | 变化 |
 |---|---|---|
 | 32 | `hzero` 里的 `re < 1` | 由 GRH + `re ≥ 1` 处非零推出 |
 | 35 | `htail : ∑1/t² ≤ 2` | 换成可检验的**增长条件** |
 | 39 | `heps0` / `heps` | `eps` 定义为 `2/√N`，上界自动成立 |
+| 42 | `hC` / `hminor` | `C` 定义为 `log N/16`，`16C = log N` 取等 |
 
-## 35 条 GRH 接口（分段）
+## 36 条 GRH 接口（分段）
 
 | 段 | 接口 | 内容 |
 |---|---|---|
