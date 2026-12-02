@@ -5503,4 +5503,32 @@ theorem zero_in_strip_of_pos (hgrh : DirichletLZerosOnLine)
   · linarith
   · rw [h]; norm_num
 
+
+/-- **总装（减少假设版）**：`hzero` 从"三条"减到"两条"。
+
+调用者只需提供 `L χ ρ = 0` 与 `0 < re ρ`（外加极点条件），
+`re ρ < 1` 由接口 25 自动给出。 -/
+theorem goldbach_lower_quarter_zeros' (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN2 : 2 ≤ N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) (N1 : Nat)
+    {C : Real} (hC : 0 ≤ C)
+    (hL : ∀ i ∈ S, DirichletCharacter.LFunction chi (f i) = 0)
+    (hpos : ∀ i ∈ S, 0 < (f i).re)
+    (hpole : ∀ i ∈ S, chi ≠ 1 ∨ (f i) ≠ 1)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ 2)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (N : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖)
+    (hcount : 16 * (N1 : Real) + 8 ≤ (N : Real) ^ (1 / 2 : Real))
+    (hminor : 16 * C ≤ Real.log (N : Real)) :
+    (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0 := by
+    intro i hi
+    obtain ⟨h1, h2⟩ := zero_in_strip_of_pos hgrh chi (hpos i hi) (hL i hi) (hpole i hi)
+    exact ⟨h1, h2, hL i hi⟩
+  exact goldbach_lower_quarter_zeros hgrh chi hN hN2 S f N1 hC hzero hcard htail
+    hrepr hcount hminor
+
 end GoldbachAP
