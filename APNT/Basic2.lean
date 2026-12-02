@@ -6574,4 +6574,20 @@ theorem deskLedger_of_grh_and_two
     intro q a x hq hq' ha hcop hx hx2
     exact lowRange_of_grh hpsi q a x hq hq' ha hcop hx hx2
 
+
+/-- **`buthe` 归约到"ψ 的 √x 下界常数"**。
+
+`DeskLedger.buthe` 等价于要求：存在 `c ≤ 0.94` 使 `ψ x ≥ x − c√x`（在 `[10¹⁰, 10¹⁹]` 上）。
+
+**这精确定位了 `buthe` 的困难**：不是数值技巧，而是**接口 30 的常数 2 必须降到 0.94 以下**。 -/
+theorem buthe_of_psi_lower {c : Real} (hc : c ≤ 0.94)
+    (h : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x - c * Real.sqrt x ≤ Chebyshev.psi x) :
+    ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x := by
+  intro x h1 _
+  have hx : x - c * Real.sqrt x ≤ Chebyshev.psi x := h x h1
+  have hc' : c * Real.sqrt x ≤ 0.94 * Real.sqrt x :=
+    mul_le_mul_of_nonneg_right hc (Real.sqrt_nonneg x)
+  linarith
+
 end GoldbachAP
