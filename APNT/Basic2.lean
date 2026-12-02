@@ -5411,4 +5411,43 @@ theorem rel_error_of_zero_count (hgrh : DirichletLZerosOnLine)
             = eps * (x ^ (1 / 2 : Real) * x ^ (1 / 2 : Real)) := by ring
         rw [hre, hsq]
 
+
+/-- **总装（计数版）**：把接口 23 直接接进 `goldbach_lower_half_inputs`。
+
+输入全部是**具体的、可代入的**：显式公式表示 `hrepr`（唯一未形式化的一步）、
+近零点计数 `hcard`、尾项 `htail`、计数条件 `4·N1 + 2 ≤ eps·N^(1/2)`、minor arc 预算 `16C ≤ log N`。
+
+输出：`r(N) ≥ (1/2)·N/(log N)²`。 -/
+theorem goldbach_lower_of_zero_count (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN2 : 2 ≤ N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) (N1 : Nat)
+    {eps C : Real} (heps0 : 0 ≤ eps) (heps : eps ≤ 1 / 4) (hC : 0 ≤ C)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ 2)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (N : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖)
+    (hcount : 4 * (N1 : Real) + 2 ≤ eps * (N : Real) ^ (1 / 2 : Real))
+    (hminor : 16 * C ≤ Real.log (N : Real)) :
+    (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hmajor := rel_error_of_zero_count hgrh chi S f (x := (N : Real)) hNpos N1 heps0
+    hzero hcard htail hrepr hcount
+  have hmajor' : |(goldbachWeight N : Real) - (N : Real) * 1| ≤ eps * (N : Real) := by
+    simpa using hmajor
+  have hmain0 := hmain_of_rel_error (N := N) (series := 1) (eps := eps)
+    (le_of_lt hNpos) (le_refl 1) heps0 hmajor'
+  have hnn : (0 : Real) ≤ (4 * C / Real.log (N : Real)) * (N : Real) := by positivity
+  have hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N := by linarith [hmain0, hnn]
+  exact goldbach_lower_half_inputs hgrh hN hN2 hC heps hminor hmain
+
 end GoldbachAP
