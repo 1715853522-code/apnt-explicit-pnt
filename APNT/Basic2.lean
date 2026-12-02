@@ -5569,4 +5569,28 @@ theorem sum_range_inv_succ_sq_le_two (n : Nat) :
   push_cast
   ring
 
+
+/-- **GRH 接口 29**：远零点项的**可证版本**。
+
+若第 `k` 个零点的虚部满足**增长条件** `|im ρ_k| ≥ k + 1`，则 `∑ 1/(im ρ_k)² ≤ 2`。
+
+这把 `htail`（`∑1/t² ≤ 2`）从一个抽象假设换成**关于零点分布的可检验条件**：
+虚部按大小排序后至少要线性增长。 -/
+theorem tail_sum_le_two {n : Nat} (t : Fin n → Real)
+    (h : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |t k|) :
+    ∑ k : Fin n, 1 / (t k) ^ 2 ≤ 2 := by
+  have hstep : ∀ k : Fin n, 1 / (t k) ^ 2 ≤ 1 / (((k : Nat) : Real) + 1) ^ 2 := by
+    intro k
+    have hk : ((k : Nat) : Real) + 1 ≤ |t k| := h k
+    have hc : (0 : Real) < ((k : Nat) : Real) + 1 := by positivity
+    exact inv_sq_le_inv_sq_of_abs_le hc hk
+  have h1 : ∑ k : Fin n, 1 / (t k) ^ 2 ≤ ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2 :=
+    Finset.sum_le_sum (fun k _ => hstep k)
+  have h2 : ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2
+      = ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 :=
+    Fin.sum_univ_eq_sum_range (fun i => 1 / ((i : Real) + 1) ^ 2) n
+  have h3 : ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ 2 :=
+    sum_range_inv_succ_sq_le_two n
+  linarith [h1, h2 ▸ h1, h3]
+
 end GoldbachAP
