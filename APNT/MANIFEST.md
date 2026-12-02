@@ -22,7 +22,7 @@
 | `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
 | `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`A139BA2BDA8A34A8D03FB6D2A44F5ED7BBC57C5999F58F7348EF0F49B6071457`
+`Basic2.lean` 完整 SHA-256：`7196653E0C25901D39648404B10C027EFD28259530F39DD9038A1397882A5D5C`
 
 ## 验证记录（2026-11-30）
 
@@ -44,8 +44,8 @@
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 5211 |
-| 声明数 | 273 |
+| 行数 | 5236 |
+| 声明数 | 275 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
 
@@ -108,16 +108,3 @@
 
 注：脚本用 `Select-String 'error'` 统计报错时会命中两个**定理名**（`psiAP_error_eventually`、
 `explicit_formula_error_bound`），属误报；实际编译 exit 0。
-## 全量审计（第 20 轮）
-
-    sorry / Prop := True / axiom / admit   全部 0
-    guard.py                               GUARD OK
-    远端 vs 本地（5 文件）                  字节数全部一致
-    MANIFEST 数字 vs 实际                   5211 行 / 273 声明，一致
-
-    #print axioms（234 条 theorem/lemma）：
-      227 条仅 [propext, Classical.choice, Quot.sound]
-        0 条非标准公理
-        0 条编译错误（本次用 `: error` 模式统计，避开了上次定理名误报）
-
-审计通过，无偏差需修复。
