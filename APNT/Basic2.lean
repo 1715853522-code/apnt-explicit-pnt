@@ -4912,4 +4912,32 @@ theorem goldbach_lower_series_one (hgrh : DirichletLZerosOnLine)
   goldbach_lower_delta_form hgrh hN hN2 (Q := 7) (series := 1) hC
     (singularSeriesTrunc_seven_ge_one hN) hmain
 
+
+/-- **轨道 ③：把两个自由参数都起名并给出显式数值**。
+
+条件：`eps ≤ 1/4`（major arc 相对误差）、`16C ≤ log N`（即 minor arc 相对误差 `4C/log N ≤ 1/4`）。
+结论：`r(N) ≥ (1/2)·N/(log N)²`。
+
+于是两个自由输入**都有名字、都有上界**，且 `c = 1/2` 是显式的。 -/
+theorem goldbach_lower_half_inputs (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real}
+    (hC : 0 ≤ C) (heps : eps ≤ 1 / 4) (hlogC : 16 * C ≤ Real.log (N : Real))
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hbase := goldbach_lower_series_one hgrh hN hN2 hC hmain
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hNpos : (0 : Real) < (N : Real) := by linarith
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hminor : 4 * C / Real.log (N : Real) ≤ 1 / 4 := by
+    rw [div_le_iff₀ hlog]
+    linarith [hlogC]
+  have hcoef : (1 / 2 : Real) ≤ (1 - eps) * 1 - 4 * C / Real.log (N : Real) := by
+    linarith [heps, hminor]
+  rw [div_le_iff₀ hsq] at hbase ⊢
+  nlinarith [hbase, hcoef, hNpos]
+
 end GoldbachAP
