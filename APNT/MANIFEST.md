@@ -108,3 +108,16 @@
 
 注：脚本用 `Select-String 'error'` 统计报错时会命中两个**定理名**（`psiAP_error_eventually`、
 `explicit_formula_error_bound`），属误报；实际编译 exit 0。
+## 全量审计（第 20 轮）
+
+    sorry / Prop := True / axiom / admit   全部 0
+    guard.py                               GUARD OK
+    远端 vs 本地（5 文件）                  字节数全部一致
+    MANIFEST 数字 vs 实际                   5211 行 / 273 声明，一致
+
+    #print axioms（234 条 theorem/lemma）：
+      227 条仅 [propext, Classical.choice, Quot.sound]
+        0 条非标准公理
+        0 条编译错误（本次用 `: error` 模式统计，避开了上次定理名误报）
+
+审计通过，无偏差需修复。
