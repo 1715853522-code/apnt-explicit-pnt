@@ -5739,4 +5739,28 @@ theorem goldbach_lower_growth (hgrh : DirichletLZerosOnLine)
     linarith [hmain0, hnn]
   exact goldbach_lower_half_inputs hgrh hN hN2 hC hepsle hminor hmain
 
+
+/-- **五项输入的总装**：取 `C := log N / 16`，则 `16C = log N` 取等，
+minor arc 预算自动满足——`hC` 与 `hminor` **双双消失**。
+
+剩下五项：GRH、`N` 的三个数值条件、零点在带内、增长条件、**显式公式**。 -/
+theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ k : Fin n, (N : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hNpos : (0 : Nat) < N := by omega
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hC : (0 : Real) ≤ Real.log (N : Real) / 16 := by positivity
+  have hminor : 16 * (Real.log (N : Real) / 16) ≤ Real.log (N : Real) := by ring_nf; linarith
+  exact goldbach_lower_growth hgrh chi hN hN2 hN64 f hC hzero hgrowth hrepr hminor
+
 end GoldbachAP
