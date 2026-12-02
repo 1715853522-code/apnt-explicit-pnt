@@ -5322,4 +5322,19 @@ theorem sum_Icc_inv_sq_le_two (n : Nat) :
     have h19 := sum_Ioo_inv_sq_le_one n
     linarith
 
+
+/-- **GRH 接口 21**：零点和的**常数上界**（两个具名输入）。
+
+- `hcard`：近零点（`|im ρ| < 1`）至多 `N1` 个；
+- `htail`：远零点项 `∑ 1/t² ≤ 2`（在虚部两两间隔 ≥ 1 时由接口 20 给出）。
+
+结论：`∑_{ρ∈S} 1/(1/4 + t_ρ²) ≤ 4·N1 + 2`——**与零点总数无关的常数界**。 -/
+theorem zero_sum_inv_bounded {ι : Type*} (S : Finset ι) (t : ι → Real) (N1 : Nat)
+    (hcard : (S.filter (fun i => |t i| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (t i) ^ 2 ≤ 2) :
+    ∑ i ∈ S, 1 / (1 / 4 + (t i) ^ 2) ≤ 4 * (N1 : Real) + 2 := by
+  have h := sum_inv_split S t
+  have hc : ((S.filter (fun i => |t i| < 1)).card : Real) ≤ (N1 : Real) := by exact_mod_cast hcard
+  nlinarith [h, htail, hc]
+
 end GoldbachAP
