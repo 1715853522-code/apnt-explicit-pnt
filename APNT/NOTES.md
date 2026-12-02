@@ -2704,3 +2704,33 @@ theorem tail_sum_le_two {n : Nat} (t : Fin n → Real)
 正确做法应该是对 `Fin n` 直接用归纳，或把 `sum_Icc_inv_sq_le_two` 的 `Icc` 和用 `Finset.sum_bij` 搬到 `Fin n`。
 
 ### 接口数：27
+### 第 34 轮：第三次尝试成功——`∑_{i<n} 1/(i+1)² ≤ 2`
+
+```lean
+theorem sum_range_inv_succ_sq_le_two (n : Nat) :
+    ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ 2
+```
+
+### 三次尝试的路径对比
+
+| 尝试 | 方法 | 结果 |
+|---|---|---|
+| 第 23 轮 | 找 `sum_range_inv_sq_le` | ❌ 不存在（我自己删掉的） |
+| 第 32 轮 | `sum_Icc_eq_sum_range` 转换 | ❌ 该引理不存在 |
+| **第 34 轮** | **`Icc → Ico → range` 两步搬运** | ✅ |
+
+**关键**：`Finset.Icc 1 n = Finset.Ico 1 (n+1)`（`ext` + `omega`），
+再 `rw [Finset.sum_Ico_eq_sum_range]`（**这个引理存在**），
+最后 `simp only [Nat.add_sub_cancel]` 把 `range (n+1-1)` 归一为 `range n`。
+
+### 三次踩的坑（合起来看是一条教训）
+
+Mathlib 里 `Icc ↔ range` **没有直接引理**，但 `Ico ↔ range` **有**（`Finset.sum_Ico_eq_sum_range`）。
+路径应该是 `Icc → Ico → range`，不是 `Icc → range`。
+
+另外两处战术错误：
+1. `convert h using 1; ext i` —— ℝ 没有 ext 引理，应改 `refine le_of_eq_of_le ?_ h` + `Finset.sum_congr`；
+2. `rw` 之后的 `range (1 + n - 1)` 必须显式 `simp only [Nat.add_sub_cancel]` 归一，
+   否则后续 `Finset.sum_congr` 无法统一两侧的索引集。
+
+### 接口数：28
