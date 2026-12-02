@@ -4624,3 +4624,86 @@ theorem rel_error_of_zero_count_pi (hgrh) …
 | 77 | 接口 21/22 的 π²/6 尾项版本 |
 | 78–79 | 354 条主题索引 |
 | 80 | 第七次审计 |
+---
+
+## 纠错日志（第二次）：又是重复造轮子
+
+### 发生了什么
+
+我写了 `bmor_of_two_components`：
+
+```lean
+theorem bmor_of_two_components (hpsi : PsiExplicit)
+    (hchi : ∀ (q : Nat) [NeZero q], NonPrincipalExplicit q) : BMORExplicit :=
+  bmor_of_components hpsi hchi correctionExplicit_holds
+```
+
+**它已存在于第 1134 行，名字叫 `bmor_of_two`，内容一字不差。**
+
+第 76 轮我写下"今后每轮动手前先 `Select-String` 目标命名前缀"，**这一轮没做**。
+
+### 这条教训的第二次
+
+| 轮次 | 重复的定理 | 已有的名字 |
+|---|---|---|
+| 74 | `psiAP_one` | `psiAP_one_zero`（78 行） |
+| 74 | `sum_psiAP_eq_psi` | 第 333 行 |
+| **79** | **`bmor_of_two_components`** | **`bmor_of_two`（1134 行）** |
+
+**三次重复，零收获。** 根本原因不是记性，是**没有把检查当流程**。
+
+已删除重复定义，文件恢复干净（7065 行，编译通过）。
+
+---
+
+## 这一轮真正的发现（来自读第 78 组）
+
+### 1. `CorrectionExplicit` 已无条件成立
+
+```lean
+theorem correctionExplicit_holds : CorrectionExplicit   -- 第 829 行
+```
+
+文档：「组合计数 + ω(q) ≤ 3 + 数值不等式全部闭合」。
+
+所以 `bmor_of_components` 的第三个输入是**冗余的**——这正是 `bmor_of_two`（1134 行）做的事。
+**`BMORExplicit` 已经只有 2 个输入：`PsiExplicit` + `NonPrincipalExplicit`。**
+
+### 2. `bmor_of_three_budgets`（1700 行）：三路预算
+
+```lean
+theorem bmor_of_three_budgets {a b c : Real} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (habc : a + b + c ≤ 1)
+    (hpsi : |ψ x − x| ≤ a · x/(840 log x))
+    (hS : ‖非主特征和‖ ≤ b · x/(840 log x))
+    (hC : C(x,q) ≤ c · x/(840 log x)) :
+    BMORExplicit
+```
+
+`bmor_of_two` 是 `a = b = c = 1/3` 的实例。
+
+### 3. 用它接 `π²/6` 是否划算（算了，不划算）
+
+我们的界给 `|ψ − x| ≤ (π²/6)√x`，要满足 `≤ a·x/(840 log x)`：
+
+```
+(π²/6)·840·log x ≤ a·√x  ⟺  1382·log x ≤ a·√x
+```
+
+在 `x = 8·10⁹`：`31 470 ≤ a · 89 443` ⟹ **`a ≥ 0.352`**（而 `1/3 = 0.333` 不够）。
+
+于是 `b` 必须从 `1/3` 降到 `1 − 0.352 − 1/3 = 0.315`。
+
+**净效果是亏的**：`a` 放松 5.7%，`b` 收紧 5.5%，几乎抵消，且 `b` 那一侧（非主特征扭结和）
+比 `a` 那一侧（一元 ψ）更难估。
+
+**结论：`π²/6` 不能改善 `bmor_of_three_budgets` 的预算分配。** 这条路走不通，不再尝试。
+
+### 4. 编译期事实
+
+```lean
+theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rfl
+```
+
+**研究台 8 条任务在当前 Mathlib 下可证数为 0**——这是 `rfl` 就能验的硬事实，
+与第 63/71 轮的两条排除结论一致。
