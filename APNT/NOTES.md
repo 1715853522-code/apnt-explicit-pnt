@@ -4524,3 +4524,32 @@ theorem near_zero_card_le_zetaZeroCount (S : Finset Complex)
 **意义**：`rel_error_of_zero_count` 里那个抽象的 `N1` 现在有了**无条件的具体上界** `zetaZeroCount 2`。
 
 这是 `zetaZeroCount`（第 71 轮）与 `goldbach_of_zero_count`（第 1–3600 行）之间的**第一次连接**。
+### 接口 21/22 的 `π²/6` 尾项版本
+
+```lean
+theorem zero_sum_inv_bounded_pi_tail {ι} (S : Finset ι) (t : ι → Real) (N1 : Nat)
+    (hcard : #{|t| < 1} ≤ N1)
+    (htail : ∑_{|t|≥1} 1/t² ≤ π²/6) :
+    ∑ 1/(1/4 + t²) ≤ 4·N1 + π²/6                  -- 原为 4·N1 + 2
+
+theorem zero_sum_norm_bounded_pi_tail (hgrh) … :
+    ‖∑‖ ≤ x^(1/2)·(4·N1 + π²/6)
+
+theorem rel_error_of_zero_count_pi (hgrh) … 
+    (hcount : 4·N1 + π²/6 ≤ ε·√x) :
+    |goldbachWeight N − N| ≤ ε·x                   -- 原为 4·N1 + 2
+```
+
+### 改进幅度与局限
+
+| 量 | 旧 | 新 |
+|---|---|---|
+| 常数项 | `2` | `π²/6 ≈ 1.645` |
+| 主导项 | `4·N1` | `4·N1`（**不变**） |
+
+**主导项 `4·N1` 是紧的**：`|t| < 1` 时 `1/(1/4+t²) < 4`，而 `t = 0` 时恰为 4，不能压。
+
+所以这次改进只当 `N1` 很小时才显现。**若 `N1 = 0`**（`|im ρ| < 1` 且在带内的零点不存在——实际成立），
+计数条件从 `2 ≤ ε√x` 变成 `1.645 ≤ ε√x`，门槛降 18%。
+
+**但 `N1 = 0` 不可证**：需要"ζ 在 `|im| < 1` 且 `0 < re < 1` 内无零点"，那是数值事实，Mathlib 没有。
