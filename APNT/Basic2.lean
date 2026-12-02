@@ -5820,4 +5820,21 @@ theorem goldbach_lower_sharp_c (hgrh : DirichletLZerosOnLine)
     rw [hdelta]; linarith
   exact goldbach_lower_c_inputs hgrh hN hN2 hC hbudget hmain
 
+
+/-- **四项输入的总装**：`hN2 : 2 ≤ N` 由 `hN64 : 64 ≤ N` 自动推出，不必传入。
+
+剩下四项：GRH、`N` 是偶数且 `≥ 64`、零点条件 + 增长条件、**显式公式**。 -/
+theorem goldbach_lower_four_inputs (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ k : Fin n, (N : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (3 / 4 - 2 / Real.sqrt (N : Real)) * (N : Real) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) :=
+  goldbach_lower_sharp_c hgrh chi hN (by omega) hN64 f hzero hgrowth hrepr
+
 end GoldbachAP
