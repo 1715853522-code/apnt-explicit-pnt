@@ -7437,4 +7437,65 @@ noncomputable def circleMethodSplit_of_major {N : Nat} {eps : Real} (h : MajorAr
   minor := minor
   split := hsplit
 
+
+
+/-- **M1 里程碑**：圆法分解 ⇒ 主项正 + minor 小于主项 ⇒ 加权表示数为正。
+
+这是圆法骨架的第一个**实质产出**：把 `CircleMethodSplit`（分解）
+与 `goldbachWeight_lower_of_split`（装配）合成一条**存在性**结论。
+
+```
+(1−ε)·N·𝔖_Q(N) ≤ major  ∧  −M ≤ minor  ∧  M < (1−ε)·N·𝔖_Q(N)
+  ⟹  0 < goldbachWeight N
+``` -/
+theorem goldbachWeight_pos_of_split {N : Nat} (h : CircleMethodSplit N)
+    {Q : Nat} {eps M : Real}
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(M) ≤ h.minor)
+    (hM : M < (1 - eps) * (N : Real) * singularSeriesTrunc Q N) :
+    0 < goldbachWeight N := by
+  have hlow := goldbachWeight_lower_of_split h hmain hminor
+  linarith
+
+/-- **M1 里程碑（推论）**：同样的条件下，`N` 有素对表示。
+
+与 `exists_prime_pair_of_rep_pos` 合成：`goldbachWeight N > 0` 给出
+`∃ p q, p 素 ∧ q 素 ∧ p + q = N`（经 `goldbachWeight` 与 `goldbachRep` 的桥接）。 -/
+theorem exists_prime_pair_of_split {N : Nat} (h : CircleMethodSplit N)
+    {Q : Nat} {eps M : Real}
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(M) ≤ h.minor)
+    (hM : M < (1 - eps) * (N : Real) * singularSeriesTrunc Q N)
+    (hbridge : 0 < goldbachWeight N → 0 < goldbachRep N) :
+    0 < goldbachRep N :=
+  hbridge (goldbachWeight_pos_of_split h hmain hminor hM)
+
+
+/-! ### M2 里程碑：minor arc 预算的接口
+
+按侦察结论（Mathlib 无 Weyl 和 / 大筛 / Vinogradov 中值定理），
+minor arc 的第二矩估计 `∫_𝔪 ‖S(α)‖² ≤ M` **无法从现有件导出**：
+- Parseval 只给 `C·N·log N`（差一个 `log`）；
+- 「测度 × 最大模」给 `C²·|𝔪|·N²`（差一个 `N`）。
+
+所以 `M` 作为**显式参数**传入，并在 NOTES 的来源表标注为外部输入。
+下面给出它与目标下界 `c·N/(log N)²` 的**对接引理**——
+一旦有人补上 minor arc 的真估计，只需替换 `hM` 这一条假设。 -/
+
+/-- **M2 对接**：minor 预算 `M` 直接换成目标形式的表示数下界。
+
+```
+−M ≤ minor  ∧  M ≤ (1−ε)·N·𝔖_Q(N) − c·N/(log N)²
+  ⟹  c·N/(log N)² ≤ goldbachWeight N
+``` -/
+theorem goldbachWeight_lower_of_minor_budget {N : Nat} (h : CircleMethodSplit N)
+    {Q : Nat} {eps M c : Real}
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(M) ≤ h.minor)
+    (hM : M ≤ (1 - eps) * (N : Real) * singularSeriesTrunc Q N
+      - c * (N : Real) / (Real.log (N : Real)) ^ 2) :
+    c * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ goldbachWeight N := by
+  have hlow := goldbachWeight_lower_of_split h hmain hminor
+  linarith
+
 end GoldbachAP
