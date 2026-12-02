@@ -6988,4 +6988,77 @@ theorem near_zero_card_le_zetaZeroCount (S : Finset Complex)
     _ ≤ (Metric.closedBall (0 : Complex) 2 ∩ riemannZetaZeros).ncard :=
         Set.ncard_le_ncard hsub hfin
 
+
+/-- **接口 21 的 `π²/6` 尾项版本**：`∑ ≤ 4·N1 + π²/6`（原为 `4·N1 + 2`）。 -/
+theorem zero_sum_inv_bounded_pi_tail {ι : Type*} (S : Finset ι) (t : ι → Real) (N1 : Nat)
+    (hcard : (S.filter (fun i => |t i| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (t i) ^ 2 ≤ Real.pi ^ 2 / 6) :
+    ∑ i ∈ S, 1 / (1 / 4 + (t i) ^ 2) ≤ 4 * (N1 : Real) + Real.pi ^ 2 / 6 := by
+  have h := sum_inv_split S t
+  have hc : ((S.filter (fun i => |t i| < 1)).card : Real) ≤ (N1 : Real) := by exact_mod_cast hcard
+  nlinarith [h, htail, hc]
+
+/-- **接口 22 的 `π²/6` 版本**：`‖∑‖ ≤ x^(1/2)·(4·N1 + π²/6)`。 -/
+theorem zero_sum_norm_bounded_pi_tail (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x) (N1 : Nat)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ Real.pi ^ 2 / 6) :
+    ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + Real.pi ^ 2 / 6) := by
+  have h1 : ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := norm_sum_le _ _
+  have hexact : ∀ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      = x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2) := by
+    intro i hi
+    obtain ⟨h0, h1', hz⟩ := hzero i hi
+    exact norm_cpow_div_exact hgrh chi hx h0 h1' hz
+  have hfac : ∑ i ∈ S, x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2)
+      = x ^ (1 / 2 : Real) * ∑ i ∈ S, 1 / (1 / 4 + (f i).im ^ 2) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  have hbound := zero_sum_inv_bounded_pi_tail S (fun i => (f i).im) N1 hcard htail
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  calc ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := h1
+    _ = ∑ i ∈ S, x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2) := by
+        exact Finset.sum_congr rfl hexact
+    _ = x ^ (1 / 2 : Real) * ∑ i ∈ S, 1 / (1 / 4 + (f i).im ^ 2) := hfac
+    _ ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + Real.pi ^ 2 / 6) := by
+        apply mul_le_mul_of_nonneg_left hbound hxnn
+
+/-- **`rel_error_of_zero_count` 的 `π²/6` 版本**：计数条件从 `4·N1 + 2` 降到 `4·N1 + π²/6`。 -/
+theorem rel_error_of_zero_count_pi (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x) (N1 : Nat)
+    {eps : Real} (heps : 0 ≤ eps)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ Real.pi ^ 2 / 6)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖)
+    (hcount : 4 * (N1 : Real) + Real.pi ^ 2 / 6 ≤ eps * x ^ (1 / 2 : Real)) :
+    |(goldbachWeight N : Real) - (N : Real)| ≤ eps * x := by
+  have hb := zero_sum_norm_bounded_pi_tail hgrh chi S f hx N1 hzero hcard htail
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  have hcount' : x ^ (1 / 2 : Real) * (4 * (N1 : Real) + Real.pi ^ 2 / 6)
+      ≤ x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real)) :=
+    mul_le_mul_of_nonneg_left hcount hxnn
+  have hsq : x ^ (1 / 2 : Real) * x ^ (1 / 2 : Real) = x := by
+    rw [← Real.rpow_add hx]
+    norm_num
+  calc |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := hrepr
+    _ ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + Real.pi ^ 2 / 6) := hb
+    _ ≤ x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real)) := hcount'
+    _ = eps * x := by
+        have e1 : x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real))
+            = eps * (x ^ (1 / 2 : Real) * x ^ (1 / 2 : Real)) := by ring
+        rw [e1, hsq]
+
 end GoldbachAP
