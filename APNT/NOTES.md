@@ -2936,3 +2936,42 @@ theorem goldbach_lower_growth (hgrh) {N} [NeZero N] (chi)
 | 39 | `eps = 2/√N` 变成定义，`heps0`/`heps` 消失 |
 
 **三次真实的假设减少**（`re < 1`、`htail`、`eps`），接口从 26 条增到 33 条。
+### 第 42 轮：`hC` 与 `hminor` 双双消失（五项输入）
+
+```lean
+theorem goldbach_lower_five_inputs (hgrh) {N} [NeZero N] (chi)
+    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → ℂ)
+    (hzero) (hgrowth) (hrepr) :
+    (1/2)·N/(log N)² ≤ r(N)
+```
+
+**做法**：取 `C := log N / 16`，则 `16C = log N` 恰好取等，`hminor` 与 `hC` 都自动成立。
+
+### 假设表的第四次减少
+
+| 版本 | 输入数 | 变化 |
+|---|---|---|
+| `goldbach_lower_quarter_zeros` | 8 | 起点 |
+| `goldbach_lower_quarter_zeros'` | 8 | `hzero` 拆三条 |
+| `goldbach_lower_growth` | 7 | `eps` 变定义 |
+| **`goldbach_lower_five_inputs`** | **5** | **`C` 变定义** |
+
+### 现在真正只剩五项
+
+| # | 输入 | 能否证掉 |
+|---|---|---|
+| 1 | `hgrh` | 需构建 vendored 证明 |
+| 2 | `hN`/`hN2`/`hN64` | 纯数值，调用者代入 |
+| 3 | `hzero` | 零点定义，不可拆 |
+| 4 | `hgrowth` | 零点分布，需计数/间隔 |
+| 5 | `hrepr` | **显式公式 = 圆法，唯一实质缺口** |
+
+**到了极限。** 再往下只能动 `hrepr`（需圆法）或 `hgrh`（需构建 795 文件的 vendored 证明）。
+
+### 自检
+
+这一轮没有新数学，是**第四次也是最后一次"参数变定义"**。
+四条假设（`re<1`、`htail`、`eps`、`C`）已逐个变成定理或定义。
+
+### 接口数：36
