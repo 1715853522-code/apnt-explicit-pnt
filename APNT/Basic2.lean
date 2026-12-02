@@ -7228,4 +7228,121 @@ theorem bmor_of_pi_sqrt (hgrh : DirichletLZerosOnLine)
   have hxR : (8000000000 : Real) ≤ (x : Real) := by exact_mod_cast hx
   exact le_trans h1 (pi_sqrt_le_div_log hxR)
 
+
+/-- **`deviations` 的直接算术通道**：`(π²/6)·√x ≤ x/(6720·log x)`（`x ≥ 10¹²`）。
+
+`6720 = 8 × 840`（比 `small` 严 8 倍），临界点 `x* = 7.676·10¹⁰ < 10¹²`，余量 **3.27 倍**。 -/
+theorem pi_sqrt_le_div_log_6720 {x : Real} (hx : (10 : Real) ^ (12 : Nat) ≤ x) :
+    (Real.pi ^ 2 / 6) * Real.sqrt x ≤ x / (6720 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by
+    have h : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos (by
+    have h : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith)
+  have hdenpos : (0 : Real) < 6720 * Real.log x := by positivity
+  rw [le_div_iff₀ hdenpos]
+  have hC := pi_sq_div_six_lt
+  have hsq : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hsnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+  rcases le_or_gt x 32768000000000000000 with hX | hX
+  · have hlog : Real.log x ≤ 45 := log_le_fortyfive (by linarith) hX
+    have hsqrt : (500120 : Real) ≤ Real.sqrt x := by
+      apply Real.le_sqrt_of_sq_le
+      norm_num
+      have h : (250120014400 : Real) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+      linarith
+    have h1 : (Real.pi ^ 2 / 6) * Real.sqrt x * (6720 * Real.log x)
+        ≤ 1.65375 * Real.sqrt x * (6720 * 45) := by
+      have ha : (Real.pi ^ 2 / 6) * Real.sqrt x ≤ 1.65375 * Real.sqrt x :=
+        mul_le_mul_of_nonneg_right (le_of_lt hC) hsnn
+      have hb : 6720 * Real.log x ≤ 6720 * 45 := by linarith
+      exact mul_le_mul ha hb (by linarith) (by positivity)
+    have h2 : 1.65375 * Real.sqrt x * (6720 * 45) ≤ Real.sqrt x * Real.sqrt x := by
+      have h500100 : (500100 : Real) ≤ Real.sqrt x := by linarith
+      nlinarith [h500100, hsnn]
+    linarith [h1, h2, hsq]
+  · set u := x ^ (1 / 4 : Real) with hu_def
+    have hu_pos : (0 : Real) < u := by
+      have h0 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+      rwa [← hu_def] at h0
+    have hlog : Real.log x ≤ 4 * u := by
+      have h := Real.log_le_rpow_div (ε := 1 / 4) (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 4)
+      have hu4 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+      have h4le : x ^ (1 / 4 : Real) / (1 / 4 : Real) ≤ 4 * x ^ (1 / 4 : Real) := by
+        rw [div_le_iff₀ (by norm_num : (0 : Real) < 1 / 4)]
+        nlinarith [hu4]
+      rw [← hu_def] at h4le
+      linarith [h, h4le]
+    have hu : (44460 : Real) ≤ u := by
+      have hbig : ((44460 : Real) ^ 4) ≤ x := by
+        have hnn : ((44460 : Real) ^ 4) = 3907309681510560000 := by norm_num
+        rw [hnn]; linarith
+      have h := Real.rpow_le_rpow (by norm_num : (0 : Real) ≤ (44460 : Real) ^ 4) hbig
+        (by norm_num : (0 : Real) ≤ 1 / 4)
+      have hrw : (((44460 : Real) ^ (4 : Nat)) ^ (1 / 4 : Real)) = 44460 := by
+        rw [← Real.rpow_natCast (44460 : Real) 4]
+        rw [← Real.rpow_mul (by norm_num : (0 : Real) ≤ 44460)]
+        norm_num
+      rw [hrw] at h
+      rw [← hu_def] at h
+      exact h
+    have hu2 : u * u = Real.sqrt x := by
+      rw [hu_def, ← Real.rpow_add hxpos (1 / 4) (1 / 4), Real.sqrt_eq_rpow]
+      norm_num
+    have hmain : (Real.pi ^ 2 / 6) * Real.sqrt x * (6720 * Real.log x)
+        ≤ (Real.pi ^ 2 / 6) * Real.sqrt x * (6720 * (4 * u)) := by
+      have hb : 6720 * Real.log x ≤ 6720 * (4 * u) := by linarith
+      exact mul_le_mul (le_refl _) hb (by linarith) (by positivity)
+    have hstep : (Real.pi ^ 2 / 6) * Real.sqrt x * (6720 * (4 * u)) ≤ x := by
+      have ha : Real.sqrt x = u * u := hu2.symm
+      have hx4 : x = (u * u) * (u * u) := by
+        calc x = Real.sqrt x * Real.sqrt x := hsq.symm
+          _ = (u * u) * (u * u) := by rw [ha]
+      rw [ha, hx4]
+      have hc : (Real.pi ^ 2 / 6) * (u * u) ≤ 1.65375 * (u * u) :=
+        mul_le_mul_of_nonneg_right (le_of_lt hC) (by positivity)
+      have h1 : (Real.pi ^ 2 / 6) * (u * u) * (6720 * (4 * u))
+          ≤ 1.65375 * (u * u) * (6720 * (4 * u)) :=
+        mul_le_mul hc (le_refl _) (by positivity) (by positivity)
+      have h2 : 1.65375 * (u * u) * (6720 * (4 * u)) ≤ (u * u) * (u * u) := by
+        nlinarith [hu, hu_pos]
+      linarith [h1, h2]
+    linarith [hmain, hstep]
+
+
+/-- **`DeskLedger.deviations` 的直接通道**：从 `ψ_AP` 的 `π²/6` 界直接推出。
+
+此前 `deviations_of_grh` 走 `dev_hbound`（常数 2，要求 `13440 log x ≤ √x`）；
+这里走 `(π²/6)√x`，只需 `11054 log x ≤ √x`——**宽松 18%**，且复用同一条
+整份预算的思路。 -/
+theorem deviations_of_grh_pi (hgrh : DirichletLZerosOnLine)
+    (hEF : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      ∃ (n : Nat) (f : Fin n → Complex),
+        (∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+          DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0) ∧
+        (∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) ∧
+        |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+          ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  obtain ⟨n, f, hzero, hgrowth, hrepr⟩ := hEF q a x hq hq' ha hcop hx
+  have hxN : (8000000000 : Nat) ≤ x := by
+    have h : (8000000000 : Real) ≤ (x : Real) := by
+      have h1 : (8000000000 : Real) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+      linarith
+    exact_mod_cast h
+  have h1 := psiAP_abs_le_pi_sqrt hgrh hxN f hzero hgrowth hrepr
+  have h2 : (Real.pi ^ 2 / 6) * (x : Real) ^ (1 / 2 : Real)
+      = (Real.pi ^ 2 / 6) * Real.sqrt (x : Real) := by
+    rw [Real.sqrt_eq_rpow]
+  rw [h2] at h1
+  exact le_trans h1 (pi_sqrt_le_div_log_6720 hx)
+
 end GoldbachAP
