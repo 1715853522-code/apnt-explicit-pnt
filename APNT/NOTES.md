@@ -4591,3 +4591,36 @@ theorem rel_error_of_zero_count_pi (hgrh) …
 - **vonMangoldt/AP**（3）：`sum_range_vonMangoldt_eq_psi`（:61）… `exists_prime_pow_of_vonMangoldt_ne_zero`（:504）
 - **BMOR**（3）：`BMORExplicit`（:121）… `cut_task_of_bmor`（:134）
 - **零点计数 N(T)**（3）：`zetaZeroCount`（:6739）… `zetaZeroCount_mono`（:6748）
+---
+
+## 第七次全量审计（第 80 轮）
+
+| 检查项 | 结果 |
+|---|---|
+| `sorry` / `Prop := True` / `axiom` / `admit` | 全部 **0** |
+| `guard.py`（五项） | `GUARD OK`（sha `a3f291e4`，size 匹配） |
+| 远端 = staging（6 文件） | ✅ 360131 / 205910 / 7502 / 3328 / 3076 / 3476 |
+| 工程 = staging | ✅ sha `A3F291E49A1E19D6`，**7064 行 / 354 声明** |
+| `#print axioms`（314 条 theorem/lemma） | **307 条**仅标准三条；**0 条非标准**；0 错误 |
+
+差的 7 条不变（`decide`/`rfl` 类，无公理）。
+
+**接口名核对**：12 条本轮新增定理，11 条 grep 命中；`psi_abs_sub_le_pi_sqrt'` 因
+名字结尾是 `'`，`\b` 边界不匹配——但它的 `#print axioms` 已单独验证通过，**定理存在**。
+
+七次审计（第 10/20/30/40/50/70/80 轮）全部通过。
+
+### 第 70–80 轮做了什么
+
+| 轮 | 成果 |
+|---|---|
+| 71 | `zetaZeroCount`：接上 Mathlib `ZetaZeros.lean`（第一个真零点计数） |
+| 71 | **侦察 A 路**：Mathlib 无零点计数 → `buthe` 判定排除 |
+| 71–72 | `guard.py` 加强（+`Prop:=True` +`admit` +行数漂移）；MANIFEST 文件表修正 |
+| 73 | **常数 2 → π²/6**（Basel），ψ 阈值降 32% |
+| 74 | `hzero` 三条 → 两条（接口 25 复用） |
+| 75 | **`ψAP` 首次有下界**（`x/φ(q) − 1.645√x`） |
+| 76 | 系统盘点 350 条；`hcard` 落到 `N(2)` |
+| 77 | 接口 21/22 的 π²/6 尾项版本 |
+| 78–79 | 354 条主题索引 |
+| 80 | 第七次审计 |
