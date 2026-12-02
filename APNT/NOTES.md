@@ -3853,3 +3853,41 @@ theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36
 **已修**：重新生成 MANIFEST（6237 行 / 317 声明 / `15BABDF5…`）并推送，guard 现通过。
 
 **教训**：`Copy-Item` 的清单必须与"本轮改过的文件"逐一对齐，不能只拷主文件。
+### 侦察 A 路：Mathlib 里 `Chebyshev.psi` 家族的确切坐标（已核实）
+
+**文件**：`Mathlib/NumberTheory/Chebyshev.lean`（978 行，2025 新上游，来自 PrimeNumberTheoremAnd）。
+**`import Mathlib` 已含**，不要额外 import。
+
+| 定理 | 行 | 陈述 |
+|---|---|---|
+| `Chebyshev.psi_le` | 472 | `1 ≤ x → ψ x ≤ log 4 * x + 2*√x*log x` |
+| `Chebyshev.psi_le_const_mul_self` | 484 | `0 ≤ x → ψ x ≤ (log 4 + 4) * x` |
+| `Chebyshev.psi_ge` | 517 | `n*log 2 − log(n+1) ≤ ψ n`（ℕ） |
+| `Chebyshev.psi_ge'` | 522 | `0 ≤ x → (x−1)*log 2 − log(x+2) ≤ ψ x`（ℝ） |
+| **`Chebyshev.psi_ge_of_seven_le`** | **529** | **`7 ≤ n → n*log 2 ≤ ψ n`** |
+| `Chebyshev.psi_sub_theta_le` | 533 | `1 ≤ x → ψ x − θ x ≤ 2*√x*log x` |
+| `Chebyshev.abs_psi_sub_theta_le_sqrt_mul_log` | 441 | 同上带 `abs` |
+| `Chebyshev.psi_sub_theta_le_mul_sqrt` | 635 | **`∃ C, ∀ x, ψ x − θ x ≤ C*√x`**（C = (log4+4)*3） |
+
+**`Real.log_le_rpow_div`**：`Analysis/SpecialFunctions/Pow/Real.lean:885`，
+签名 `lemma {x ε : ℝ} (hx : 0 ≤ x) (hε : 0 < ε) : log x ≤ x^ε / ε`——
+**`x` 与 `ε` 都是 implicit，必须写 `(ε := 1/4)`**。
+
+**`Real.log_le_iff_le_exp`**：`Analysis/SpecialFunctions/Log/Basic.lean:160`，
+`hx : 0 < x → (log x ≤ y ↔ x ≤ exp y)`。
+
+**`ArithmeticFunction.vonMangoldt_le_log : Λ n ≤ Real.log n`**（`VonMangoldt.lean:151`）。
+
+### 最重要的负面结论
+
+**Mathlib 没有 `x − C ≤ ψ x` 形式的常数型下界。**
+最强的下界是 `psi_ge_of_seven_le`：`ψ n ≥ n·log 2 = 0.6931·n`——
+这正是我们 `psi_lower_explicit_693` 的来源，**且已是 Mathlib 能给的最好结果**。
+
+所以要求 `ψ x ≥ c·x`（c 接近 1），**只能走 GRH + 显式公式**——
+这正是 `psi_lower_grh_9999`（0.9999）在做的事。**这条路是本工件独有的贡献。**
+
+### 顺带发现：一处可删代码（低优先）
+
+`APNT/Basic2.lean:1237` 的 `psi_le_log4_add_sqrt` 与 `Chebyshev.psi_le` **结论同形**，
+证明体可从 4 行压成 1 行 `exact Chebyshev.psi_le hx1`。收益仅 3 行，**暂不改**（改动会触发 5 分钟全量编译）。
