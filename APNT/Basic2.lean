@@ -6727,4 +6727,30 @@ theorem deskLedger_of_grh_final
     intro q a x hq hq' ha hcop hx hx2
     exact lowRange_of_grh hpsi q a x hq hq' ha hcop hx hx2
 
+
+/-! ### 零点计数 `N(T)`：接上 Mathlib 的 `ZetaZeros`
+
+Mathlib 的 `Mathlib/NumberTheory/LSeries/ZetaZeros.lean`（2026 新增，78 行）提供：
+`riemannZetaZeros : Set ℂ`、闭性、**离散性**、紧集内有限、逃向无穷。
+下面用它建立真正的零点计数函数及其基本性质——这是 `hgrowth`（第 k 个零点高度 ≥ k+1）
+的**上游接口**，也是账本 `buthe` 缺口的第一块。 -/
+
+/-- ζ 在闭球 `|z| ≤ T` 内的零点个数。 -/
+noncomputable def zetaZeroCount (T : Real) : Nat :=
+  (Metric.closedBall (0 : Complex) T ∩ riemannZetaZeros).ncard
+
+/-- `N(T)` 是有限的（紧集内零点有限）。 -/
+theorem zetaZeroCount_finite (T : Real) :
+    (Metric.closedBall (0 : Complex) T ∩ riemannZetaZeros).Finite :=
+  IsCompact.inter_riemannZetaZeros_finite (isCompact_closedBall (0 : Complex) T)
+
+/-- `N(T)` 单调不减。 -/
+theorem zetaZeroCount_mono {T₁ T₂ : Real} (h : T₁ ≤ T₂) :
+    zetaZeroCount T₁ ≤ zetaZeroCount T₂ := by
+  unfold zetaZeroCount
+  apply Set.ncard_le_ncard
+  · intro z hz
+    exact ⟨Metric.closedBall_subset_closedBall h hz.1, hz.2⟩
+  · exact zetaZeroCount_finite T₂
+
 end GoldbachAP
