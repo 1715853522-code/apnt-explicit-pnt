@@ -4898,4 +4898,18 @@ theorem goldbach_lower_delta_form (hgrh : DirichletLZerosOnLine)
     { Q := Q, series := series, hle := hle, eps := eps, delta := 4 * C / Real.log (N : Real),
       hmain := hmain, hdel := hdel, grh := hgrh }
 
+
+/-- **轨道 ② 第二步：`series` 固定为 `1`、`Q` 固定为 `7`**。
+
+由 `singularSeriesTrunc_seven_ge_one`（`𝔖_7(N) ≥ 1`），`hle : 1 ≤ 𝔖_7(N)` 自动成立，
+于是 `series` 与 `delta` 都被固定：只剩 `eps`（major arc 误差）与 `hmain` 是自由输入。 -/
+theorem goldbach_lower_series_one (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real} (hC : 0 ≤ C)
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (N : Real) * ((1 - eps) * 1 - 4 * C / Real.log (N : Real)) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) :=
+  goldbach_lower_delta_form hgrh hN hN2 (Q := 7) (series := 1) hC
+    (singularSeriesTrunc_seven_ge_one hN) hmain
+
 end GoldbachAP
