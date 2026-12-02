@@ -4467,3 +4467,60 @@ C · 2520 · log x ≤ √x
 - 要真正跨过，需要**更精细的显式公式**（带 `log²x` 因子的误差项），而非 `√x` 形式。
 
 **这是把"差一点"量化到具体数字的第一次。**
+---
+
+## 系统盘点（350 条声明）+ `hcard` 的落地
+
+### 盘点结果
+
+| 主题 | 条数 |
+|---|---|
+| goldbach 链 | **137** |
+| 其他（基础/工具） | 79 |
+| psiAP 理论 | 37 |
+| 零点和 / GRH | 21 |
+| 账本字段 | 18 |
+| 一元 psi | 14 |
+| ledger / DeskLedger | 11 |
+| 数值常数 | 8 |
+| 奇异级数 | 6 |
+| 增长条件 | 6 |
+| psiTwist 扭结 | 4 |
+| vonMangoldt / AP | 3 |
+| BMOR | 3 |
+| 零点计数 | 3 |
+
+**goldbach 链 137 条是最大块**——此前 15 轮我完全没看过。
+
+### 盘点发现的两个关键定理（我此前不知道）
+
+```lean
+theorem rel_error_of_zero_count (hgrh) … (N1 : Nat)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (…), 1 / ((f i).im) ^ 2 ≤ 2)
+    (hcount : 4 * N1 + 2 ≤ eps * x^(1/2)) :
+    |goldbachWeight N − N| ≤ eps * x
+
+theorem goldbach_lower_of_zero_count (hgrh) … : (1/2)·N/(log N)² ≤ r(N)
+```
+
+**这两条用的是「近零点计数 + 尾项和」，而不是 `hgrowth`（第 k 个零点高度 ≥ k+1）。**
+
+这是 `hgrowth` 的**更好形态**：输入是可检验的计数条件，而非抽象的序条件。
+
+### 新定理：把抽象 `N1` 落到 `N(2)`
+
+```lean
+theorem near_zero_card_le_zetaZeroCount (S : Finset Complex)
+    (hS : ∀ i ∈ S, i ∈ riemannZetaZeros)
+    (him : ∀ i ∈ S, |i.im| < 1)
+    (hre : ∀ i ∈ S, 0 < i.re ∧ i.re < 1) :
+    S.card ≤ zetaZeroCount 2
+```
+
+**证明**：`|ρ| = √(re² + im²) < √(1+1) = √2 < 2`，所以这些零点都在 `closedBall 0 2` 内；
+再由 `zetaZeroCount_finite 2` 得有限。
+
+**意义**：`rel_error_of_zero_count` 里那个抽象的 `N1` 现在有了**无条件的具体上界** `zetaZeroCount 2`。
+
+这是 `zetaZeroCount`（第 71 轮）与 `goldbach_of_zero_count`（第 1–3600 行）之间的**第一次连接**。
