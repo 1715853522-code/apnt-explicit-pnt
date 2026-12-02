@@ -3086,3 +3086,58 @@ theorem goldbach_lower_quarter_at_sixteen (hgrh) {N} [NeZero N] (chi)
 两条定理并存，使用者按 `N` 的大小选。
 
 ### 接口数：39
+---
+
+## 接口总表（39 条，第 48 轮生成）
+
+本表由代码中的 doc comment **自动生成**，逐条 grep 核对：**0 条缺失、0 条重复**。
+
+| # | 接口 | 一句话 |
+|---|---|---|
+| 1 | `grh_zeros_of_primitive` | GRH 接口 1：`DirichletLZerosOnLine` ⇒ 本原特征的非平凡零点实部恒为 `1/2`（… |
+| 2 | `primitive_of_dirichletLZeros` | GRH 接口 2：一般 GRH ⇒ 本原特征版本（`PrimitiveDirichletLZerosOnLine… |
+| 3 | `nonvanishing_of_zeros_on_line` | GRH 接口 3：`DirichletLZerosOnLine` ⇒ 半平面 `re s > 1/2` 上 `L… |
+| 4 | `LFunction_ne_zero_of_half_lt_re_of_grh` | GRH 接口 4（接口 3 的逐点形式）：临界带内 `re s > 1/2` 处 `L(s,χ) ≠ 0` |
+| 5 | `zero_mul_one_sub_re` | GRH 接口 5a：零点的 `ρ(1−ρ)` 实部为 `1/4 + (im ρ)²` |
+| 6 | `zero_mul_one_sub_im` | GRH 接口 5b：零点的 `ρ(1−ρ)` 虚部为零 |
+| 7 | `normSq_rho_mul_one_sub_ge` | GRH 接口 6：临界带内的零点满足 `normSq (ρ(1−ρ)) ≥ 1/16`， 即 `|ρ(1−ρ)|… |
+| 8 | `norm_cpow_zero_eq` | GRH 接口 7：零点上的被加项模长 |
+| 9 | `zero_sum_norm_le` | GRH 接口 8：任意有限零点集上的求和一致界 `∑_{ρ∈S} ‖x^ρ‖ ≤ |S| · x^(1/2)` |
+| 10 | `norm_cpow_div_rho_le` | GRH 接口 9：显式公式单项界 `‖x^ρ / (ρ(1−ρ))‖ ≤ 4·x^(1/2)` |
+| 11 | `zero_sum_div_le` | GRH 接口 10：带分母的有限零点集求和界 `∑_{ρ∈S} ‖x^ρ/(ρ(1−ρ))‖ ≤ 4|S|·x^… |
+| 12 | `explicit_formula_error_bound` | GRH 接口 11：显式公式误差项的整体界，零点计数作为显式参数 `k` |
+| 13 | `minor_arc_budget` | GRH 接口 12：minor arc 预算形态 |
+| 14 | `minor_arc_delta_form` | 接口 12 的 δ 形式：同一条件下，`δ := 4C/log x` 给出 `4k√x ≤ δ·x` |
+| 15 | `norm_rho_mul_one_sub_eq` | GRH 接口 14（精确形式）：`‖ρ(1−ρ)‖ = 1/4 + (im ρ)²` |
+| 16 | `norm_cpow_div_exact` | GRH 接口 15（精确形式）：显式公式被加项的模长 `‖x^ρ/(ρ(1−ρ))‖ = x^(1/2) / (… |
+| 17 | `inv_quarter_add_sq_le_four` | GRH 接口 16：被加项的朴素上界 `1/(1/4 + t²) ≤ 4`（所有 `t`） |
+| 18 | `inv_quarter_add_sq_le_inv_sq` | GRH 接口 17：`|t| ≥ 1` 时被加项的尾项上界 `1/(1/4 + t²) ≤ 1/t²` |
+| 19 | `sum_inv_split` | GRH 接口 18：零点和的分裂界—— 把「`|im ρ| < 1` 的近零点」按 `4` 逐个控制，把「`|i… |
+| 20 | `sum_Ioo_inv_sq_le_one` | GRH 接口 19：`∑_{i ∈ Ioo 1 (n+1)} 1/i² ≤ 1`（用 Mathlib `sum_… |
+| 21 | `sum_Icc_inv_sq_le_two` | GRH 接口 20：`∑_{i=1}^{n} 1/i² ≤ 2` |
+| 22 | `zero_sum_inv_bounded` | GRH 接口 21：零点和的常数上界（两个具名输入） |
+| 23 | `zero_sum_norm_bounded` | GRH 接口 22：整段零点和的显式上界 `‖∑_{ρ∈S} x^ρ/(ρ(1−ρ))‖ ≤ x^(1/2)·(… |
+| 24 | `rel_error_of_zero_count` | GRH 接口 23：从"零点计数条件"到"相对误差" |
+| 25 | `rel_error_of_zero_sum` | 把 major arc 缺口拆成两半 |
+| 26 | `hmain_of_rel_error` | 轨道 ② 收尾：`eps` 的来源 |
+| 27 | `zero_re_eq_half_of_pos` | GRH 接口 24：去掉 `hzero` 里的"在临界带内"这一假设 |
+| 28 | `zero_in_strip_of_pos` | 推论：在 GRH 下，"`L = 0` 且 `0 < re`"自动给出 `0 < re < 1` |
+| 29 | `inv_sq_le_inv_sq_of_abs_le` | GRH 接口 27：`|t| ≥ c > 0` 时 `1/t² ≤ 1/c²` |
+| 30 | `sum_range_inv_succ_sq_le_two` | GRH 接口 28（第三次尝试，换方法）：`∑_{i<n} 1/(i+1)² ≤ 2` |
+| 31 | `tail_sum_le_two` | GRH 接口 29：远零点项的可证版本 |
+| 32 | `zero_sum_inv_le_two_of_growth` | GRH 接口 30：增长条件下，整个加权零点和 ≤ 2（与零点个数无关） |
+| 33 | `zero_sum_norm_bounded_growth` | GRH 接口 31：增长条件下的整段零点和界 `‖∑‖ ≤ 2·x^(1/2)` |
+| 34 | `goldbach_rel_error_two_sqrt` | GRH 接口 32（端到端）：显式公式误差项的最终形态 `|S(N) − N| ≤ 2·√N` |
+| 35 | `goldbach_lower_growth` | 总装（`eps = 2/√N`，`heps` 消失）：`eps` 不再是参数—— 它被定义为 `2/√N`，而 … |
+| 36 | `goldbach_lower_five_inputs` | 五项输入的总装：取 `C := log N / 16`，则 `16C = log N` 取等， minor ar… |
+| 37 | `goldbach_lower_sharp_c` | 轨道 ③：把 `c` 从 `1/2` 收到 `3/4 − 2/√N` |
+| 38 | `goldbach_lower_four_inputs` | 四项输入的总装：`hN2 : 2 ≤ N` 由 `hN64 : 64 ≤ N` 自动推出，不必传入 |
+| 39 | `goldbach_lower_quarter_at_sixteen` | 轨道 ③ 的 `c ↔ N0` 权衡：把阈值从 `64` 降到 `16`，代价是 `c` 从 `3/4 − 2/… |
+
+**说明**：编号 1–39 是本表的位置编号，与正文里"GRH 接口 N"的编号不完全一致
+（后者是写作时的顺序，中间有过合并与重排）。**以定理名为准。**
+
+### 第 48 轮：表格化本身发现问题
+
+正文里出现过的编号有 1–5a/5b、6–32，其中 **13、26 号从未使用**（写作时跳过）。
+本表用**位置编号**消除了这个不一致——但也在提醒：**接口编号一旦跳号，就不该再拿它当标识符。**
