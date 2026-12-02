@@ -5652,4 +5652,26 @@ theorem zero_sum_norm_bounded_growth (hgrh : DirichletLZerosOnLine)
     _ ≤ x ^ (1 / 2 : Real) * 2 := by
         apply mul_le_mul_of_nonneg_left hbound hxnn
 
+
+/-- **GRH 接口 32（端到端）**：显式公式误差项的最终形态
+`|S(N) − N| ≤ 2·√N`。
+
+输入只有三件事：零点条件、**增长条件**、以及显式公式表示 `hrepr`。
+这是把接口 31 与 `hrepr` 直接合成的结果。 -/
+theorem goldbach_rel_error_two_sqrt (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) (hNpos : 0 < N)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ k : Fin n, (N : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |(goldbachWeight N : Real) - (N : Real)| ≤ 2 * (N : Real) ^ (1 / 2 : Real) := by
+  have hxpos : (0 : Real) < (N : Real) := by exact_mod_cast hNpos
+  have hb := zero_sum_norm_bounded_growth hgrh chi f hxpos hzero hgrowth
+  calc |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ k : Fin n, (N : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := hrepr
+    _ ≤ (N : Real) ^ (1 / 2 : Real) * 2 := hb
+    _ = 2 * (N : Real) ^ (1 / 2 : Real) := by ring
+
 end GoldbachAP
