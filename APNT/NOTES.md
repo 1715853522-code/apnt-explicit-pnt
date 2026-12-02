@@ -4235,3 +4235,63 @@ hbuthe          ←  需要 c ≤ 0.94 的 ψ 下界，超出当前接口能力
 - 账本 **5 个字段中 4 个变成 GRH 推论**；
 - `BMORExplicit` 从"两条数值假设 + 圆法"降到"**只有圆法**"；
 - 两条重要的**否定性结论**（圆法部件不存在、GRH 不可构建）——把"能不能做"变成"已知不能做，原因是 X"。
+---
+
+## 侦察 A 路：Mathlib 的零点计数（决定性结论）
+
+### 交付（先给结论）
+
+```lean
+noncomputable def zetaZeroCount (T : Real) : Nat :=
+  (Metric.closedBall (0 : Complex) T ∩ riemannZetaZeros).ncard
+
+theorem zetaZeroCount_finite (T) : (… ∩ riemannZetaZeros).Finite
+theorem zetaZeroCount_mono {T₁ T₂} (h : T₁ ≤ T₂) : zetaZeroCount T₁ ≤ zetaZeroCount T₂
+```
+
+**这是本工程第一个真正的零点计数函数**，接的是 Mathlib 2026 新增的
+`Mathlib/NumberTheory/LSeries/ZetaZeros.lean`（78 行）。
+
+### Mathlib 里有什么（逐条实测，全部已在 Lean 中验证可用）
+
+| 名字 | 陈述 |
+|---|---|
+| `riemannZetaZeros` | `Set ℂ`，ζ 的零点集 |
+| `mem_riemannZetaZeros` | `z ∈ riemannZetaZeros ↔ riemannZeta z = 0` |
+| `isClosed_riemannZetaZeros` | 闭 |
+| **`isDiscrete_riemannZetaZeros`** | **离散** |
+| **`IsCompact.inter_riemannZetaZeros_finite`** | **紧集内有限** |
+| **`tendsto_riemannZeta_cofinite_cocompact`** | **逃向无穷** |
+
+### Mathlib 里**没有**什么（逐条 grep，0 命中）
+
+| 缺什么 | 后果 |
+|---|---|
+| `riemannVonMangoldt` / `zeroCounting` / `nZeros` / `zerosUpTo` | 无零点计数公式 |
+| 任何「`N(T) ≤ C·T·log T`」 | 无上界 |
+| **辐角原理**（`Meromorphic` 版） | **无下界**——`windingNumber` 只有 `AddCircle` 基本群版本 |
+| 复 Stirling 渐近（带误差项） | 无 `Γ` 在竖直线上的对数估计 |
+| Phragmén–Lindelöf | 无凸性工具 |
+| **「临界带内存在零点」** | **Mathlib 至今没证明 ζ 在 `0 < Re s < 1` 里有哪怕一个零点** |
+| `DirichletCharacter.LFunction` 的零点计数 | 连离散性都没有 |
+
+### `hgrowth` / `buthe` 的最终判定
+
+要把 `hgrowth`（第 k 个零点高度 ≥ k+1）变成定理，需要**三件**：
+
+| 缺口 | 内容 | Mathlib 支持 |
+|---|---|---|
+| **a** | 非平凡零点存在性 | ❌ 完全没有（连一个都没有） |
+| **b** | `N(T) ≤ C·T·log T` | ❌ 需复 Stirling + ξ 增长阶（可用 Jensen，但缺增长输入） |
+| **c** | `N(T) ≥ c·T·log T` | ❌ 需辐角原理（Mathlib 无） |
+
+**`buthe` 因此是继 `hrepr` 之后第二条被实测排除的路。**
+
+三条缺口都不是"补几个 lemma"，而是「复 Stirling 带误差项 + ξ 的增长阶 + 矩形辐角原理 + ζ 凸界」四件套，
+属研究生级形式化工程量。
+
+### 一个正面的副产品
+
+`zetaZeroCount` 的三条性质（**有定义 / 有限 / 单调**）现在可用了。
+虽然拿不到定量估计，但它把「零点计数」这个量**形式化落地**了——
+将来若有人补上辐角原理，可以直接接在这三条之上。
