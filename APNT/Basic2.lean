@@ -6753,4 +6753,139 @@ theorem zetaZeroCount_mono {T₁ T₂ : Real} (h : T₁ ≤ T₂) :
     exact ⟨Metric.closedBall_subset_closedBall h hz.1, hz.2⟩
   · exact zetaZeroCount_finite T₂
 
+
+/-- **`∑_{i<n} 1/(i+1)² ≤ π²/6`**（Basel 问题，`Mathlib` 的 `hasSum_zeta_two`）。
+
+这是把 `∑ 1/i² ≤ 2` 收紧到其**真实极限值**——接口 30 的常数从 2 降到 1.645。 -/
+theorem sum_range_inv_succ_sq_le_pi (n : Nat) :
+    ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 := by
+  have hshift : ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2
+      = ∑ j ∈ Finset.range (n + 1), 1 / (j : Real) ^ 2 := by
+    rw [Finset.sum_range_succ']
+    simp
+  rw [hshift]
+  have h := hasSum_zeta_two.summable.sum_le_tsum (Finset.range (n + 1))
+    (fun i _ => by positivity)
+  rwa [hasSum_zeta_two.tsum_eq] at h
+
+
+/-- 尾项用真实常数：`∑ 1/(im ρ_k)² ≤ π²/6`。 -/
+theorem tail_sum_le_pi {n : Nat} (t : Fin n → Real)
+    (h : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |t k|) :
+    ∑ k : Fin n, 1 / (t k) ^ 2 ≤ Real.pi ^ 2 / 6 := by
+  have hstep : ∀ k : Fin n, 1 / (t k) ^ 2 ≤ 1 / (((k : Nat) : Real) + 1) ^ 2 := by
+    intro k
+    have hk : ((k : Nat) : Real) + 1 ≤ |t k| := h k
+    have hc : (0 : Real) < ((k : Nat) : Real) + 1 := by positivity
+    exact inv_sq_le_inv_sq_of_abs_le hc hk
+  have h1 : ∑ k : Fin n, 1 / (t k) ^ 2 ≤ ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2 :=
+    Finset.sum_le_sum (fun k _ => hstep k)
+  have h2 : ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2
+      = ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 :=
+    Fin.sum_univ_eq_sum_range (fun i => 1 / ((i : Real) + 1) ^ 2) n
+  have h3 : ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ Real.pi ^ 2 / 6 :=
+    sum_range_inv_succ_sq_le_pi n
+  linarith [h1, h2 ▸ h1, h3]
+
+/-- 整段加权零点和：`∑ 1/(1/4 + im²) ≤ π²/6`。 -/
+theorem zero_sum_inv_le_pi_of_growth {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    ∑ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ Real.pi ^ 2 / 6 := by
+  have h1 : ∀ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ 1 / (im k) ^ 2 := by
+    intro k
+    have hk : (1 : Real) ≤ |im k| := by
+      have h0 : (1 : Real) ≤ ((k : Nat) : Real) + 1 := by
+        have : (0 : Real) ≤ ((k : Nat) : Real) := by positivity
+        linarith
+      linarith [hgrowth k]
+    exact inv_quarter_add_sq_le_inv_sq hk
+  have h2 : ∑ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ ∑ k : Fin n, 1 / (im k) ^ 2 :=
+    Finset.sum_le_sum (fun k _ => h1 k)
+  have h3 : ∑ k : Fin n, 1 / (im k) ^ 2 ≤ Real.pi ^ 2 / 6 := tail_sum_le_pi im hgrowth
+  linarith [h2, h3]
+
+/-- 零点和的模长：`‖∑‖ ≤ (π²/6)·x^(1/2)`。 -/
+theorem zero_sum_norm_bounded_pi (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {n : Nat} (f : Fin n → Complex) {x : Real} (hx : 0 < x)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) :
+    ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ (Real.pi ^ 2 / 6) * x ^ (1 / 2 : Real) := by
+  have h1 : ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ ∑ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := norm_sum_le _ _
+  have hexact : ∀ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      = x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2) := by
+    intro k
+    obtain ⟨h0, h1', hz⟩ := hzero k
+    exact norm_cpow_div_exact hgrh chi hx h0 h1' hz
+  have hfac : ∑ k : Fin n, x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2)
+      = x ^ (1 / 2 : Real) * ∑ k : Fin n, 1 / (1 / 4 + (f k).im ^ 2) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    ring
+  have hbound := zero_sum_inv_le_pi_of_growth (fun k => (f k).im) hgrowth
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  calc ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ ∑ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := h1
+    _ = ∑ k : Fin n, x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2) :=
+        Finset.sum_congr rfl (fun k _ => hexact k)
+    _ = x ^ (1 / 2 : Real) * ∑ k : Fin n, 1 / (1 / 4 + (f k).im ^ 2) := hfac
+    _ ≤ x ^ (1 / 2 : Real) * (Real.pi ^ 2 / 6) := by
+        apply mul_le_mul_of_nonneg_left hbound hxnn
+    _ = (Real.pi ^ 2 / 6) * x ^ (1 / 2 : Real) := by ring
+
+
+/-- **ψ 的 `π²/6` 型界**：`|ψ(x) − x| ≤ (π²/6)·x^(1/2)`（常数从 2 降到 1.645）。 -/
+theorem psi_abs_sub_le_pi_sqrt (hgrh : DirichletLZerosOnLine)
+    {x : Real} (hx : 0 < x) {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |Chebyshev.psi x - x| ≤ (Real.pi ^ 2 / 6) * x ^ (1 / 2 : Real) := by
+  have hb := zero_sum_norm_bounded_pi hgrh (1 : DirichletCharacter Complex 1) f hx hzero hgrowth
+  calc |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := hrepr
+    _ ≤ (Real.pi ^ 2 / 6) * x ^ (1 / 2 : Real) := hb
+
+/-- **ψ 的参数化双侧界（`π²/6` 版）**：阈值从 `4/ε²` 降到 `(π²/6)²/ε² ≈ 2.71/ε²`。
+
+对 `ε = 10⁻⁴`：阈值 `4·10⁸` → **`2.71·10⁸`（降 32%）**。 -/
+theorem psi_grh_two_sided_pi (hgrh : DirichletLZerosOnLine)
+    {eps : Real} (heps : 0 < eps) {x : Nat}
+    (hx : (Real.pi ^ 2 / 6) ^ 2 / eps ^ 2 ≤ (x : Real))
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (1 - eps) * (x : Real) ≤ Chebyshev.psi (x : Real) ∧
+      Chebyshev.psi (x : Real) ≤ (1 + eps) * (x : Real) := by
+  have hCpos : (0 : Real) < Real.pi ^ 2 / 6 := by positivity
+  have hqpos : (0 : Real) < (Real.pi ^ 2 / 6) ^ 2 / eps ^ 2 := by positivity
+  have hxpos : (0 : Real) < (x : Real) := lt_of_lt_of_le hqpos hx
+  have h := psi_abs_sub_le_pi_sqrt hgrh hxpos (f := f) hzero hgrowth hrepr
+  obtain ⟨hlo, hhi⟩ := abs_le.mp h
+  have hsq : Real.sqrt (x : Real) * Real.sqrt (x : Real) = (x : Real) := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hsqrt : (x : Real) ^ (1 / 2 : Real) = Real.sqrt (x : Real) := (Real.sqrt_eq_rpow _).symm
+  rw [hsqrt] at hlo hhi
+  have htarget : (Real.pi ^ 2 / 6) ^ 2 / eps ^ 2 = ((Real.pi ^ 2 / 6) / eps) ^ 2 := by
+    field_simp
+  rw [htarget] at hx
+  have hge : (Real.pi ^ 2 / 6) / eps ≤ Real.sqrt (x : Real) := Real.le_sqrt_of_sq_le hx
+  have hge2 : (0 : Real) ≤ Real.sqrt (x : Real) := Real.sqrt_nonneg _
+  have hkey : (Real.pi ^ 2 / 6) * Real.sqrt (x : Real) ≤ eps * (x : Real) := by
+    have h1 : eps * ((Real.pi ^ 2 / 6) / eps) ≤ eps * Real.sqrt (x : Real) :=
+      mul_le_mul_of_nonneg_left hge (le_of_lt heps)
+    rw [mul_div_cancel₀ _ (ne_of_gt heps)] at h1
+    nlinarith [h1, hsq, heps, hge2]
+  constructor <;> nlinarith [hlo, hhi, hkey]
+
 end GoldbachAP
