@@ -6390,4 +6390,46 @@ theorem bmor_of_explicit_formula (hgrh : DirichletLZerosOnLine)
   obtain ⟨n, f, hzero, hgrowth, hrepr⟩ := hEF q a x hq hq' ha hcop hx
   exact psiAP_abs_le_two_sqrt hgrh hx f hzero hgrowth hrepr
 
+
+/-- **账本字段 `small` 由 GRH 推出**（`3 ≤ q ≤ 30`，常数正是 BMOR 的 840）。
+
+这直接把研究台任务 `cut-bd41b4a6…`（Büthe 小模数，1053 分）的**数值内容**变成 GRH 的推论。 -/
+theorem small_of_grh
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real)) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 30 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (840 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  refine le_trans (hpsi q a x hq hq' ha hcop hx) ?_
+  have hxN : 8000000000 ≤ x := by
+    have : (8000000000 : Real) ≤ (x : Real) := by norm_num at hx ⊢; linarith
+    exact_mod_cast this
+  have h := bmor_hbound (x := (x : Real)) (by exact_mod_cast hxN)
+  rwa [Real.sqrt_eq_rpow] at h
+
+/-- **账本字段 `lowRange` 由 GRH 推出**（`3 ≤ q ≤ 105`，`8·10⁹ ≤ x ≤ 10¹²`）。
+
+右端 `4√x + log x` 比 `2√x` 宽松，只需 `0 ≤ 2√x + log x`。 -/
+theorem lowRange_of_grh
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real)) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) → (x : Real) ≤ (10 : Real) ^ (12 : Nat) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ 4 * Real.sqrt (x : Real) + Real.log (x : Real) := by
+  intro q a x hq hq' ha hcop hx _
+  refine le_trans (hpsi q a x hq hq' ha hcop hx) ?_
+  have hx1 : (1 : Real) ≤ (x : Real) := by
+    have : (1:Real) ≤ 8 * 10 ^ (9: Nat) := by norm_num
+    linarith
+  have hlog : 0 ≤ Real.log (x : Real) := Real.log_nonneg hx1
+  have hsq : Real.sqrt (x : Real) = (x : Real) ^ (1 / 2 : Real) := Real.sqrt_eq_rpow _
+  rw [hsq]
+  have hnn : (0 : Real) ≤ (x : Real) ^ (1 / 2 : Real) := Real.rpow_nonneg (by linarith) _
+  linarith
+
 end GoldbachAP
