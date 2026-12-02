@@ -4872,4 +4872,30 @@ theorem minor_arc_delta_form {k C x : Real} (hx : 0 < x) (hlog : 0 < Real.log x)
     _ = (4 * C / Real.log x) * x := by
         field_simp
 
+
+/-- **轨道 ② 第一步：`delta` 由 GRH 接口注入**。
+
+用 `δ = 4C/log N` 构造 `GoldbachLedger''`（`hdel` 由 `0 ≤ C` 与 `log N > 0` 保证），
+于是账本的 minor arc 预算第一次有了**接口层来源**，而不是自由参数。
+
+**注意**：`hmain`（major arc 主项）仍是传入的假设——本定理**不减少**那个缺口，
+只是把 `delta` 从"任意非负数"收紧为"`4C/log N`"这一具体形态。 -/
+theorem goldbach_lower_delta_form (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N)
+    {Q : Nat} {series eps C : Real}
+    (hC : 0 ≤ C)
+    (hle : series ≤ singularSeriesTrunc Q N)
+    (hmain : (1 - eps) * (N : Real) * series - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (N : Real) * ((1 - eps) * series - 4 * C / Real.log (N : Real)) / (Real.log (N : Real)) ^ 2
+      ≤ (goldbachRep N : Real) := by
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hdel : (0 : Real) ≤ 4 * C / Real.log (N : Real) := by positivity
+  exact goldbach_lower_of_ledger'' hN hN2
+    { Q := Q, series := series, hle := hle, eps := eps, delta := 4 * C / Real.log (N : Real),
+      hmain := hmain, hdel := hdel, grh := hgrh }
+
 end GoldbachAP
