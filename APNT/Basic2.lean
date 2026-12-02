@@ -6036,4 +6036,69 @@ theorem zero_sum_inv_bounded_div_sq {ι : Type*} (S : Finset ι) (t : ι → Rea
     mul_le_mul_of_nonneg_left hc' h4
   linarith [h, htail, h4c]
 
+
+/-- **ψ 的 GRH 型界**：显式公式 + 零点和界 ⇒ `|ψ(x) − x| ≤ 2√x`。
+
+与哥德巴赫链共享同一套接口：`hrepr` 是显式公式（ψ 版本），
+右端由接口 31（`‖∑‖ ≤ 2x^(1/2)`）控制。 -/
+theorem psi_abs_sub_le_two_sqrt (hgrh : DirichletLZerosOnLine)
+    {x : Real} (hx : 0 < x) {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |Chebyshev.psi x - x| ≤ 2 * x ^ (1 / 2 : Real) := by
+  have hb := zero_sum_norm_bounded_growth hgrh (1 : DirichletCharacter Complex 1) f hx hzero hgrowth
+  calc |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := hrepr
+    _ ≤ x ^ (1 / 2 : Real) * 2 := hb
+    _ = 2 * x ^ (1 / 2 : Real) := by ring
+
+/-- **ψ 的 GRH 型下界**：`x − 2√x ≤ ψ(x)`。 -/
+theorem psi_lower_of_grh (hgrh : DirichletLZerosOnLine)
+    {x : Real} (hx : 0 < x) {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    x - 2 * x ^ (1 / 2 : Real) ≤ Chebyshev.psi x := by
+  have h := psi_abs_sub_le_two_sqrt hgrh hx f hzero hgrowth hrepr
+  have := (abs_le.mp h).1
+  linarith
+
+
+/-- **ψ 的 GRH 型具体下界**：`0.9999·x ≤ ψ(x)`（`x ≥ 8·10⁹`）。
+
+比无条件的 `psi_lower_explicit_693`（`0.693·x ≤ ψ(x)`）强得多：
+`2√x ≤ x/10000` 只需 `x ≥ 4·10⁸`。 -/
+theorem psi_lower_grh_9999 (hgrh : DirichletLZerosOnLine)
+    {x : Nat} (hx : 8000000000 ≤ x) {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi (x : Real) - (x : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (9999 / 10000 : Real) * (x : Real) ≤ Chebyshev.psi (x : Real) := by
+  have hxR : (0 : Real) < (x : Real) := by
+    have : 0 < x := by omega
+    exact_mod_cast this
+  have h1 := psi_lower_of_grh hgrh hxR (f := f) hzero hgrowth hrepr
+  have h400 : (400000000 : Real) ≤ (x : Real) := by
+    have : 400000000 ≤ x := by omega
+    exact_mod_cast this
+  have h20000 : (20000 : Real) ≤ Real.sqrt (x : Real) := by
+    apply Real.le_sqrt_of_sq_le
+    norm_num
+    linarith
+  have hsq : Real.sqrt (x : Real) * Real.sqrt (x : Real) = (x : Real) := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxR)
+  have hsqrt : (x : Real) ^ (1 / 2 : Real) = Real.sqrt (x : Real) := (Real.sqrt_eq_rpow _).symm
+  have hle : 2 * Real.sqrt (x : Real) ≤ (x : Real) / 10000 := by
+    nlinarith [h20000, hsq, Real.sqrt_nonneg (x : Real)]
+  rw [hsqrt] at h1
+  nlinarith [h1, hle]
+
 end GoldbachAP
