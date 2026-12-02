@@ -2292,3 +2292,16 @@ theorem goldbachException_stabilizes (L) (hser) (heps) (hsum) {Z : Nat} (hZ : 10
 
 这条定理说明：账本成立时，**例外集完全落在 `[0, 10¹²]` 内且不再增长**——
 配合 `goldbachException_le_const`（例外数 ≤ `10¹²+1`），例外集的两个性质（有限、冻结）现在都是定理。
+### 第 20 轮：全量审计（第二次）
+
+| 检查项 | 结果 |
+|---|---|
+| `sorry` / `Prop := True` / `axiom` / `admit` | 全部 **0** |
+| `guard.py` | OK |
+| 远端 = 本地（5 文件） | ✅ |
+| MANIFEST 数字 = 实际 | ✅ 5211 行 / 273 声明 |
+| `#print axioms`（234 条） | 227 条标准三条、**0 条非标准** |
+| 编译错误 | **0**（本次改用 `: error` 模式，避免定理名误报） |
+
+**上次的误报教训已落实**：审计脚本用 `: error` 而不是裸 `error`，
+这次 `real_errors=0` 是可信的（上次报 2 是因为命中了 `psiAP_error_eventually` 等定理名）。
