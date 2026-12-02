@@ -1945,3 +1945,37 @@ GRH 部分只贡献误差。下一个接口应该是把两者拼成
 `rw [Real.sq_sqrt]` 找不到 `√x ^ 2` 模式——目标里出现的是 `√x / log x * √x`。
 先把 `√x * √x = x` 单独证出来（`← sq` 再 `Real.sq_sqrt`），再用 `calc` 重排乘法，才通过。
 另：`field_simp` 已闭合目标时不要再跟 `ring`，否则 `No goals to be solved`。
+### 第 8 轮（轨道 ②）：把 `delta` 从自由参数换成 GRH 形态
+
+```lean
+theorem goldbach_lower_delta_form (hgrh : DirichletLZerosOnLine) (hN : Even N) (hN2 : 2 ≤ N)
+    {Q : Nat} {series eps C : Real} (hC : 0 ≤ C)
+    (hle : series ≤ singularSeriesTrunc Q N)
+    (hmain : (1 - eps) * N * series - (4*C/log N) * N ≤ goldbachWeight N) :
+    N * ((1 - eps) * series - 4*C/log N) / (log N)^2 ≤ goldbachRep N
+```
+
+**做了什么**：内部构造 `GoldbachLedger''`，其中
+- `delta := 4*C/log N`（GRH 接口 13 的形态）
+- `hdel` 由 `0 ≤ C` 与 `log N > 0` 自动给出
+- `grh := hgrh`（真命题，接口层提供）
+
+于是账本的 minor arc 预算第一次**有接口层来源**，不再是自由参数。
+
+**没做什么（必须写清楚）**：`hmain`（major arc 主项）**仍是传入假设**。
+本定理**不减少**任何缺口，只是把 `delta` 从"任意非负数"收紧到"`4C/log N`"。
+
+### 账本来源表（更新）
+
+| 字段 | 来源 | 状态 |
+|---|---|---|
+| `delta` | GRH 接口 13（`4C/log N`） | ✅ **已注入**（本轮） |
+| `grh` | 四个 GRH 陈述（真命题） | ✅ 已是结构字段 |
+| `series` | `singularSeriesTrunc` | 定义与 `𝔖_7 ≥ 1` 已有；`hle` 仍须提供 |
+| `eps` | major arc 主项误差 | 未开始 |
+| `hmain` | 圆法主项 | **未形式化（唯一实质缺口）** |
+
+### 自检
+
+这一轮把"账本的一个字段"和"接口层的一条定理"真正接上了——这是轨道 ② 的第一个真实替换
+（此前 `delta` 只是字段名，现在它等于 `4C/log N` 且有定理支撑`）。
