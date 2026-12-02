@@ -108,3 +108,18 @@
 
 注：脚本用 `Select-String 'error'` 统计报错时会命中两个**定理名**（`psiAP_error_eventually`、
 `explicit_formula_error_bound`），属误报；实际编译 exit 0。
+## 全量审计（第 30 轮，第三次）
+
+    sorry / Prop := True / axiom / admit   全部 0
+    guard.py                               GUARD OK
+    远端 vs 本地（4 文件）                  字节数全部一致
+    MANIFEST 数字 vs 实际                   5477 行 / 286 声明，一致
+    接口名核对（26 条）                     **0 条缺失**
+
+    #print axioms（247 条 theorem/lemma）：
+      240 条仅 [propext, Classical.choice, Quot.sound]
+        0 条非标准公理
+        0 条编译错误
+
+本次新增检查项：**接口名核对**——把 NOTES 接口表里的 26 个名字逐个 grep，
+确认代码里都存在。结果 0 缺失，说明文档与代码没有脱节。
