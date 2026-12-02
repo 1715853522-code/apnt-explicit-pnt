@@ -2613,3 +2613,37 @@ theorem goldbach_lower_quarter_zeros (hgrh) … (hcount : 16·N1 + 8 ≤ √N) �
 这是"文档与代码一致"的**具体化**——此前只核对行数/声明数，现在连名字都核。
 
 结果 0 缺失。三次审计（第 10、20、30 轮）全部通过。
+### 第 31 轮：输入清单逐条审计——发现一条可以证掉
+
+通读 `goldbach_lower_quarter_zeros` 的输入，逐条问"这条真的不能被证掉吗"：
+
+| 输入 | 能否证掉 | 结论 |
+|---|---|---|
+| `hgrh` | 需构建 vendored 证明 | 不能（本工程内） |
+| `hzero : 0 < re ∧ re < 1 ∧ L = 0` | **部分可以** | **`re < 1` 可由 GRH + 非零性推出（本轮完成）** |
+| `hcard : 近零点 ≤ N1` | 需零点计数 | 不能 |
+| `htail : ∑1/t² ≤ 2` | 需虚部间隔（离散性） | 不能 |
+| `hrepr : 显式公式` | 需圆法 + 显式公式 | 不能 |
+| `hcount : 16N1+8 ≤ √N` | 关于 N1 的算术条件 | 不能（由使用者代入） |
+| `hminor`/`hC` | 算术 | 不能（由使用者代入） |
+
+### 交付
+
+```lean
+theorem zero_re_eq_half_of_pos (hgrh) (chi) {rho} (h0 : 0 < rho.re)
+    (hz : L chi rho = 0) (hpole : chi ≠ 1 ∨ rho ≠ 1) :
+    rho.re = 1 / 2
+
+theorem zero_in_strip_of_pos (hgrh) (chi) {rho} (h0 : 0 < rho.re)
+    (hz : L chi rho = 0) (hpole : chi ≠ 1 ∨ rho ≠ 1) :
+    0 < rho.re ∧ rho.re < 1
+```
+
+**证明**：`by_cases rho.re < 1`。
+- 是 → 直接代 GRH 得 `re = 1/2`；
+- 否 → `re ≥ 1`，用 Mathlib 的 `LFunction_ne_zero_of_one_le_re` 与 `hz` 矛盾。
+
+**意义**：`hzero` 的三个条件里，`re < 1` 从此**不必假设**——它是 GRH 与"`re ≥ 1` 处非零"的推论。
+这是一次真实的假设减少，不是换个写法。
+
+### 接口数：24（+2）
