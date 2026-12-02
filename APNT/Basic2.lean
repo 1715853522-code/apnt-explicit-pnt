@@ -5982,4 +5982,41 @@ theorem growth_satisfiable_zero :
     ∃ im : Fin 0 → Real, ∀ k : Fin 0, ((k : Nat) : Real) + 1 ≤ |im k| := by
   exact ⟨fun k => k.elim0, fun k => k.elim0⟩
 
+
+/-- **GRH 接口 46**：增长条件带常数的版本。
+
+若 `|im ρ_k| ≥ c·(k+1)`（`c > 0`），则 `∑ 1/(im ρ_k)² ≤ 2/c²`。
+
+接口 29 是 `c = 1` 的特例。允许 `c < 1` 意味着**假设变弱、结论变弱**——
+对零点高度可能低于 `k+1` 的 L 函数有用。 -/
+theorem tail_sum_le_two_div_sq {n : Nat} (t : Fin n → Real) {c : Real} (hc : 0 < c)
+    (h : ∀ k : Fin n, c * (((k : Nat) : Real) + 1) ≤ |t k|) :
+    ∑ k : Fin n, 1 / (t k) ^ 2 ≤ 2 / c ^ 2 := by
+  have hstep : ∀ k : Fin n, 1 / (t k) ^ 2 ≤ 1 / (c * (((k : Nat) : Real) + 1)) ^ 2 := by
+    intro k
+    have hcpos : (0 : Real) < c * (((k : Nat) : Real) + 1) := by positivity
+    exact inv_sq_le_inv_sq_of_abs_le hcpos (h k)
+  have h1 : ∑ k : Fin n, 1 / (t k) ^ 2
+      ≤ ∑ k : Fin n, 1 / (c * (((k : Nat) : Real) + 1)) ^ 2 :=
+    Finset.sum_le_sum (fun k _ => hstep k)
+  have hfac : ∑ k : Fin n, 1 / (c * (((k : Nat) : Real) + 1)) ^ 2
+      = (1 / c ^ 2) * ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2 := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    field_simp
+  have hbase : ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2 ≤ 2 := by
+    have heq : ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2
+        = ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 :=
+      Fin.sum_univ_eq_sum_range (fun i => 1 / ((i : Real) + 1) ^ 2) n
+    rw [heq]
+    exact sum_range_inv_succ_sq_le_two n
+  have hc2 : (0 : Real) < c ^ 2 := pow_pos hc 2
+  calc ∑ k : Fin n, 1 / (t k) ^ 2
+      ≤ ∑ k : Fin n, 1 / (c * (((k : Nat) : Real) + 1)) ^ 2 := h1
+    _ = (1 / c ^ 2) * ∑ k : Fin n, 1 / (((k : Nat) : Real) + 1) ^ 2 := hfac
+    _ ≤ (1 / c ^ 2) * 2 := by
+        apply mul_le_mul_of_nonneg_left hbase (by positivity)
+    _ = 2 / c ^ 2 := by ring
+
 end GoldbachAP
