@@ -5173,4 +5173,39 @@ theorem rel_error_of_zero_sum (hgrh : DirichletLZerosOnLine)
     (x := (N : Real)) hNpos k hcard hf
   exact le_trans hrepr (le_trans hsum hk)
 
+
+/-- **例外集在阈值之后冻结**：账本成立时，`≤ Z` 的例外个数对一切 `Z ≥ 10¹²` 相同。 -/
+theorem goldbachException_stabilizes
+    (L : ∀ N : Nat, Even N → (10 : Nat) ^ (12 : Nat) ≤ N → GoldbachLedger'' N)
+    (hser : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (1 : Real) ≤ (L N hN hNbig).series)
+    (heps : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (0 : Real) ≤ (L N hN hNbig).eps)
+    (hsum : ∀ (N : Nat) (hN : Even N) (hNbig : (10 : Nat) ^ (12 : Nat) ≤ N),
+      (L N hN hNbig).eps + (L N hN hNbig).delta ≤ 1 / 2)
+    {Z : Nat} (hZ : (10 : Nat) ^ (12 : Nat) ≤ Z) :
+    goldbachException Z
+      = ((Finset.range ((10 : Nat) ^ (12 : Nat) + 1)).filter
+          (fun n => Even n ∧ goldbachRep n = 0)).card := by
+  unfold goldbachException
+  have hset : ((Finset.range (Z + 1)).filter (fun n => Even n ∧ goldbachRep n = 0))
+      = ((Finset.range ((10 : Nat) ^ (12 : Nat) + 1)).filter
+          (fun n => Even n ∧ goldbachRep n = 0)) := by
+    ext n
+    constructor
+    · intro hn
+      obtain ⟨_, hEven, hrep⟩ := Finset.mem_filter.mp hn
+      refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, hEven, hrep⟩
+      by_contra hge
+      push_neg at hge
+      have hbig : (10 : Nat) ^ (12 : Nat) ≤ n := by omega
+      obtain ⟨p, hp, h1, h2⟩ := goldbach_large_even_relaxed L hser heps hsum n hEven hbig
+      have hpos := goldbachRep_pos_of_prime_pair hp h1 h2
+      omega
+    · intro hn
+      obtain ⟨hnR, hEven, hrep⟩ := Finset.mem_filter.mp hn
+      have hnlt : n < (10 : Nat) ^ (12 : Nat) + 1 := Finset.mem_range.mp hnR
+      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hEven, hrep⟩
+  rw [hset]
+
 end GoldbachAP
