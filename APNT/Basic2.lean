@@ -7062,4 +7062,53 @@ theorem rel_error_of_zero_count_pi (hgrh : DirichletLZerosOnLine)
         rw [e1, hsq]
 
 
+
+/-- **`equi_of_components` 的 `hC` 消去版**：`CorrectionExplicit` 已无条件成立。 -/
+theorem equi_of_nonPrincipal {q : Nat} [NeZero q] (hchi : NonPrincipalExplicit q) :
+    EquidistributionExplicit q :=
+  equi_of_components hchi correctionExplicit_holds
+
+/-- **`NonPrincipalExplicit` 的无条件上界**：非主特征和 `≤ φ(q)·ψ(x)`。
+
+由 `norm_psiTwist_le_psi`（每项 `≤ ψ x`）与项数 `φ(q)−1` 得到。
+**它与 `NonPrincipalExplicit` 所要求的 `x/(2520 log x)` 差 4–5 个数量级**——
+这正是它必须作为假设、而不能从 `norm_psiTwist_le_psi` 推出的原因。 -/
+theorem nonPrincipal_sum_le {q : Nat} [NeZero q] (x a : Nat) :
+    ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+        chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+      ≤ (Nat.totient q : Real) * Chebyshev.psi (x : Real) := by
+  have hpsi : (0 : Real) ≤ Chebyshev.psi (x : Real) := Chebyshev.psi_nonneg x
+  have hcardφ : (Fintype.card (DirichletCharacter Complex q) : Real) = (Nat.totient q : Real) := by
+    have h : Fintype.card (DirichletCharacter Complex q) = Nat.totient q := by
+      rw [← Nat.card_eq_fintype_card]
+      exact DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity Complex q
+    exact_mod_cast h
+  calc ‖∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          chi ((a : ZMod q))⁻¹ * psiTwist x chi‖
+      ≤ ∑ chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          ‖chi ((a : ZMod q))⁻¹ * psiTwist x chi‖ := norm_sum_le _ _
+    _ ≤ ∑ _chi ∈ Finset.univ.erase (1 : DirichletCharacter Complex q),
+          Chebyshev.psi (x : Real) := by
+        apply Finset.sum_le_sum
+        intro chi _
+        rw [norm_mul]
+        have h1 : ‖chi ((a : ZMod q))⁻¹‖ ≤ 1 := DirichletCharacter.norm_le_one chi _
+        have h2 : ‖psiTwist x chi‖ ≤ Chebyshev.psi (x : Real) := norm_psiTwist_le_psi x chi
+        calc ‖chi ((a : ZMod q))⁻¹‖ * ‖psiTwist x chi‖
+            ≤ 1 * Chebyshev.psi (x : Real) :=
+              mul_le_mul h1 h2 (norm_nonneg _) (by norm_num)
+          _ = Chebyshev.psi (x : Real) := by ring
+    _ = ((Finset.univ.erase (1 : DirichletCharacter Complex q)).card : Real)
+          * Chebyshev.psi (x : Real) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (Nat.totient q : Real) * Chebyshev.psi (x : Real) := by
+        apply mul_le_mul_of_nonneg_right _ hpsi
+        have hle : (Finset.univ.erase (1 : DirichletCharacter Complex q)).card
+            ≤ Fintype.card (DirichletCharacter Complex q) := by
+          rw [← Finset.card_univ]
+          exact Finset.card_erase_le
+        calc ((Finset.univ.erase (1 : DirichletCharacter Complex q)).card : Real)
+            ≤ (Fintype.card (DirichletCharacter Complex q) : Real) := by exact_mod_cast hle
+          _ = (Nat.totient q : Real) := hcardφ
+
 end GoldbachAP
