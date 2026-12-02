@@ -2149,3 +2149,40 @@ theorem goldbach_large_even_of_threshold (N0 : Nat) (hN0 : 2 ≤ N0)
 这一轮没有提高任何数字，但把最后一个硬编码的常数变成了参数。
 现在整个链条里**没有任何一个"魔法数字"是埋在证明内部的**：`c`、`N0`、`eps`、`δ`、`Q`、`series`
 六个自由度全部要么参数化、要么固定且有定理支撑。
+### 第 15 轮（轨道 ② 收尾）：`eps` 终于有了来源
+
+```lean
+theorem hmain_of_rel_error {N : Nat} {series eps : Real}
+    (hN : 0 ≤ N) (hs : 1 ≤ series) (heps : 0 ≤ eps)
+    (h : |goldbachWeight N − N * series| ≤ eps * N) :
+    (1 − eps) * N * series ≤ goldbachWeight N
+```
+
+**做了什么**：`hmain` 里的 `eps` 此前是一个无名符号。现在它有了**自然来源**——
+major arc 的相对误差形态 `|S(N) − N·𝔖| ≤ eps·N`。
+
+推导：
+```
+S ≥ N𝔖 − eps·N        （由 |S − N𝔖| ≤ eps·N）
+  ≥ N𝔖 − eps·N𝔖      （𝔖 ≥ 1）
+  = (1 − eps)·N·𝔖
+```
+
+### 账本六字段的**来源表**（最终形态）
+
+| 字段 | 值/约束 | 来源 | 状态 |
+|---|---|---|---|
+| `Q` | `7` | 选定 | ✅ |
+| `series` | `1` | `𝔖_7 ≥ 1` | ✅ |
+| `delta` | `4C/log N` | GRH 接口 13 | ✅ |
+| `eps` | 相对误差 | **相对误差形态（本轮）** | ✅ |
+| `grh` | GRH 命题 | 四个 GRH 陈述 | ✅ |
+| `hmain` | 主项不等式 | **圆法（未形式化）** | ❌ **唯一缺口** |
+
+**除了 `hmain` 本身，六个字段全部有来源。**
+
+### 踩坑（第 15 轮）
+
+`nlinarith [hN, heps, hs]` 证不出 `(1−ε)N𝔖 ≤ N𝔖 − εN`——三变量乘积超出它的能力。
+显式走 `mul_le_mul_of_nonneg_left`：先 `N·1 ≤ N·𝔖`，再乘 `eps`，最后 `nlinarith [hmono]`。
+**教训**：涉及三个正因子的单调性，先做一次 `mul_le_mul_of_nonneg_left` 把乘积降成二元，再交给 `nlinarith`。
