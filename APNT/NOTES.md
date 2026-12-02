@@ -4755,3 +4755,44 @@ theorem desk_scan_none_provable : deskScanSnapshot.provableFromMathlib = 0 := rf
 但 `8·10⁹` 是研究台任务和服务端接口的**冻结数值**，不能改。
 
 **所以 `π²/6` 这条改进在 BMOR 这条线上到此为止。**
+---
+
+## `NonPrincipalExplicit` 的无条件上界 + `hC` 消去
+
+### 交付（**先 grep 确认无同名后写的**）
+
+```lean
+theorem equi_of_nonPrincipal {q} [NeZero q] (hchi : NonPrincipalExplicit q) :
+    EquidistributionExplicit q :=
+  equi_of_components hchi correctionExplicit_holds
+
+theorem nonPrincipal_sum_le {q} [NeZero q] (x a : Nat) :
+    ‖∑_{χ ≠ 1} χ̄(a)·ψ(x,χ)‖ ≤ φ(q)·ψ(x)
+```
+
+### `nonPrincipal_sum_le` 的意义：量化"为什么必须假设"
+
+| 量 | 值（`x = 8·10⁹`, `q = 105`） |
+|---|---|
+| 我们的无条件上界 `φ(q)·ψ(x)` | `48 × 1.3869 × 8·10⁹ ≈ 5.3·10¹¹` |
+| `NonPrincipalExplicit` 要求 `x/(2520 log x)` | `8·10⁹/57 400 ≈ 1.4·10⁵` |
+
+**差约 3.8·10⁶ 倍（6.6 个数量级）。**
+
+这不是"再优化一下"能跨过的差距：`norm_psiTwist_le_psi`（每项 `≤ ψ x`）是**逐项取模**的
+最粗估计，它完全丢掉了特征之间的**相消**。而 `NonPrincipalExplicit` 的本质正是相消。
+
+**所以 `NonPrincipalExplicit` 必须作为假设**——这是现在有数字支撑的判断，不是感觉。
+
+### `equi_of_nonPrincipal` 的作用
+
+`equi_of_components` 原本要 `hchi` + `hC : CorrectionExplicit` 两样；
+`correctionExplicit_holds` 已证后者，所以现在只需一样。
+
+### 本轮的方法修正
+
+第 79 轮我又重复造了一个已存在的定理（`bmor_of_two_components`）。
+**本轮动手前先 `Select-String` 了 `equi` / `nonPrincipal` 两个前缀**，确认
+`equi_of_nonPrincipal` 与 `nonPrincipal_sum_le` 都不存在，才写。
+
+两次编译，两次通过，零重复。
