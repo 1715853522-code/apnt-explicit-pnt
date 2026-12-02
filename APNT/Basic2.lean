@@ -6226,4 +6226,12 @@ theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36 := by
   rw [hpow] at hp
   linarith
 
+
+/-- 数值段的对数界：`8·10⁹ ≤ x ≤ 2.1·10¹⁵ ⇒ log x ≤ 36`。 -/
+theorem log_le_thirtysix {x : Real} (hx : 8000000000 ≤ x) (hX : x ≤ 2100000000000000) :
+    Real.log x ≤ 36 := by
+  have hxpos : (0 : Real) < x := by linarith
+  rw [Real.log_le_iff_le_exp hxpos]
+  linarith [exp_thirtysix_gt]
+
 end GoldbachAP
