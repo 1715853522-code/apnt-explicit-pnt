@@ -91,3 +91,20 @@
 
 注：文件里另有 17 条结构/非命题定义（DeskLedger、TaskMeta、psiAP 等），
 #print axioms 对非命题不适用，故未纳入上述 155 条计数。
+## 全量审计（Round 10 / 新目标第 10 轮）
+
+    sorry 出现次数           0
+    Prop := True 出现次数     0
+    axiom 关键字             0
+    admit                    0
+    guard.py                 GUARD OK
+    远端 vs 本地（3 文件）     字节数全部一致
+    MANIFEST 数字 vs 实际      行数 4910 = 4910，声明 262 = 262
+
+    #print axioms（262 条声明）：
+      216 条仅 [propext, Classical.choice, Quot.sound]
+        0 条非标准公理
+       46 条不依赖任何公理（rfl / decide 类）
+
+注：脚本用 `Select-String 'error'` 统计报错时会命中两个**定理名**（`psiAP_error_eventually`、
+`explicit_formula_error_bound`），属误报；实际编译 exit 0。
