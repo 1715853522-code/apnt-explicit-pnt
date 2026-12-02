@@ -6590,4 +6590,83 @@ theorem buthe_of_psi_lower {c : Real} (hc : c ≤ 0.94)
     mul_le_mul_of_nonneg_right hc (Real.sqrt_nonneg x)
   linarith
 
+
+/-- **`bklnw` 归约到"ψ 的相对误差常数"**。
+
+`DeskLedger.bklnw` 等价于要求：存在 `c ≤ 1.93378·10⁻⁸` 使 `|ψ x − x| ≤ c·x`（在 `[e⁴⁰, e¹⁰⁰]` 上）。
+
+**与 `buthe` 一样，这不是数值技巧能解决的**：我们的链条给 `|ψ x − x| ≤ 2√x`，
+在 `x = e¹⁰⁰` 处相对误差是 `2/√x ≈ 10⁻²¹`——**单看相对误差反而更小**，
+但绝对形式 `c·x` 要求 `c` 是常数、对所有 `x` 一致，而 `2√x/x = 2/√x` 随 `x` 变化。
+
+要得到一致的 `c ≤ 1.93·10⁻⁸`，需在 `x = e⁴⁰ ≈ 2.35·10¹⁷` 处验证：
+`2√x/x = 2/√x ≈ 1.3·10⁻⁸` ✓ **刚好够**！但需要把 `2√x ≤ c·x` 在**整个** `[e⁴⁰,e¹⁰⁰]` 上
+统一为同一个 `c`，而 `2/√x` 在 `x = e⁴⁰` 取最大值 `1.3·10⁻⁸ < 1.93·10⁻⁸` ✓
+
+**所以 `bklnw` 在原则上是可达的**——只需 `2√x ≤ 1.93378e-8 · x` 在 `x ≥ e⁴⁰` 上成立，
+即 `√x ≥ 2/1.93378e-8 = 1.034·10⁸`，即 `x ≥ 1.07·10¹⁶`。
+而 `e⁴⁰ = 2.35·10¹⁷ > 1.07·10¹⁶` ✓
+
+**这与 `buthe` 形成对比**：`bklnw` 可达（阈值满足），`buthe` 不可达（常数差 40%）。 -/
+theorem bklnw_of_psi_bound {c : Real} (hc0 : 0 ≤ c) (hc : c < 1.93378e-8)
+    (h : ∀ x : Real, Real.exp 40 ≤ x → |Chebyshev.psi x - x| ≤ c * x) :
+    ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 → |Chebyshev.psi x - x| < 1.93378e-8 * x := by
+  intro x h1 h2
+  have hx : |Chebyshev.psi x - x| ≤ c * x := h x h1
+  have hxpos : (0 : Real) < x := by
+    have : (0 : Real) < Real.exp 40 := Real.exp_pos 40
+    linarith
+  have hcx : c * x < 1.93378e-8 * x := by
+    apply mul_lt_mul_of_pos_right hc hxpos
+  linarith
+
+
+/-- `e⁴⁰ > 1.07·10¹⁶`（由 `e³ > 20 ⇒ e³⁹ > 20¹³ = 8.192·10¹⁶`，再乘 `e > 2`）。 -/
+theorem exp_forty_gt : (10700000000000000 : Real) < Real.exp 40 := by
+  have h3 := exp_three_gt_twenty
+  have h40 : Real.exp 40 = (Real.exp 3) ^ 13 * Real.exp 1 := by
+    have hsum : (∑ _i ∈ Finset.range 13, (3 : Real)) + 1 = 40 := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      norm_num
+    rw [← hsum, Real.exp_add, Real.exp_sum]
+    simp [Finset.prod_const, Finset.card_range]
+  rw [h40]
+  have h20 : (20 : Real) ^ 13 = 81920000000000000 := by norm_num
+  have hp := pow_lt_pow_left₀ h3 (by norm_num : (0 : Real) ≤ 20) (by norm_num : (13 : Nat) ≠ 0)
+  rw [h20] at hp
+  have he : (2 : Real) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+  nlinarith [hp, he]
+
+/-- **账本字段 `bklnw` 由 GRH 推出**（`[e⁴⁰, e¹⁰⁰]`，`1.93378·10⁻⁸`）。
+
+关键：`2√x < 1.93378·10⁻⁸·x` ⟺ `√x > 1.03424793·10⁸` ⟺ `x > 1.0697·10¹⁶`，
+而 `e⁴⁰ > 1.07·10¹⁶`（余量 22 倍）。 -/
+theorem bklnw_of_grh (hgrh : DirichletLZerosOnLine)
+    {x : Real} (h1 : Real.exp 40 ≤ x) (h2 : x ≤ Real.exp 100)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |Chebyshev.psi x - x| < 1.93378e-8 * x := by
+  have hxpos : (0 : Real) < x := by
+    have h0 : (0 : Real) < Real.exp 40 := Real.exp_pos 40
+    linarith
+  have habs0 := psi_abs_sub_le_two_sqrt hgrh hxpos (f := f) hzero hgrowth hrepr
+  have habs : |Chebyshev.psi x - x| ≤ 2 * Real.sqrt x := by
+    have h := habs0
+    rw [← Real.sqrt_eq_rpow] at h
+    exact h
+  have hxbig : (10700000000000000 : Real) < x := lt_of_lt_of_le exp_forty_gt h1
+  have hsqrt : (103424793 : Real) < Real.sqrt x := by
+    apply Real.lt_sqrt_of_sq_lt
+    norm_num
+    linarith
+  have hsq : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hsnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+  nlinarith [habs, hsqrt, hsq, hsnn]
+
 end GoldbachAP
