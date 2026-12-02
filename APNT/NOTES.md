@@ -3790,3 +3790,25 @@ theorem bmor_of_grh_interface
 要推 `2.7182818283^36 > 2.1·10¹⁵` 需要大数幂的精确计算。
 
 **这是下一轮的工作。**
+### `e³ > 20` 与 `e³⁶ > 2.1·10¹⁵`
+
+```lean
+theorem exp_three_gt_twenty : (20 : Real) < Real.exp 3
+theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36
+```
+
+**这是 `hbound` 第二段（数值段）所需的关键数值事实**：
+
+- `e³ > 20` 由 `Real.exp_one_gt_d9`（`e > 2.7182818283`）立方而来；
+- `e³⁶ = (e³)¹² > 20¹² = 4.096·10¹⁵ > 2.1·10¹⁵`。
+
+于是 `x ≤ 2.1·10¹⁵ ⇒ x < e³⁶ ⇒ log x < 36`。
+
+### 踩坑（两个 API 陷阱）
+
+1. **`Real.exp_nat_mul` 的参数顺序**：我先后猜了 `(n, x)` 和 `(x, n)`，两次都错。
+   最终改用 `Real.exp_add`（对 `e³`）与 `Real.exp_sum`（对 `e³⁶`），**完全绕开它**；
+2. `Real.exp_sum` 需要先把 `∑ _ ∈ range 12, 3` 算成 `36`（`sum_const` + `nsmul_eq_mul`），
+   再用 `Finset.prod_const` 把 `∏ exp 3` 变成 `(exp 3)^12`。
+
+**教训**：不确定参数顺序的引理，与其猜两次，不如换成行为明确的等价引理。
