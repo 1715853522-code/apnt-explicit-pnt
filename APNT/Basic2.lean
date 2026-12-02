@@ -6669,4 +6669,62 @@ theorem bklnw_of_grh (hgrh : DirichletLZerosOnLine)
   have hsnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
   nlinarith [habs, hsqrt, hsq, hsnn]
 
+
+/-- `bklnw` 由"`ψ` 的 `2√x` 界"直接推出（不需零点集，只要界本身）。 -/
+theorem bklnw_of_psi_root_bound
+    (h : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| ≤ 2 * Real.sqrt x) :
+    ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| < 1.93378e-8 * x := by
+  intro x h1 h2
+  have hxpos : (0 : Real) < x := by
+    have h0 : (0 : Real) < Real.exp 40 := Real.exp_pos 40
+    linarith
+  have habs := h x h1 h2
+  have hxbig : (10700000000000000 : Real) < x := lt_of_lt_of_le exp_forty_gt h1
+  have hsqrt : (103424793 : Real) < Real.sqrt x := by
+    apply Real.lt_sqrt_of_sq_lt
+    norm_num
+    linarith
+  have hsq : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hsnn : (0 : Real) ≤ Real.sqrt x := Real.sqrt_nonneg x
+  nlinarith [habs, hsqrt, hsq, hsnn]
+
+/-- **账本的最终形态**：`DeskLedger` 只需 **3 个假设**。
+
+| 输入 | 内容 |
+|---|---|
+| `hpsi` | `ψ(x;q,a) − x/φ(q)` 的 `2√x` 界（GRH + 显式公式） |
+| `hpsirel` | `ψ x − x` 的 `2√x` 界（GRH + 显式公式，一元版） |
+| `hbuthe` | Büthe 型 `x − 0.94√x` 下界（**唯一无法从 GRH 链条导出的**） |
+
+其余三条逐类字段（`deviations`、`small`、`lowRange`）与 `bklnw` **全部由前两条导出**。 -/
+theorem deskLedger_of_grh_final
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real))
+    (hpsirel : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| ≤ 2 * Real.sqrt x)
+    (hbuthe : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x) :
+    DeskLedger where
+  buthe := hbuthe
+  bklnw := bklnw_of_psi_root_bound hpsirel
+  deviations := by
+    intro q a x hq hq' ha hcop hx
+    exact deviations_of_grh (fun q a x h1 h2 h3 h4 h5 =>
+      hpsi q a x (by omega) h2 h3 h4 (by
+        have hc : (8 : Real) * 10 ^ (9 : Nat) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+        linarith))
+      q a x hq hq' ha hcop hx
+  small := by
+    intro q a x hq hq' ha hcop hx
+    exact small_of_grh (fun q a x h1 h2 h3 h4 h5 => hpsi q a x (by omega) (by omega) h3 h4 h5)
+      q a x hq hq' ha hcop hx
+  lowRange := by
+    intro q a x hq hq' ha hcop hx hx2
+    exact lowRange_of_grh hpsi q a x hq hq' ha hcop hx hx2
+
 end GoldbachAP
