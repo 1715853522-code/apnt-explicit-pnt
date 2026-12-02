@@ -5476,4 +5476,31 @@ theorem goldbach_lower_quarter_zeros (hgrh : DirichletLZerosOnLine)
   goldbach_lower_of_zero_count hgrh chi hN hN2 S f N1 (by norm_num) (by norm_num) hC
     hzero hcard htail hrepr (count_condition_of_sixteen hcount) hminor
 
+
+/-- **GRH 接口 24**：去掉 `hzero` 里的"在临界带内"这一假设。
+
+此前 `goldbach_lower_quarter_zeros` 要求每个零点同时满足 `0 < re`、`re < 1`、`L = 0`。
+本定理说明：**只需要 `0 < re` 与 `L = 0`**——`re < 1` 可由 GRH（`re = 1/2`）
+与 `re ≥ 1` 处的非零性（Mathlib `LFunction_ne_zero_of_one_le_re`）自动得到。 -/
+theorem zero_re_eq_half_of_pos (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (hz : DirichletCharacter.LFunction chi rho = 0)
+    (hpole : chi ≠ 1 ∨ rho ≠ 1) :
+    rho.re = 1 / 2 := by
+  by_cases hlt : rho.re < 1
+  · exact hgrh N chi rho h0 hlt hz
+  · push_neg at hlt
+    exact absurd hz (DirichletCharacter.LFunction_ne_zero_of_one_le_re (χ := chi) (s := rho) hpole hlt)
+
+/-- **推论**：在 GRH 下，"`L = 0` 且 `0 < re`"自动给出 `0 < re < 1`。 -/
+theorem zero_in_strip_of_pos (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (hz : DirichletCharacter.LFunction chi rho = 0)
+    (hpole : chi ≠ 1 ∨ rho ≠ 1) :
+    0 < rho.re ∧ rho.re < 1 := by
+  have h := zero_re_eq_half_of_pos hgrh chi h0 hz hpole
+  constructor
+  · linarith
+  · rw [h]; norm_num
+
 end GoldbachAP
