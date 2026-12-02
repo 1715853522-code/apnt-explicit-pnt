@@ -6910,4 +6910,45 @@ theorem psi_abs_sub_le_pi_sqrt' (hgrh : DirichletLZerosOnLine)
     exact ⟨h1, h2, hL k⟩
   exact psi_abs_sub_le_pi_sqrt hgrh hx f hzero hgrowth hrepr
 
+
+/-- **`ψ(x;q,a)` 的 `π²/6` 型界**（A 线的常数改进传播到 C 线）。
+
+此前 `psiAP_abs_le_two_sqrt` 给 `2√x`；这里降到 `(π²/6)√x ≈ 1.645√x`。 -/
+theorem psiAP_abs_le_pi_sqrt (hgrh : DirichletLZerosOnLine)
+    {q a x : Nat} (hx : 8000000000 ≤ x)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ (Real.pi ^ 2 / 6) * (x : Real) ^ (1 / 2 : Real) := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have : 0 < x := by omega
+    exact_mod_cast this
+  have hb := zero_sum_norm_bounded_pi hgrh (1 : DirichletCharacter Complex 1) f hxpos hzero hgrowth
+  calc |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := hrepr
+    _ ≤ (Real.pi ^ 2 / 6) * (x : Real) ^ (1 / 2 : Real) := hb
+
+/-- **`ψ(x;q,a)` 的显式双侧界**：`x/φ(q) ± (π²/6)√x`。
+
+这是 `psiAP` 第一次有**下界**——此前只有 `psiAP_le_psi`（上界）。 -/
+theorem psiAP_two_sided_pi (hgrh : DirichletLZerosOnLine)
+    {q a x : Nat} (hx : 8000000000 ≤ x)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    (x : Real) / (Nat.totient q : Real) - (Real.pi ^ 2 / 6) * (x : Real) ^ (1 / 2 : Real)
+        ≤ psiAP x q a ∧
+      psiAP x q a
+        ≤ (x : Real) / (Nat.totient q : Real) + (Real.pi ^ 2 / 6) * (x : Real) ^ (1 / 2 : Real) := by
+  have h := psiAP_abs_le_pi_sqrt hgrh hx (f := f) hzero hgrowth hrepr
+  obtain ⟨hlo, hhi⟩ := abs_le.mp h
+  constructor <;> linarith
+
 end GoldbachAP
