@@ -5375,4 +5375,40 @@ theorem zero_sum_norm_bounded (hgrh : DirichletLZerosOnLine)
     _ ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + 2) := by
         apply mul_le_mul_of_nonneg_left hbound hxnn
 
+
+/-- **GRH 接口 23**：从"零点计数条件"到"相对误差"。
+
+若近零点个数 `N1` 满足 `4·N1 + 2 ≤ eps·x^(1/2)`，且显式公式把 `|S(N) − N|`
+控制在零点和的模长内，则 `|S(N) − N| ≤ eps·x`。
+
+**这是 `goldbach_final` 第 2 项输入的具体来源**：
+它把一个抽象的 `eps` 变成关于 `N1` 的**可检验计数条件**。 -/
+theorem rel_error_of_zero_count (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x) (N1 : Nat)
+    {eps : Real} (heps : 0 ≤ eps)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ 2)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖)
+    (hcount : 4 * (N1 : Real) + 2 ≤ eps * x ^ (1 / 2 : Real)) :
+    |(goldbachWeight N : Real) - (N : Real)| ≤ eps * x := by
+  have hb := zero_sum_norm_bounded hgrh chi S f hx N1 hzero hcard htail
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  have hcount' : x ^ (1 / 2 : Real) * (4 * (N1 : Real) + 2) ≤ x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real)) :=
+    mul_le_mul_of_nonneg_left hcount hxnn
+  have hsq : x ^ (1 / 2 : Real) * x ^ (1 / 2 : Real) = x := by
+    rw [← Real.rpow_add hx]
+    norm_num
+  calc |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := hrepr
+    _ ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + 2) := hb
+    _ ≤ x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real)) := hcount'
+    _ = eps * x := by
+        have hre : x ^ (1 / 2 : Real) * (eps * x ^ (1 / 2 : Real))
+            = eps * (x ^ (1 / 2 : Real) * x ^ (1 / 2 : Real)) := by ring
+        rw [hre, hsq]
+
 end GoldbachAP
