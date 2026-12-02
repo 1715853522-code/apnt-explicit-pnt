@@ -2063,3 +2063,30 @@ theorem goldbach_lower_half_inputs (hgrh) (hN : Even N) (hN2 : 2 ≤ N) {eps C :
 **注意**：`c = 1/2` 不是最优——真实情形 `𝔖 ≈ 1.32`、`eps, δ` 都可远小于 `1/4`，
 所以理论 `c` 可以接近 `1.32·(log N)⁻⁰`。本轮只是给出**第一个显式可取的值**，
 后续轮次可以继续收紧 `eps`/`δ` 的上界从而提高 `c`。
+### 第 12 轮（轨道 ③）：`c` 参数化，`1/2 → 3/4`
+
+```lean
+theorem goldbach_lower_c_inputs (hgrh) (hN : Even N) (hN2 : 2 ≤ N) {eps C c : Real}
+    (hC : 0 ≤ C) (hbudget : eps + 4*C/log N ≤ 1 - c)
+    (hmain : (1 - eps) * N * 1 - (4*C/log N) * N ≤ goldbachWeight N) :
+    c * N / (log N)^2 ≤ goldbachRep N
+
+theorem goldbach_lower_three_quarters (hgrh) … (heps : eps ≤ 1/8) (hlogC : 32*C ≤ log N) :
+    (3/4) * N / (log N)^2 ≤ goldbachRep N
+```
+
+### 数值档位表
+
+| `c` | `eps ≤` | `4C/log N ≤` | 等价条件 |
+|---|---|---|---|
+| 1/2 | 1/4 | 1/4 | `16C ≤ log N` |
+| **3/4** | **1/8** | **1/8** | **`32C ≤ log N`** |
+| 7/8 | 1/16 | 1/16 | `64C ≤ log N` |
+| 15/16 | 1/32 | 1/32 | `128C ≤ log N` |
+
+**每一档都只是代入 `goldbach_lower_c_inputs` 的 `hbudget`**，不必重证一遍。
+
+### 自检
+
+这一轮把"收紧 `c`"从"重写一条定理"变成"代入一次参数"——这是轨道 ③ 的**方法论改进**，
+比单纯提高一个数字更重要。下一档 `c = 7/8` 只需再加一条三行定理。
