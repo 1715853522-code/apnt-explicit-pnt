@@ -4993,3 +4993,66 @@ theorem deskLedger_of_ef_buthe (hgrh) (hEF) (hpsirel) (hbuthe) : DeskLedger
 
 **`deskLedger_of_ef_buthe` 与 `bmor_of_pi_sqrt` 共用同一个 `hEF`**——
 一次提供显式公式结构，可以同时喂 `BMORExplicit` 和 `DeskLedger`。
+---
+
+# M1–M4 里程碑表
+
+| 里程碑 | 交付物 | 完成度 | 下一动作 |
+|---|---|---|---|
+| **M1** 圆法接口 | `CircleMethodSplit` / `goldbachWeight_lower_of_split` / `goldbachWeight_pos_of_split` / `exists_prime_pair_of_split` | **90%** | 补 `majorArc_main_term` 的 840 数值实例 |
+| **M2** minor 预算 | `goldbachWeight_lower_of_minor_budget`（`M` 参数化，与 `c·N/log²N` 对接） | **30%** | Parseval 路线把 `M` 具体成 `C·N·log N`（350–600 行） |
+| **M3** 例外计数 | — | **10%** | **先改 `goldbachException` 为「偶数 N」**（见下） |
+| **M4** 合成 | — | **0%** | 依赖 M1–M3 |
+
+## M1 交付（本轮，已编译）
+
+```lean
+theorem goldbachWeight_pos_of_split (h : CircleMethodSplit N)
+    (hmain : (1−ε)·N·𝔖_Q(N) ≤ h.major) (hminor : −M ≤ h.minor)
+    (hM : M < (1−ε)·N·𝔖_Q(N)) : 0 < goldbachWeight N
+
+theorem exists_prime_pair_of_split … (hbridge) : 0 < goldbachRep N
+```
+
+**圆法骨架的第一个实质产出**：分解 + 主项正 + minor 小于主项 ⟹ 表示数为正。
+
+## M2 交付（本轮，已编译）
+
+```lean
+theorem goldbachWeight_lower_of_minor_budget (h : CircleMethodSplit N)
+    (hmain : (1−ε)·N·𝔖_Q(N) ≤ h.major) (hminor : −M ≤ h.minor)
+    (hM : M ≤ (1−ε)·N·𝔖_Q(N) − c·N/(log N)²) :
+    c·N/(log N)² ≤ goldbachWeight N
+```
+
+`M` 作为**显式参数**；将来补上 minor arc 真估计只需替换 `hM` 一条假设。
+
+## 两路侦察汇总
+
+| 路 | 结论 | 采纳 |
+|---|---|---|
+| **A** `mathlib-scout` | Mathlib **有 Fourier 骨干**：`fourier`/`fourierCoeff`/`orthonormal_fourier`/两个 Parseval 版本/`ZMod.dft`/`AddChar.sum_mulShift`/Gauss 和全套/Dirichlet 正交性 | ✅ |
+| **A** | **无**：大筛、Weyl 和、Vinogradov 中值、van der Corput、第二中值定理 | ✅ 边界 |
+| **B** `math-route` | **题面的对象搞错了**：`∫_𝔪|S|³ ≪ N²/log³N` 服务**三素数**；Goldbach 的 minor 是 `∫_𝔪 S²e(−Nα)`，由 `∫_𝔪|S|²` 控制 | ✅ **关键纠正** |
+| **B** | Hölder 换算损失 `N^{1/3}`：`∫_𝔪|S|² ≤ N^{4/3}/log²N`，比 `N/log²N` 大 `N^{1/3}` | ✅ |
+| **B** | Parseval 只给 `C·N·log N`（差一个 log）；测度×最大模给 `C²|𝔪|N²`（差一个 N） | ✅ |
+| **B** | 真实门槛是 `Θ(N)`（`𝔖(N) ≥ 2C₂ = 1.3203`），不是 `N/log²N` | ✅ |
+| **B** | 今天唯一能闭环：`M` 参数化 + 接口（**本轮已做**） | ✅ |
+
+### M3 的前置修正（B 路 Q3，**必须先做**）
+
+`goldbachException X = #{N ≤ X : r(N) = 0}` 若**不限定偶数**，奇数 N 几乎全被计入：
+
+```
+#{N ≤ X : r(N)=0} ≥ X/2 − O(X^{1/2}log X) ≫ X/log X
+```
+
+**所以 `exception_count_le` 必须改成「偶数 N」版本**，否则断言为假。
+
+另外：`Λ(p^k) > 0`，`r(N) > 0` 只说明 `N` 是两个**素数幂**之和；
+要真正的素数对需换 `θ` 权重或显式验小范围。
+
+## 下一步（M2 继续）
+
+按 B 路推荐第 2 条：做 (ii) Parseval 路线，把 `M` 具体成 `C·N·log N`（350–600 行）。
+即使不够，也把"未知 M"变成"一个 `log` 因子的缺口"——可量化、可验收。
