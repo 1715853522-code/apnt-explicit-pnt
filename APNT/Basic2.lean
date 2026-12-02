@@ -5944,4 +5944,25 @@ theorem near_filter_empty {n : Nat} (im : Fin n → Real)
   have h := one_le_abs_im_of_growth im hgrowth k
   linarith
 
+
+/-- **GRH 接口 43**：接口 21 的两个假设（`hcard`、`htail`）**都由 `hgrowth` 导出**。
+
+于是接口 21 从此不需要任何计数假设——增长条件一个就够。 -/
+theorem zero_sum_inv_bounded_of_growth {n : Nat} (im : Fin n → Real) (N1 : Nat)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    ∑ k ∈ (Finset.univ : Finset (Fin n)), 1 / (1 / 4 + (im k) ^ 2)
+      ≤ 4 * (N1 : Real) + 2 := by
+  have hcard : (Finset.univ.filter (fun k : Fin n => |im k| < 1)).card ≤ N1 := by
+    rw [near_filter_empty im hgrowth]
+    simp
+  have hfilter : Finset.univ.filter (fun k : Fin n => ¬ |im k| < 1) = Finset.univ := by
+    apply Finset.filter_true_of_mem
+    intro k _
+    have h := one_le_abs_im_of_growth im hgrowth k
+    linarith
+  have htail : ∑ k ∈ Finset.univ.filter (fun k : Fin n => ¬ |im k| < 1), 1 / (im k) ^ 2 ≤ 2 := by
+    rw [hfilter]
+    exact tail_sum_le_two im hgrowth
+  exact zero_sum_inv_bounded (Finset.univ : Finset (Fin n)) im N1 hcard htail
+
 end GoldbachAP
