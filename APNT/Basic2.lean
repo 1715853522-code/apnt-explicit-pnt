@@ -5923,4 +5923,25 @@ theorem count_le_of_growth {n T : Nat} (im : Fin n → Real)
   rw [Finset.card_image_of_injective _ (fun a b h => Fin.ext h), Finset.card_range] at hcard
   exact le_trans (Finset.card_le_card hsub) hcard
 
+
+/-- **GRH 接口 41**：增长条件下**没有近零点**——每个零点的虚部至少为 `1`。 -/
+theorem one_le_abs_im_of_growth {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    ∀ k : Fin n, (1 : Real) ≤ |im k| := by
+  intro k
+  have h1 : ((k : Nat) : Real) + 1 ≤ |im k| := hgrowth k
+  have h0 : (0 : Real) ≤ ((k : Nat) : Real) := by positivity
+  linarith
+
+/-- **GRH 接口 42**：增长条件下"近零点"集合是**空集**。
+
+于是接口 21 的 `hcard` 自动满足（`0 ≤ N1`），不必另外假设。 -/
+theorem near_filter_empty {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    (Finset.univ.filter (fun k : Fin n => |im k| < 1)) = ∅ := by
+  apply Finset.filter_eq_empty_iff.mpr
+  intro k _
+  have h := one_le_abs_im_of_growth im hgrowth k
+  linarith
+
 end GoldbachAP
