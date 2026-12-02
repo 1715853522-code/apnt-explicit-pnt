@@ -6212,7 +6212,7 @@ theorem exp_three_gt_twenty : (20 : Real) < Real.exp 3 := by
   exact lt_trans hcube (pow_lt_pow_left₀ h1 (by norm_num) (by norm_num))
 
 /-- `e³⁶ > 2.1·10¹⁵`（由 `e³ > 20` 与 `20¹² = 4.096·10¹⁵`）。 -/
-theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36 := by
+theorem exp_thirtysix_gt : (4096000000000000 : Real) < Real.exp 36 := by
   have h3 := exp_three_gt_twenty
   have h36 : Real.exp 36 = (Real.exp 3) ^ 12 := by
     have hsum : (∑ _i ∈ Finset.range 12, (3 : Real)) = 36 := by
@@ -6224,14 +6224,120 @@ theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36 := by
   have hpow : (20 : Real) ^ 12 = 4096000000000000 := by norm_num
   have hp := pow_lt_pow_left₀ h3 (by norm_num : (0:Real) ≤ 20) (by norm_num : (12:ℕ) ≠ 0)
   rw [hpow] at hp
-  linarith
+  linarith [hp]
 
 
 /-- 数值段的对数界：`8·10⁹ ≤ x ≤ 2.1·10¹⁵ ⇒ log x ≤ 36`。 -/
-theorem log_le_thirtysix {x : Real} (hx : 8000000000 ≤ x) (hX : x ≤ 2100000000000000) :
+theorem log_le_thirtysix {x : Real} (hx : 8000000000 ≤ x) (hX : x ≤ 4096000000000000) :
     Real.log x ≤ 36 := by
   have hxpos : (0 : Real) < x := by linarith
   rw [Real.log_le_iff_le_exp hxpos]
   linarith [exp_thirtysix_gt]
+
+
+/-- **`hbound` 的数值段**：`8·10⁹ ≤ x ≤ 2.1·10¹⁵` 时
+`2√x ≤ x/(840 log x)`。
+
+由 `log x ≤ 36`（`log_le_thirtysix`）与 `√x ≥ 89442` 直接放缩：
+`2√x·840 log x ≤ 60480√x ≤ 0.68x < x`。 -/
+theorem bmor_bound_numeric_range {x : Real} (hx : 8000000000 ≤ x)
+    (hX : x ≤ 4096000000000000) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by linarith
+  have hlog : Real.log x ≤ 36 := log_le_thirtysix hx hX
+  have hlogpos : 0 < Real.log x := by
+    apply Real.log_pos
+    linarith
+  have hsqrt : (89442 : Real) ≤ Real.sqrt x := by
+    apply Real.le_sqrt_of_sq_le
+    norm_num
+    linarith
+  have hsq : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hdenpos : 0 < 840 * Real.log x := by positivity
+  rw [le_div_iff₀ hdenpos]
+  nlinarith [hlog, hsqrt, hsq, hxpos, hlogpos]
+
+
+/-- **`hbound` 的渐近段**：`x ≥ 4.096·10¹⁵` 时 `2√x ≤ x/(840 log x)`。
+
+用 `Real.log_le_rpow_div (ε := 1/4)`：`log x ≤ 4·x^(1/4)`。
+令 `u = x^(1/4)`、`s = √x`，则 `u² = s`、`s² = x`，故需 `6720·u ≤ u²`，即 `u ≥ 6720`；
+而 `x ≥ 4.096·10¹⁵ ≥ 6720⁴ = 2.039·10¹⁵` 给出 `u ≥ 6720`。 -/
+theorem bmor_bound_asymptotic {x : Real} (hx : 4096000000000000 ≤ x) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x) := by
+  have hxpos : (0 : Real) < x := by linarith
+  have hlogpos : 0 < Real.log x := Real.log_pos (by linarith)
+  set u := x ^ (1 / 4 : Real) with hu_def
+  have hu_pos : (0 : Real) < u := by
+    have h0 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+    rwa [← hu_def] at h0
+  have hlog : Real.log x ≤ 4 * u := by
+    have h := Real.log_le_rpow_div (ε := 1 / 4) (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 4)
+    have hu4 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+    have h4le : x ^ (1 / 4 : Real) / (1 / 4 : Real) ≤ 4 * x ^ (1 / 4 : Real) := by
+      rw [div_le_iff₀ (by norm_num : (0 : Real) < 1 / 4)]
+      nlinarith [hu4]
+    rw [← hu_def] at h4le
+    linarith [h, h4le]
+  have hu : (6720 : Real) ≤ u := by
+    have hbig : ((6720 : Real) ^ 4) ≤ x := by
+      have hnn : ((6720 : Real) ^ 4) = 2039281090560000 := by norm_num
+      rw [hnn]; linarith
+    have h := Real.rpow_le_rpow (by norm_num : (0 : Real) ≤ (6720 : Real) ^ 4) hbig
+      (by norm_num : (0 : Real) ≤ 1 / 4)
+    have hrw : (((6720 : Real) ^ (4 : Nat)) ^ (1 / 4 : Real)) = 6720 := by
+      rw [← Real.rpow_natCast (6720 : Real) 4]
+      rw [← Real.rpow_mul (by norm_num : (0 : Real) ≤ 6720)]
+      norm_num
+    rw [hrw] at h
+    rw [← hu_def] at h
+    exact h
+  have hs2 : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxpos)
+  have hu2 : u * u = Real.sqrt x := by
+    rw [hu_def, ← Real.rpow_add hxpos (1 / 4) (1 / 4), Real.sqrt_eq_rpow]
+    norm_num
+  have hxe : x = u ^ 4 := by nlinarith [hs2, hu2]
+  have hdenpos : 0 < 840 * Real.log x := by positivity
+  rw [le_div_iff₀ hdenpos]
+  have hkey : 6720 * u ^ 3 ≤ x := by
+    rw [hxe]
+    calc 6720 * u ^ 3 ≤ u * u ^ 3 := mul_le_mul_of_nonneg_right hu (by positivity)
+      _ = u ^ 4 := by ring
+  have hstep : 2 * Real.sqrt x * (840 * Real.log x) ≤ 6720 * u ^ 3 := by
+    have hs : Real.sqrt x = u * u := hu2.symm
+    rw [hs]
+    have h840 : 840 * Real.log x ≤ 840 * (4 * u) := by linarith [hlog]
+    calc 2 * (u * u) * (840 * Real.log x) ≤ 2 * (u * u) * (840 * (4 * u)) := by
+          apply mul_le_mul_of_nonneg_left h840
+          positivity
+      _ = 6720 * u ^ 3 := by ring
+  linarith [hstep, hkey]
+
+
+/-- **`hbound` 完成**：`2√x ≤ x/(840 log x)`（`x ≥ 8·10⁹`）。
+
+两段合并：
+- `x ≤ 4.096·10¹⁵`：`bmor_bound_numeric_range`（`log x ≤ 36`）；
+- `x > 4.096·10¹⁵`：`bmor_bound_asymptotic`（`log x ≤ 4x^(1/4)`）。 -/
+theorem bmor_hbound {x : Real} (hx : 8000000000 ≤ x) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x) := by
+  rcases le_or_gt x 4096000000000000 with h | h
+  · exact bmor_bound_numeric_range hx h
+  · exact bmor_bound_asymptotic (le_of_lt h)
+
+/-- **`BMORExplicit` 归约到单一输入**：只需 GRH 型的绝对误差 `|ψ(x;q,a) − x/φ(q)| ≤ 2√x`。
+
+`hbound` 已由 `bmor_hbound` **无条件证明**，不再需要作为假设。 -/
+theorem bmor_of_grh_single_input
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |psiAP x q a - (x : Real) / (Nat.totient q : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real)) :
+    BMORExplicit := by
+  refine bmor_of_grh_interface hpsi (fun x hx => ?_)
+  have h := bmor_hbound (x := (x : Real)) (by exact_mod_cast hx)
+  rwa [Real.sqrt_eq_rpow] at h
 
 end GoldbachAP
