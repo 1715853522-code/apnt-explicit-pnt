@@ -5616,4 +5616,40 @@ theorem zero_sum_inv_le_two_of_growth {n : Nat} (im : Fin n → Real)
   have h3 : ∑ k : Fin n, 1 / (im k) ^ 2 ≤ 2 := tail_sum_le_two im hgrowth
   linarith [h2, h3]
 
+
+/-- **GRH 接口 31**：增长条件下的**整段零点和**界 `‖∑‖ ≤ 2·x^(1/2)`。
+
+与接口 22（`≤ x^(1/2)(4N1+2)`）相比：输入从"近零点计数 + 尾项和"简化为**单一增长条件**，
+输出常数从 `4N1+2` 降到 **`2`**。 -/
+theorem zero_sum_norm_bounded_growth (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {n : Nat} (f : Fin n → Complex) {x : Real} (hx : 0 < x)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction chi (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) :
+    ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ x ^ (1 / 2 : Real) * 2 := by
+  have h1 : ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ ∑ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := norm_sum_le _ _
+  have hexact : ∀ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      = x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2) := by
+    intro k
+    obtain ⟨h0, h1', hz⟩ := hzero k
+    exact norm_cpow_div_exact hgrh chi hx h0 h1' hz
+  have hfac : ∑ k : Fin n, x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2)
+      = x ^ (1 / 2 : Real) * ∑ k : Fin n, 1 / (1 / 4 + (f k).im ^ 2) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k _
+    ring
+  have hbound := zero_sum_inv_le_two_of_growth (fun k => (f k).im) hgrowth
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  calc ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖
+      ≤ ∑ k : Fin n, ‖(x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := h1
+    _ = ∑ k : Fin n, x ^ (1 / 2 : Real) / (1 / 4 + (f k).im ^ 2) :=
+        Finset.sum_congr rfl (fun k _ => hexact k)
+    _ = x ^ (1 / 2 : Real) * ∑ k : Fin n, 1 / (1 / 4 + (f k).im ^ 2) := hfac
+    _ ≤ x ^ (1 / 2 : Real) * 2 := by
+        apply mul_le_mul_of_nonneg_left hbound hxnn
+
 end GoldbachAP
