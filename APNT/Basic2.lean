@@ -6432,4 +6432,146 @@ theorem lowRange_of_grh
   have hnn : (0 : Real) ≤ (x : Real) ^ (1 / 2 : Real) := Real.rpow_nonneg (by linarith) _
   linarith
 
+
+/-- `e⁴⁵ > 20¹⁵ = 3.2768·10¹⁹`。 -/
+theorem exp_fortyfive_gt : (32768000000000000000 : Real) < Real.exp 45 := by
+  have h3 := exp_three_gt_twenty
+  have h45 : Real.exp 45 = (Real.exp 3) ^ 15 := by
+    have hsum : (∑ _i ∈ Finset.range 15, (3 : Real)) = 45 := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+      norm_num
+    rw [← hsum, Real.exp_sum]
+    simp [Finset.prod_const, Finset.card_range]
+  rw [h45]
+  have hpow : (20 : Real) ^ 15 = 32768000000000000000 := by norm_num
+  have hp := pow_lt_pow_left₀ h3 (by norm_num : (0 : Real) ≤ 20) (by norm_num : (15 : Nat) ≠ 0)
+  rw [hpow] at hp
+  linarith [hp]
+
+/-- 数值段对数界：`x ≤ 20¹⁵ ⇒ log x ≤ 45`。 -/
+theorem log_le_fortyfive {x : Real} (hx : 8000000000 ≤ x)
+    (hX : x ≤ 32768000000000000000) : Real.log x ≤ 45 := by
+  have hxpos : (0 : Real) < x := by linarith
+  rw [Real.log_le_iff_le_exp hxpos]
+  linarith [exp_fortyfive_gt]
+
+/-- **`deviations` 的数值段**：`10¹² ≤ x ≤ 20¹⁵` 时 `13440·log x ≤ √x`。 -/
+theorem dev_bound_numeric_range {x : Real} (hx : (10 : Real) ^ (12 : Nat) ≤ x)
+    (hX : x ≤ 32768000000000000000) : 13440 * Real.log x ≤ Real.sqrt x := by
+  have hxpos : (0 : Real) < x := by linarith
+  have hlog : Real.log x ≤ 45 := log_le_fortyfive (by linarith) hX
+  have hsqrt : (604800 : Real) ≤ Real.sqrt x := by
+    apply Real.le_sqrt_of_sq_le
+    norm_num
+    linarith
+  nlinarith [hlog, hsqrt]
+
+/-- **`deviations` 的渐近段**：`x ≥ 20¹⁵` 时 `13440·log x ≤ √x`。 -/
+theorem dev_bound_asymptotic {x : Real} (hx : 32768000000000000000 ≤ x) :
+    13440 * Real.log x ≤ Real.sqrt x := by
+  have hxpos : (0 : Real) < x := by linarith
+  set u := x ^ (1 / 4 : Real) with hu_def
+  have hu_pos : (0 : Real) < u := by
+    have h0 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+    rwa [← hu_def] at h0
+  have hlog : Real.log x ≤ 4 * u := by
+    have h := Real.log_le_rpow_div (ε := 1 / 4) (le_of_lt hxpos) (by norm_num : (0 : Real) < 1 / 4)
+    have hu4 : (0 : Real) < x ^ (1 / 4 : Real) := Real.rpow_pos_of_pos hxpos _
+    have h4le : x ^ (1 / 4 : Real) / (1 / 4 : Real) ≤ 4 * x ^ (1 / 4 : Real) := by
+      rw [div_le_iff₀ (by norm_num : (0 : Real) < 1 / 4)]
+      nlinarith [hu4]
+    rw [← hu_def] at h4le
+    linarith [h, h4le]
+  have hu : (53760 : Real) ≤ u := by
+    have hbig : ((53760 : Real) ^ 4) ≤ x := by
+      have hnn : ((53760 : Real) ^ 4) = 8352895346933760000 := by norm_num
+      rw [hnn]; linarith
+    have h := Real.rpow_le_rpow (by norm_num : (0 : Real) ≤ (53760 : Real) ^ 4) hbig
+      (by norm_num : (0 : Real) ≤ 1 / 4)
+    have hrw : (((53760 : Real) ^ (4 : Nat)) ^ (1 / 4 : Real)) = 53760 := by
+      rw [← Real.rpow_natCast (53760 : Real) 4]
+      rw [← Real.rpow_mul (by norm_num : (0 : Real) ≤ 53760)]
+      norm_num
+    rw [hrw] at h
+    rw [← hu_def] at h
+    exact h
+  have hu2 : u * u = Real.sqrt x := by
+    rw [hu_def, ← Real.rpow_add hxpos (1 / 4) (1 / 4), Real.sqrt_eq_rpow]
+    norm_num
+  have hmain : 13440 * Real.log x ≤ 13440 * (4 * u) := by linarith [hlog]
+  have hstep : 13440 * (4 * u) ≤ Real.sqrt x := by
+    rw [← hu2]
+    nlinarith [hu, hu_pos]
+  linarith [hmain, hstep]
+
+/-- **`deviations` 的算术部分**：`x ≥ 10¹²` 时 `13440·log x ≤ √x`。 -/
+theorem dev_hbound {x : Real} (hx : (10 : Real) ^ (12 : Nat) ≤ x) :
+    13440 * Real.log x ≤ Real.sqrt x := by
+  rcases le_or_gt x 32768000000000000000 with h | h
+  · exact dev_bound_numeric_range hx h
+  · exact dev_bound_asymptotic (le_of_lt h)
+
+/-- **账本字段 `deviations` 由 GRH 推出**（`31 ≤ q ≤ 105`，`x ≥ 10¹²`，常数 6720）。
+
+研究台任务 `L-goldbach-cut-10977f96…`（1023 分）的数值内容由 GRH 链条给出。 -/
+theorem deviations_of_grh
+    (hpsi : ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real)) :
+    ∀ (q a x : Nat), 31 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (10 : Real) ^ (12 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)|
+        ≤ (x : Real) / (6720 * Real.log (x : Real)) := by
+  intro q a x hq hq' ha hcop hx
+  refine le_trans (hpsi q a x hq hq' ha hcop hx) ?_
+  have hxpos : (0 : Real) < (x : Real) := by
+    have : (0 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+    linarith
+  have hlogpos : 0 < Real.log (x : Real) := Real.log_pos (by
+    have : (1 : Real) < (x : Real) := by
+      have : (1 : Real) < (10 : Real) ^ (12 : Nat) := by norm_num
+      linarith
+    exact this)
+  have hb := dev_hbound hx
+  have hsq : Real.sqrt (x : Real) = (x : Real) ^ (1 / 2 : Real) := Real.sqrt_eq_rpow _
+  rw [hsq] at hb
+  rw [le_div_iff₀ (by positivity : (0 : Real) < 6720 * Real.log (x : Real))]
+  have hsq2 : (x : Real) ^ (1 / 2 : Real) * (x : Real) ^ (1 / 2 : Real) = (x : Real) := by
+    rw [← Real.rpow_add hxpos]
+    norm_num
+  have hnn : (0 : Real) ≤ (x : Real) ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hxpos) _
+  nlinarith [hb, hsq2, hnn, hlogpos, hxpos]
+
+
+/-- **账本从 5 个假设降到 3 个**：`DeskLedger` 可由
+「`hpsi`（GRH 型的 `2√x` 界）+ 两条 Büthe/BKLNW 型界」构造。
+
+三个逐类字段（`deviations`、`small`、`lowRange`）**全部由 `hpsi` 推出**，
+不再需要作为独立假设。 -/
+theorem deskLedger_of_grh_and_two
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real))
+    (hbuthe : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x)
+    (hbklnw : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| < 1.93378e-8 * x) :
+    DeskLedger where
+  buthe := hbuthe
+  bklnw := hbklnw
+  deviations := by
+    intro q a x hq hq' ha hcop hx
+    exact deviations_of_grh (fun q a x h1 h2 h3 h4 h5 =>
+      hpsi q a x (by omega) h2 h3 h4 (by
+        have hc : (8 : Real) * 10 ^ (9 : Nat) ≤ (10 : Real) ^ (12 : Nat) := by norm_num
+        linarith))
+      q a x hq hq' ha hcop hx
+  small := by
+    intro q a x hq hq' ha hcop hx
+    exact small_of_grh (fun q a x h1 h2 h3 h4 h5 => hpsi q a x (by omega) (by omega) h3 h4 h5)
+      q a x hq hq' ha hcop hx
+  lowRange := by
+    intro q a x hq hq' ha hcop hx hx2
+    exact lowRange_of_grh hpsi q a x hq hq' ha hcop hx hx2
+
 end GoldbachAP
