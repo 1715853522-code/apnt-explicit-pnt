@@ -5148,4 +5148,29 @@ theorem goldbach_final (hgrh : DirichletLZerosOnLine)
   have hr : (0 : Real) < (goldbachRep N : Real) := lt_of_lt_of_le hpos hbound
   exact exists_prime_pair_of_rep_pos (by exact_mod_cast hr)
 
+
+/-- **把 major arc 缺口拆成两半**。
+
+`goldbach_final` 的第 2 项输入是 `|S(N) − N| ≤ eps·N`——一个整体不等式。
+这里把它**拆成两个可分别考察的部分**：
+
+1. `hrepr`：**显式公式**——`|S(N) − N|` 被零点和的模长控制（圆法 + 显式公式，**未形式化**）；
+2. 零点和本身由 GRH 接口 10/11 控制（**已证**）。
+
+于是 `eps` 的来源链条变成：`GRH → 零点和 ≤ 4k√N → 显式公式 → 相对误差`。 -/
+theorem rel_error_of_zero_sum (hgrh : DirichletLZerosOnLine)
+    {N : Nat} {eps : Real} {ι : Type*} (S : Finset ι) (f : ι → Complex) {k : Nat}
+    (hN : 0 < N) (heps : 0 ≤ eps)
+    (hcard : S.card ≤ k)
+    (hk : 4 * (k : Real) * (N : Real) ^ (1 / 2 : Real) ≤ eps * (N : Real))
+    (hf : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f i) = 0)
+    (hrepr : |(goldbachWeight N : Real) - (N : Real)|
+      ≤ ‖∑ i ∈ S, (N : Real) ^ (f i) / ((f i) * (1 - (f i)))‖) :
+    |(goldbachWeight N : Real) - (N : Real)| ≤ eps * (N : Real) := by
+  have hNpos : (0 : Real) < (N : Real) := by exact_mod_cast hN
+  have hsum := explicit_formula_error_bound hgrh (1 : DirichletCharacter Complex 1) S f
+    (x := (N : Real)) hNpos k hcard hf
+  exact le_trans hrepr (le_trans hsum hk)
+
 end GoldbachAP
