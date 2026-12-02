@@ -3515,3 +3515,51 @@ theorem zero_sum_inv_bounded_div_sq {ι} (S : Finset ι) (t : ι → Real) (N1 :
 **接口 30 与 47 在 `c = 1` 时一致**（`2/1 = 2`），可以视为同一结论的两个入口。
 
 ### 接口数：47
+### 第 63 轮：Mathlib 里圆法可用的部件（实测）
+
+用 grep 逐项扫 `Mathlib/`（4.36 + `fc4f59e5`），结果：
+
+| 部件 | 是否存在 | 说明 |
+|---|---|---|
+| **Poisson 求和** | ❌ **无** | 只有调和函数的 Poisson 积分公式，与 `∑_ℤ f(n) = ∑_ℤ f̂(n)` 无关 |
+| **指数和 / Weyl 和** | ❌ **无** | "Weyl" 只出现在李代数的 Weyl 群/Weyl 基 |
+| **Vinogradov 中值定理** | ❌ **无** | 0 命中 |
+| **圆法（major/minor arc）** | ❌ **无** | "circle method" 只有组合数学的 Katona 圆法（双计数，无关） |
+| **Gauss 和** | ✅ **有** | `Mathlib/NumberTheory/GaussSum.lean`，API 完整（`gaussSum`、`mulShift`、`gaussSum_mul_gaussSum_eq_card`、`gaussSum_sq` 等） |
+| **加法特征** | ✅ **有** | `Mathlib/NumberTheory/AddChar.lean` |
+| **Ramanujan 和** | ❌ **无** | "Ramanujan" 只出现在 Eisenstein 级数公式与 Chudnovsky 公式 |
+
+### 结论：`hrepr` 无法用现有 Mathlib 形式化
+
+圆法需要的三件核心工具——**Poisson 求和、指数和估计、Vinogradov 中值定理**——**一件都没有**。
+
+`hrepr` 的陈述是：
+
+```
+|S(N) − N| ≤ ‖∑_ρ N^ρ / (ρ(1−ρ))‖
+```
+
+它的**右端**我们已经完全掌握（接口 31/32：`≤ 2√N`）。
+它的**左端**（`S(N)` 与 `N` 的关系）需要圆法——**Mathlib 完全没有**。
+
+### 但有一处可以接
+
+**Gauss 和存在**，而奇异级数 `𝔖(N)` 的经典表达式正是经由 Ramanujan 和 / Gauss 和给出的：
+
+```
+𝔖(N) = ∏_p f_p(N)，f_p(N) = ((p−1)²/p)·(1 + ...)
+```
+
+我们的 `singularFactor` 是**直接定义**（`if p ∣ N then p/(p−1) else 1 − 1/(p−1)²`），
+没有经过 Gauss 和。
+
+**若要接**：需要 Ramanujan 和 `c_q(N) = ∑_{a ∈ (ℤ/q)ˣ, ...} e^{2πiaN/q}`，Mathlib **没有**。
+所以这一步也接不上。
+
+### 记录用途
+
+这一节的用途是给后来者一个明确的**不可行性边界**：
+
+> 在 Mathlib `fc4f59e5` 上，`hrepr` 无法形式化。要推进，必须先补 Poisson 求和或指数和估计。
+
+**这比"需要圆法"这句空话有用。**
