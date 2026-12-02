@@ -5337,4 +5337,42 @@ theorem zero_sum_inv_bounded {ι : Type*} (S : Finset ι) (t : ι → Real) (N1 
   have hc : ((S.filter (fun i => |t i| < 1)).card : Real) ≤ (N1 : Real) := by exact_mod_cast hcard
   nlinarith [h, htail, hc]
 
+
+/-- **GRH 接口 22**：整段零点和的**显式上界**
+`‖∑_{ρ∈S} x^ρ/(ρ(1−ρ))‖ ≤ x^(1/2)·(4·N1 + 2)`。
+
+由接口 15（被加项精确形式）、接口 21（加权和常数界）与三角不等式合成。
+**右端与零点总数无关**——只依赖近零点个数 `N1`。 -/
+theorem zero_sum_norm_bounded (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x) (N1 : Nat)
+    (hzero : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0)
+    (hcard : (S.filter (fun i => |(f i).im| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |(f i).im| < 1), 1 / ((f i).im) ^ 2 ≤ 2) :
+    ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + 2) := by
+  have h1 : ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := norm_sum_le _ _
+  have hexact : ∀ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      = x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2) := by
+    intro i hi
+    obtain ⟨h0, h1', hz⟩ := hzero i hi
+    exact norm_cpow_div_exact hgrh chi hx h0 h1' hz
+  have hfac : ∑ i ∈ S, x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2)
+      = x ^ (1 / 2 : Real) * ∑ i ∈ S, 1 / (1 / 4 + (f i).im ^ 2) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  have hbound := zero_sum_inv_bounded S (fun i => (f i).im) N1 hcard htail
+  have hxnn : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  calc ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := h1
+    _ = ∑ i ∈ S, x ^ (1 / 2 : Real) / (1 / 4 + (f i).im ^ 2) := by
+        exact Finset.sum_congr rfl hexact
+    _ = x ^ (1 / 2 : Real) * ∑ i ∈ S, 1 / (1 / 4 + (f i).im ^ 2) := hfac
+    _ ≤ x ^ (1 / 2 : Real) * (4 * (N1 : Real) + 2) := by
+        apply mul_le_mul_of_nonneg_left hbound hxnn
+
 end GoldbachAP
