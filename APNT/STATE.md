@@ -11,7 +11,7 @@
 | 里程碑 | 交付物 | 完成度 | 下一动作 |
 |---|---|---|---|
 | **M1** 圆法接口 | `CircleMethodSplit` / `goldbachWeight_lower_of_split` / `goldbachWeight_pos_of_split` / `exists_prime_pair_of_split` / **`majorArc_main_term_840` / `_seven` / `goldbachWeight_pos_of_1682`** | **100%** | ✅ 完成（840 → 阈值 N ≥ 1682） |
-| **M2** minor 预算 | `goldbachWeight_lower_of_minor_budget`（`M` 参数化） | **30%** | Parseval 路线把 `M` 具体成 `C·N·log N`（350–600 行） |
+| **M2** minor 预算 | `goldbachWeight_lower_of_minor_budget` + **`goldbachWeight_pos_of_logN_budget`**（缺口 = `C·logN < (1−ε)𝔖`）+ **`minor_budget_caps_out`**（封顶：`C·N·logN > 1.32N`） | **45%** | 封顶已证；二元需 Vaughan+Weyl（3000–4000 行）或陈氏——**标注外部输入** |
 | **M3** 例外计数 | — | **10%** | 先改 `goldbachException` 为「偶数 N」，再证 `≤ X/log X` |
 | **M4** 合成 | — | **0%** | 依赖 M1–M3 |
 
