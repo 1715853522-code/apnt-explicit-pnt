@@ -7345,4 +7345,96 @@ theorem deviations_of_grh_pi (hgrh : DirichletLZerosOnLine)
   rw [h2] at h1
   exact le_trans h1 (pi_sqrt_le_div_log_6720 hx)
 
+
+/-- **`deskLedger_of_grh_final` 的第一个输入可以从显式公式结构直接构造**。
+
+`hEF` 与 `bmor_of_pi_sqrt` 用的是**同一个形状**：
+给每个 `(q,a,x)` 一个零点集，使 `ψ_AP` 的误差被零点和控制。
+两处共用同一份输入，不必分别提供 `hpsi` 和 `hEF`。 -/
+theorem hpsi_of_ef (hgrh : DirichletLZerosOnLine)
+    (hEF : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      ∃ (n : Nat) (f : Fin n → Complex),
+        (∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+          DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0) ∧
+        (∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) ∧
+        |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+          ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q →
+      (8 : Real) * 10 ^ (9 : Nat) ≤ (x : Real) →
+      |(psiAP x q a : Real) - (x : Real) / (q.totient : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real) := by
+  intro q a x hq hq' ha hcop hx
+  have hxN : (8000000000 : Nat) ≤ x := by
+    have h : (8000000000 : Real) ≤ (x : Real) := by
+      have h1 : (8000000000 : Real) ≤ (8 : Real) * 10 ^ (9 : Nat) := by norm_num
+      linarith
+    exact_mod_cast h
+  obtain ⟨n, f, hzero, hgrowth, hrepr⟩ := hEF q a x hq hq' ha hcop hxN
+  exact psiAP_abs_le_two_sqrt hgrh hxN f hzero hgrowth hrepr
+
+/-- **账本的第二形态**：输入是「显式公式结构 + 一元 `2√x` 界 + Büthe」。
+
+与 `deskLedger_of_grh_final` 相比，第一个输入从 `hpsi`（`2√x` 界）换成 `hEF`（显式公式存在）——
+**这个形状与 `bmor_of_pi_sqrt` 共用**，所以一次提供 `hEF` 可以同时喂 `BMORExplicit` 和 `DeskLedger`。 -/
+theorem deskLedger_of_ef_buthe
+    (hgrh : DirichletLZerosOnLine)
+    (hEF : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      ∃ (n : Nat) (f : Fin n → Complex),
+        (∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+          DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0) ∧
+        (∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) ∧
+        |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+          ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖)
+    (hpsirel : ∀ x : Real, Real.exp 40 ≤ x → x ≤ Real.exp 100 →
+      |Chebyshev.psi x - x| ≤ 2 * Real.sqrt x)
+    (hbuthe : ∀ x : Real, (10 : Real) ^ (10 : Nat) ≤ x → x ≤ (10 : Real) ^ (19 : Nat) →
+      -(0.94 * Real.sqrt x) ≤ Chebyshev.psi x - x) :
+    DeskLedger :=
+  deskLedger_of_grh_final (hpsi_of_ef hgrh hEF) hpsirel hbuthe
+
+
+/-! ### L3 骨架：圆法的两块分解
+
+圆法的标准形状是把加权表示数拆成 **major arc**（给主项 `𝔖(N)·N`）与
+**minor arc**（给误差）两块。Mathlib 没有指数和（Weyl 和 / Vinogradov），
+所以这里先把**分解恒等式本身**形式化：`major` 与 `minor` 是抽象实数，
+由 `split` 字段与 `goldbachWeight N` 相连；解析表达式（积分形式）留给后续。
+
+装配定理 `goldbachWeight_lower_of_split` 说明：
+一旦能给出 major arc 的主项下界与 minor arc 的下界，
+就得到表示数的下界——**这正是圆法的最终产出形式**。 -/
+
+/-- **圆法的两块分解**：`major + minor = goldbachWeight N`。 -/
+structure CircleMethodSplit (N : Nat) where
+  /-- major arc 的贡献（应为 `𝔖_Q(N)·N` 量级）。 -/
+  major : Real
+  /-- minor arc 的贡献（应为 `o(N)`）。 -/
+  minor : Real
+  /-- 分解恒等式。 -/
+  split : major + minor = goldbachWeight N
+
+/-- 分解恒等式（对称形式）。 -/
+theorem circleMethodSplit_eq (N : Nat) (h : CircleMethodSplit N) :
+    goldbachWeight N = h.major + h.minor := h.split.symm
+
+/-- **圆法装配定理**：major arc 主项下界 + minor arc 下界 ⇒ 表示数下界。
+
+`hmain : (1−ε)·N·𝔖_Q(N) ≤ major` 与 `hminor : −M ≤ minor`
+合起来给 `(1−ε)·N·𝔖_Q(N) − M ≤ r(N)`。 -/
+theorem goldbachWeight_lower_of_split {N : Nat} (h : CircleMethodSplit N)
+    {Q : Nat} {eps M : Real}
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(M) ≤ h.minor) :
+    (1 - eps) * (N : Real) * singularSeriesTrunc Q N - M ≤ goldbachWeight N := by
+  have hs := h.split
+  linarith
+
+/-- 由 `MajorArcInput` 提供 major 部分的分解：给定 minor 与分解恒等式即可。 -/
+noncomputable def circleMethodSplit_of_major {N : Nat} {eps : Real} (h : MajorArcInput N eps)
+    (minor : Real)
+    (hsplit : (1 - eps) * (N : Real) * singularSeriesTrunc h.Q N + minor = goldbachWeight N) :
+    CircleMethodSplit N where
+  major := (1 - eps) * (N : Real) * singularSeriesTrunc h.Q N
+  minor := minor
+  split := hsplit
+
 end GoldbachAP
