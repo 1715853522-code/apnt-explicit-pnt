@@ -6101,4 +6101,40 @@ theorem psi_lower_grh_9999 (hgrh : DirichletLZerosOnLine)
   rw [hsqrt] at h1
   nlinarith [h1, hle]
 
+
+/-- **ψ 的 GRH 型上界**：`ψ(x) ≤ 1.0001·x`（`x ≥ 8·10⁹`）。
+
+与 `psi_lower_grh_9999` 合起来给出 `0.9999·x ≤ ψ(x) ≤ 1.0001·x`——
+**双侧相对误差 10⁻⁴ 的 PNT**，条件于 GRH 与显式公式。
+
+无条件的 `psi_upper_explicit_13869` 给的是 `1.3869·x`，相差 38%。 -/
+theorem psi_upper_grh_10001 (hgrh : DirichletLZerosOnLine)
+    {x : Nat} (hx : 8000000000 ≤ x) {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi (x : Real) - (x : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    Chebyshev.psi (x : Real) ≤ (10001 / 10000 : Real) * (x : Real) := by
+  have hxR : (0 : Real) < (x : Real) := by
+    have : 0 < x := by omega
+    exact_mod_cast this
+  have h := psi_abs_sub_le_two_sqrt hgrh hxR (f := f) hzero hgrowth hrepr
+  have hup := (abs_le.mp h).2
+  have h400 : (400000000 : Real) ≤ (x : Real) := by
+    have : 400000000 ≤ x := by omega
+    exact_mod_cast this
+  have h20000 : (20000 : Real) ≤ Real.sqrt (x : Real) := by
+    apply Real.le_sqrt_of_sq_le
+    norm_num
+    linarith
+  have hsq : Real.sqrt (x : Real) * Real.sqrt (x : Real) = (x : Real) := by
+    rw [← sq]
+    exact Real.sq_sqrt (le_of_lt hxR)
+  have hsqrt : (x : Real) ^ (1 / 2 : Real) = Real.sqrt (x : Real) := (Real.sqrt_eq_rpow _).symm
+  have hle : 2 * Real.sqrt (x : Real) ≤ (x : Real) / 10000 := by
+    nlinarith [h20000, hsq, Real.sqrt_nonneg (x : Real)]
+  rw [hsqrt] at hup
+  nlinarith [hup, hle]
+
 end GoldbachAP
