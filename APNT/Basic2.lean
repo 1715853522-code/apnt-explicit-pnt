@@ -7546,4 +7546,65 @@ theorem goldbachWeight_pos_of_1682 {N : Nat} (hN : Even N) (h : CircleMethodSpli
   have : (1 - 1 / 2) * (1682 : Real) - 840 = 1 := by norm_num
   nlinarith [h, hN']
 
+
+/-- **M2 的核心形式化**：把「minor 预算 `C·N·log N`」与主项比较。
+
+Parseval 路线只能给到 `M = C·N·log N`（见 NOTES 的 M2 侦察），
+它比主项大一个 `log` 因子。下面把**缺口精确写成一条可检验的条件**：
+
+```
+C·log N  <  (1−ε)·𝔖_Q(N)     ⟹     0 < goldbachWeight N
+```
+
+即：**缺口就是 `C·log N` 与有界量 `(1−ε)𝔖` 的比较**。
+对大 `N` 该条件失效——这正是「差一个 log」的 Lean 表述，而不是含糊的"不够"。 -/
+theorem goldbachWeight_pos_of_logN_budget {N : Nat} (h : CircleMethodSplit N)
+    {Q : Nat} {eps C : Real} (hN : (0 : Real) < (N : Real))
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -(C * (N : Real) * Real.log (N : Real)) ≤ h.minor)
+    (hcond : C * Real.log (N : Real) < (1 - eps) * singularSeriesTrunc Q N) :
+    0 < goldbachWeight N := by
+  have hlow := goldbachWeight_lower_of_split h hmain hminor
+  have hNn : (0 : Real) < (N : Real) := hN
+  have hkey : C * (N : Real) * Real.log (N : Real)
+      < (1 - eps) * (N : Real) * singularSeriesTrunc Q N := by
+    have hm := mul_lt_mul_of_pos_right hcond hNn
+    nlinarith [hm]
+  linarith
+
+
+/-- `log 4 = 1.386… > 1.32`，故 `N ≥ 4` 时 `1.32 < log N`。 -/
+theorem log_four_gt_132 {N : Nat} (hN : 4 ≤ N) : (1.32 : Real) < Real.log (N : Real) := by
+  have h4 : Real.log 4 ≤ Real.log (N : Real) := by
+    apply Real.log_le_log
+    · norm_num
+    · exact_mod_cast hN
+  have hlog4 : (1.32 : Real) < Real.log 4 := by
+    have h2 : Real.log 4 = 2 * Real.log 2 := by
+      rw [show (4 : Real) = 2 ^ 2 by norm_num, Real.log_pow]
+      norm_num
+    have := Real.log_two_gt_d9
+    linarith
+  linarith
+
+/-- **M2 封顶定理**：`Parseval / sup` 路线给的 minor 界是 `M ≍ Q·N·log N`，
+即使把 `Q` 压到 1，仍有 `M ≥ N·log N`——而 `N ≥ 4` 时 `log N > 1.32`，
+所以 **`M` 必然大于主项 `1.32·N`**。
+
+**形式化结论**：`C·N·log N > 1.32·N`（`C ≥ 1`，`N ≥ 4`）。
+这精确刻画出「差一个 `log` 因子」，而不是含糊的"不够"。 -/
+theorem minor_budget_caps_out {N : Nat} (hN : 4 ≤ N) {C : Real} (hC : 1 ≤ C) :
+    (1.32 : Real) * (N : Real) < C * (N : Real) * Real.log (N : Real) := by
+  have hlog := log_four_gt_132 hN
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : (0 : Nat) < N := by omega
+    exact_mod_cast this
+  have h1 : (1.32 : Real) * (N : Real) < (N : Real) * Real.log (N : Real) := by
+    nlinarith [hlog, hNpos]
+  have h2 : (N : Real) * Real.log (N : Real) ≤ C * (N : Real) * Real.log (N : Real) := by
+    have hlogpos : (0 : Real) < Real.log (N : Real) := by linarith
+    have := mul_le_mul_of_nonneg_right hC (le_of_lt (mul_pos hNpos hlogpos))
+    nlinarith [this]
+  linarith
+
 end GoldbachAP
