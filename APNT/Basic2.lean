@@ -5092,4 +5092,60 @@ theorem hmain_of_rel_error {N : Nat} {series eps : Real}
     nlinarith [hmono]
   exact le_trans h2 h1
 
+
+/-- **总装定理（计数形式）**：完整的输入清单只有四项——
+
+1. `DirichletLZerosOnLine`（GRH）；
+2. major arc 相对误差 `|S(N) − N| ≤ eps·N`；
+3. `0 ≤ eps ≤ 1/4`（major arc 预算）；
+4. `16C ≤ log N`（minor arc 预算，`0 ≤ C`）。
+
+结论：`r(N) ≥ (1/2)·N/(log N)²`（`N ≥ N0` 偶数）。 -/
+theorem goldbach_final_bound (hgrh : DirichletLZerosOnLine)
+    (N0 : Nat) (hN0 : 2 ≤ N0) {eps C : Real}
+    (heps0 : 0 ≤ eps) (heps : eps ≤ 1 / 4) (hC : 0 ≤ C)
+    (hmajor : ∀ N : Nat, Even N → N0 ≤ N →
+      |(goldbachWeight N : Real) - (N : Real) * 1| ≤ eps * (N : Real))
+    (hminor : ∀ N : Nat, Even N → N0 ≤ N → 16 * C ≤ Real.log (N : Real)) :
+    ∀ N : Nat, Even N → N0 ≤ N →
+      (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  intro N hN hNbig
+  have h2 : 2 ≤ N := le_trans hN0 hNbig
+  have hNpos : (0 : Real) ≤ (N : Real) := by positivity
+  have hmain0 := hmain_of_rel_error (N := N) (series := 1) (eps := eps)
+    hNpos (le_refl 1) heps0 (hmajor N hN hNbig)
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlogpos : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hnn : (0 : Real) ≤ (4 * C / Real.log (N : Real)) * (N : Real) := by positivity
+  have hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N := by linarith [hmain0, hnn]
+  exact goldbach_lower_half_inputs hgrh hN h2 hC heps (hminor N hN hNbig) hmain
+
+/-- **总装定理（见证形式）**：同样的四项输入，直接给出素数对。 -/
+theorem goldbach_final (hgrh : DirichletLZerosOnLine)
+    (N0 : Nat) (hN0 : 2 ≤ N0) {eps C : Real}
+    (heps0 : 0 ≤ eps) (heps : eps ≤ 1 / 4) (hC : 0 ≤ C)
+    (hmajor : ∀ N : Nat, Even N → N0 ≤ N →
+      |(goldbachWeight N : Real) - (N : Real) * 1| ≤ eps * (N : Real))
+    (hminor : ∀ N : Nat, Even N → N0 ≤ N → 16 * C ≤ Real.log (N : Real)) :
+    ∀ N : Nat, Even N → N0 ≤ N →
+      ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N - p) := by
+  intro N hN hNbig
+  have h2 : 2 ≤ N := le_trans hN0 hNbig
+  have hbound := goldbach_final_bound hgrh N0 hN0 heps0 heps hC hmajor hminor N hN hNbig
+  have hNpos : (0 : Real) < (N : Real) := by
+    have : 0 < N := by omega
+    exact_mod_cast this
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hpos : (0 : Real) < (1 / 2 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 := by
+    positivity
+  have hr : (0 : Real) < (goldbachRep N : Real) := lt_of_lt_of_le hpos hbound
+  exact exists_prime_pair_of_rep_pos (by exact_mod_cast hr)
+
 end GoldbachAP
