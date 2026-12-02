@@ -4980,4 +4980,39 @@ theorem goldbach_lower_three_quarters (hgrh : DirichletLZerosOnLine)
   refine goldbach_lower_c_inputs hgrh hN hN2 hC ?_ hmain
   linarith [heps, hminor]
 
+
+/-- **`c = 7/8`**：`eps ≤ 1/16` 且 `64C ≤ log N`。 -/
+theorem goldbach_lower_seven_eighths (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real}
+    (hC : 0 ≤ C) (heps : eps ≤ 1 / 16) (hlogC : 64 * C ≤ Real.log (N : Real))
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (7 / 8 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hminor : 4 * C / Real.log (N : Real) ≤ 1 / 16 := by
+    rw [div_le_iff₀ hlog]
+    linarith [hlogC]
+  refine goldbach_lower_c_inputs hgrh hN hN2 hC ?_ hmain
+  linarith [heps, hminor]
+
+/-- **`c = 15/16`**：`eps ≤ 1/32` 且 `128C ≤ log N`。 -/
+theorem goldbach_lower_fifteen_sixteenths (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real}
+    (hC : 0 ≤ C) (heps : eps ≤ 1 / 32) (hlogC : 128 * C ≤ Real.log (N : Real))
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (15 / 16 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hminor : 4 * C / Real.log (N : Real) ≤ 1 / 32 := by
+    rw [div_le_iff₀ hlog]
+    linarith [hlogC]
+  refine goldbach_lower_c_inputs hgrh hN hN2 hC ?_ hmain
+  linarith [heps, hminor]
+
 end GoldbachAP
