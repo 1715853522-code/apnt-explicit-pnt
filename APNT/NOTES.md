@@ -1979,3 +1979,37 @@ theorem goldbach_lower_delta_form (hgrh : DirichletLZerosOnLine) (hN : Even N) (
 
 这一轮把"账本的一个字段"和"接口层的一条定理"真正接上了——这是轨道 ② 的第一个真实替换
 （此前 `delta` 只是字段名，现在它等于 `4C/log N` 且有定理支撑`）。
+### 第 9 轮（轨道 ②）：`series` 与 `Q` 也固定下来
+
+```lean
+theorem goldbach_lower_series_one (hgrh) (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real} (hC : 0 ≤ C)
+    (hmain : (1 - eps) * N * 1 - (4*C/log N) * N ≤ goldbachWeight N) :
+    N * ((1 - eps) * 1 - 4*C/log N) / (log N)^2 ≤ goldbachRep N
+```
+
+由 `singularSeriesTrunc_seven_ge_one`（`𝔖_7 ≥ 1`），取 `series := 1`、`Q := 7` 时
+`hle : 1 ≤ 𝔖_7(N)` **自动成立**，无需外部提供。
+
+### 账本字段现状（四固定、二自由）
+
+| 字段 | 状态 |
+|---|---|
+| `Q` | ✅ 固定为 `7` |
+| `series` | ✅ 固定为 `1`（`hle` 由 `𝔖_7 ≥ 1` 自动） |
+| `delta` | ✅ 固定为 `4C/log N`（GRH 接口 13） |
+| `grh` | ✅ 真命题字段（四个 GRH 陈述） |
+| `eps` | ⬜ 自由 |
+| `hmain` | ⬜ 自由（**圆法，唯一实质缺口**） |
+
+**六个字段里四个已固定**，且每个固定都有可引用的定理支撑（不是默认值、不是 `True`）。
+
+### 自检
+
+这一轮把 `series` 从"任意满足 `hle` 的实数"收紧为常数 `1`。
+配合上一轮的 `delta`，账本现在只剩 `eps` 与 `hmain` 两个自由参数，
+两者都属 major arc（圆法）——**这正是缺口真实的位置**。
+
+### 下一段（第 10 轮 = 全量审计轮）
+
+按轨道 ④，第 10 轮做全量审计：0 sorry、0 非标准 axiom、guard OK、
+远端与本地字节一致、NOTES/MANIFEST 与代码一致。审计完再继续轨道 ②（`eps`）。
