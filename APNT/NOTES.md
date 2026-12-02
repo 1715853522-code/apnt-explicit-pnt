@@ -2674,3 +2674,33 @@ theorem goldbach_lower_quarter_zeros' (hgrh) …
 ### 自检
 
 第 31 轮发现"`re < 1` 可证"，本轮把它**用进了总装定理**——否则那条发现只是躺在 NOTES 里的一行字。
+### 第 33 轮：`1/t² ≤ 1/c²`（接口 27）+ 一次失败（接口 28）
+
+**成功**：
+```lean
+theorem inv_sq_le_inv_sq_of_abs_le {t c : Real} (hc : 0 < c) (h : c ≤ |t|) :
+    1 / t ^ 2 ≤ 1 / c ^ 2
+```
+由 `c² ≤ t²`（平方单调）与 `div_le_div_iff₀`。
+
+**失败**：想把 `htail : ∑1/t² ≤ 2` 换成可证的**增长条件** `|t_k| ≥ k+1`：
+
+```lean
+theorem tail_sum_le_two {n : Nat} (t : Fin n → Real)
+    (h : ∀ k : Fin n, (k : Real) + 1 ≤ |t k|) :
+    ∑ k : Fin n, 1 / (t k) ^ 2 ≤ 2
+```
+
+两次编译都失败：
+1. `positivity` 证不了 `0 < c^2`、`0 < t^2`（只能证非负）→ 改用 `pow_pos hc 2` 与 `rw [← sq_abs]; exact pow_pos htpos 2`（已修好）；
+2. `sum_range_inv_sq_le` **不存在**——第 23 轮那个失败版本我已删除，第 24 轮重加的只有 `sum_Ioo_inv_sq_le_one` 与 `sum_Icc_inv_sq_le_two`，
+   **没有 range 版本**；要把 `Icc` 和转成 `range` 和，需要 `Finset.sum_Icc_eq_sum_range`，而**这个引理在 Mathlib 里不存在**（grep 未找到）。
+
+**决定**：删除接口 28，保留接口 27。按纪律"不在同一个点连续栽三回合"——这是第二次，第三次必须换路。
+
+**下次的正确路径（已核实）**：不用 `range`，直接用 `Fin n` 与 `Icc 1 n` 的双射：
+`Fin.sum_univ_eq_sum_range`（存在，用法 `Fin.sum_univ_eq_sum_range fun i => ...`）
+或 `Finset.sum_Icc_eq_sum_range`（**不存在**，不要找）。
+正确做法应该是对 `Fin n` 直接用归纳，或把 `sum_Icc_inv_sq_le_two` 的 `Icc` 和用 `Finset.sum_bij` 搬到 `Fin n`。
+
+### 接口数：27
