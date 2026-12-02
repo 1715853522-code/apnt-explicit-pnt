@@ -2,7 +2,7 @@
 
 ## 一句话
 
-`APNT/Basic2.lean`：**6756 行，341 条声明**（301 定理/引理 + 40 定义/结构），
+`APNT/Basic2.lean`：**7064 行，354 条声明**（301 定理/引理 + 40 定义/结构），
 **0 占位符**，公理仅 `propext` / `Classical.choice` / `Quot.sound`。
 
 两条线都从 GRH 出发，都到了 Mathlib 的能力边界。
@@ -77,14 +77,14 @@ theorem zetaZeroCount_mono {T₁ T₂} (h : T₁ ≤ T₂) : …
 
 ## 验证
 
-六次全量审计（第 10/20/30/40/50/70 轮）全部通过：
+七次全量审计（第 10/20/30/40/50/70/80 轮）全部通过：
 0 `sorry`、0 `Prop := True`、0 `admit`、0 非标准公理、guard 五项检查、远端与 staging 逐字节一致。
 
 ## 交付物
 
 | 文件 | 内容 |
 |---|---|
-| `APNT/Basic2.lean` | 6756 行 / 341 声明 |
+| `APNT/Basic2.lean` | 7064 行 / 354 声明 |
 | `APNT/NOTES.md` | 逐轮记录 + 侦察汇总 + 纠错日志 |
 | `APNT/MANIFEST.md` | 哈希、环境、审计链 |
 | `scripts/guard.py` | 五项结构守卫 |
