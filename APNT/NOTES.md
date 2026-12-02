@@ -4202,3 +4202,36 @@ hbuthe          ←  需要 c ≤ 0.94 的 ψ 下界，超出当前接口能力
 ```
 
 **账本 5 个字段里 4 个已完全 GRH 化，`buthe` 是唯一的硬缺口。**
+---
+
+## 第六次全量审计（第 70 轮）
+
+| 检查项 | 结果 |
+|---|---|
+| `sorry` / `Prop := True` / `axiom` / `admit` | 全部 **0** |
+| `guard.py` | `GUARD OK`（sha `f695dbed…`，台账 9311 分） |
+| 远端 = staging（5 文件） | ✅ Basic2 341686 / NOTES 189899 / MANIFEST 7499 / STATUS 4026 / README 3076 |
+| 工程 = staging | ✅ sha `F695DBED05FC238D`，6723 行，完全一致 |
+| `#print axioms`（299 条 theorem/lemma） | **292 条**仅 `[propext, Classical.choice, Quot.sound]`；**0 条非标准**；0 编译错误 |
+
+差的 7 条是不依赖任何公理的定理（`decide`/`rfl` 类，如 `singularSeriesTrunc_two_ten`、
+`psiAP_ten_four_one` 等模型检验）。
+
+### 本轮之前的 10 轮（61–70）做了什么
+
+| 轮 | 成果 |
+|---|---|
+| 61–62 | 接口 46/47：增长条件的 `c`-参数化（`∑ ≤ 2/c²`） |
+| 63 | **Mathlib 圆法部件实测**：Poisson/指数和/Vinogradov 全无（排除 `hrepr` 路径） |
+| 64–65 | **GRH 构建设验**：API 漂移 + 内存不足，判定不可行，环境已还原 |
+| 66 | **`hbound` 无条件证明** + `psiAP_abs_le_two_sqrt` + `bmor_of_explicit_formula` |
+| 67 | `deviations` + `deskLedger_of_grh_and_two`（5→3 假设） |
+| 68 | **`bklnw` 由 GRH 推出**（4/5 字段） |
+| 69 | `deskLedger_of_grh_final`（5→3 假设，最终形态） |
+| 70 | 第六次全量审计 |
+
+### 这十轮的净值
+
+- 账本 **5 个字段中 4 个变成 GRH 推论**；
+- `BMORExplicit` 从"两条数值假设 + 圆法"降到"**只有圆法**"；
+- 两条重要的**否定性结论**（圆法部件不存在、GRH 不可构建）——把"能不能做"变成"已知不能做，原因是 X"。
