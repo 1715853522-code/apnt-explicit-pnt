@@ -18,14 +18,14 @@
 **36 条接口**，收敛到一条定理、**五项输入**：
 
 ```lean
-theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
+theorem goldbach_lower_sharp_c (hgrh : DirichletLZerosOnLine)
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
     {n : Nat} (f : Fin n → Complex)
     (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
     (hgrowth : ∀ k, (k : ℝ) + 1 ≤ |(f k).im|)
     (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
-    (1/2)·N/(log N)² ≤ r(N)
+    (3/4 − 2/√N)·N/(log N)² ≤ r(N)
 ```
 
 | # | 输入 | 性质 |
@@ -36,7 +36,7 @@ theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
 | 4 | `hgrowth` | 增长条件（可检验） |
 | 5 | `hrepr` | **显式公式（唯一实质缺口）** |
 
-`eps = 2/√N` 与 `c = 1/2` 都是**定义**，不是假设。
+`eps = 2/√N` 与 `c = 3/4 − 2/√N` 都是**定义**，不是假设。
 
 ## 四次真实的假设减少
 
@@ -46,6 +46,7 @@ theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
 | 35 | `htail : ∑1/t² ≤ 2` | 换成增长条件 |
 | 39 | `heps0`/`heps` | `eps` 定义为 `2/√N` |
 | 42 | `hC`/`hminor` | `C` 定义为 `log N/16` |
+| 44 | `c = 1/2` | `eps = 2/√N` 使 `c` 升到 `3/4 − 2/√N` |
 
 ## 诚实的边界
 
