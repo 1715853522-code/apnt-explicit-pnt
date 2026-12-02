@@ -4816,4 +4816,30 @@ theorem zero_sum_div_le (hgrh : DirichletLZerosOnLine)
     _ = (S.card : Real) * (4 * x ^ (1 / 2 : Real)) := by
         rw [Finset.sum_const, nsmul_eq_mul]
 
+
+/-- **GRH 接口 11**：显式公式误差项的**整体**界，零点计数作为显式参数 `k`。
+
+若某有限零点集 `S` 的基数不超过 `k`，则
+`‖∑_{ρ∈S} x^ρ/(ρ(1−ρ))‖ ≤ 4k·x^(1/2)`。
+下游可以把 `k` 直接实例化为任何计数估计（包括未来的零点计数定理），
+从而**不必等零点计数形式化完成**。 -/
+theorem explicit_formula_error_bound (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x) (k : Nat)
+    (hcard : S.card ≤ k)
+    (hf : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0) :
+    ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ 4 * (k : Real) * x ^ (1 / 2 : Real) := by
+  have h1 : ‖∑ i ∈ S, (x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖ := norm_sum_le _ _
+  have h2 := zero_sum_div_le hgrh chi S f hx hf
+  have hxhalf : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  have hcardR : (S.card : Real) ≤ (k : Real) := by exact_mod_cast hcard
+  have h3 : (S.card : Real) * (4 * x ^ (1 / 2 : Real)) ≤ (k : Real) * (4 * x ^ (1 / 2 : Real)) := by
+    have h4 : (0 : Real) ≤ 4 * x ^ (1 / 2 : Real) := by linarith
+    exact mul_le_mul_of_nonneg_right hcardR h4
+  have h5 : (k : Real) * (4 * x ^ (1 / 2 : Real)) = 4 * (k : Real) * x ^ (1 / 2 : Real) := by ring
+  linarith [h1, h2, h3, h5]
+
 end GoldbachAP
