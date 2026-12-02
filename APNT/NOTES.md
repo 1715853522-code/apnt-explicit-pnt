@@ -2384,3 +2384,36 @@ theorem Real.sum_Ioo_inv_sq_le (k n : ℕ) :
 这一轮**没有可编译增量**，按纪律第 1 条"每轮必须 `lake env lean` exit 0 才进入下一轮"——
 文件确实 exit 0（回到了接口 18 的状态），但**没有新增定理**。
 诚实记录：这是一次失败回合，产出是"下次该怎么走"而不是代码。
+### 第 24 轮：`∑1/i² ≤ 2` 完成（接口 19/20）——上一轮失败已修复
+
+上轮记录的纠错日志里说"命名空间错，应为 `Real.sum_Ioo_inv_sq_le`"——**这句仍然是错的**。
+
+实际位置：`Mathlib/Analysis/PSeries.lean:404`，在一个**根命名空间的 `section`** 里
+（`section / open Finset / variable {α} [Field α] [LinearOrder α] [IsStrictOrderedRing α]`），
+所以完整名字是 **裸的 `sum_Ioo_inv_sq_le`**，没有 `Real.` 前缀。
+
+`StrongLaw.lean:339` 的用法 `apply sum_Ioo_inv_sq_le` 是最直接的证据。
+
+### 交付
+
+```lean
+theorem sum_Ioo_inv_sq_le_one (n : Nat) :
+    ∑ i ∈ Finset.Ioo 1 (n + 1), ((i : Real) ^ 2)⁻¹ ≤ 1
+
+theorem sum_Icc_inv_sq_le_two (n : Nat) :
+    ∑ i ∈ Finset.Icc 1 n, ((i : Real) ^ 2)⁻¹ ≤ 2
+```
+
+接口 19 取 `k = 1` 得 `2/(1+1) = 1`；接口 20 把 `i = 1` 项（值为 `1`）加回去，得 `≤ 2`。
+
+### 纠错日志（第三次修正）
+
+| 轮次 | 判断 | 对错 |
+|---|---|---|
+| 第 23 轮 | `PSeries.sum_Ioo_inv_sq_le` | 错 |
+| 第 23 轮末 | `Real.sum_Ioo_inv_sq_le` | **错** |
+| **第 24 轮** | **`sum_Ioo_inv_sq_le`（根命名空间）** | **对** |
+
+**教训**：Mathlib 的 `section` + `variable` 里的定理**没有命名空间前缀**，
+不要看到文件名就以为有 `PSeries.` 或 `Real.`。判断依据应该是 `grep 'namespace'` 的行号区间，
+而不是文件路径。
