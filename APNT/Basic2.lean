@@ -5548,4 +5548,25 @@ theorem inv_sq_le_inv_sq_of_abs_le {t c : Real} (hc : 0 < c) (h : c ≤ |t|) :
   nlinarith [hsq]
 
 
+
+/-- **GRH 接口 28（第三次尝试，换方法）**：`∑_{i<n} 1/(i+1)² ≤ 2`。
+
+从接口 20（`Icc` 形式）经 `Finset.sum_Ico_eq_sum_range` 搬到 `range` 形式。
+此前两次失败是因为直接调用了不存在的 `sum_range_inv_sq_le` 与 `Finset.sum_Icc_eq_sum_range`；
+正确路径是 `Icc → Ico → range`。 -/
+theorem sum_range_inv_succ_sq_le_two (n : Nat) :
+    ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ 2 := by
+  have h := sum_Icc_inv_sq_le_two n
+  have hset : Finset.Icc 1 n = Finset.Ico 1 (n + 1) := by
+    ext i
+    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    omega
+  rw [hset, Finset.sum_Ico_eq_sum_range] at h
+  simp only [Nat.add_sub_cancel] at h
+  refine le_of_eq_of_le ?_ h
+  apply Finset.sum_congr rfl
+  intro i _
+  push_cast
+  ring
+
 end GoldbachAP
