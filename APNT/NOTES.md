@@ -3331,3 +3331,37 @@ theorem count_le_of_growth {n T : Nat} (im : Fin n → Real)
 ### 自检
 
 这是第 51–59 轮维护期里第一个**真正的数学增量**——不是加包装，而是把两个原本独立的假设连成一条蕴含。
+### 第 53 轮：增长 ⇒ 无近零点（接口 41/42）
+
+```lean
+theorem one_le_abs_im_of_growth {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k, (k : Real) + 1 ≤ |im k|) :
+    ∀ k : Fin n, (1 : Real) ≤ |im k|
+
+theorem near_filter_empty {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k, (k : Real) + 1 ≤ |im k|) :
+    (Finset.univ.filter (fun k : Fin n => |im k| < 1)) = ∅
+```
+
+**接口 41**：`k = 0` 时 `k+1 = 1 ≤ |im 0|`，故所有虚部 `≥ 1`。
+**接口 42**：于是"近零点"集合是空的——接口 21 的 `hcard` 自动满足（`0 ≤ N1` 对任何 `N1`）。
+
+### 增长条件的完整后果（现在全部是定理）
+
+```
+|im ρ_k| ≥ k+1
+  ├──→ 所有 |im ρ_k| ≥ 1            （接口 41）
+  ├──→ 近零点集合为空                （接口 42）
+  ├──→ #{k : |im ρ_k| ≤ T} ≤ T      （接口 40）
+  ├──→ ∑ 1/(im ρ_k)² ≤ 2            （接口 29）
+  └──→ ∑ 1/(1/4+im ρ_k²) ≤ 2        （接口 30）
+```
+
+**一个假设，五条推论。** 这是 `hgrowth` 值钱的地方：它不是"一个求和上界"，而是一个**结构性条件**。
+
+### 踩坑
+
+`filter_eq_empty_iff` 之后目标是 ℝ 上的矛盾（`|im k| < 1` 与 `1 ≤ |im k|`），
+`omega` 只处理 ℕ/ℤ，应改用 `linarith`。
+
+### 接口数：42
