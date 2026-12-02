@@ -5593,4 +5593,27 @@ theorem tail_sum_le_two {n : Nat} (t : Fin n → Real)
     sum_range_inv_succ_sq_le_two n
   linarith [h1, h2 ▸ h1, h3]
 
+
+/-- **GRH 接口 30**：增长条件下，**整个**加权零点和 ≤ 2（与零点个数无关）。
+
+`∑_{k<n} 1/(1/4 + t_k²) ≤ ∑_{k<n} 1/t_k² ≤ 2`。
+
+（增长条件 `|t_k| ≥ k+1` 使 `k ≥ 1` 时 `|t_k| ≥ 2 > 1`，
+故"近零点"只能是 `k = 0`；这是最强形态，代价是同时限制了近零点。） -/
+theorem zero_sum_inv_le_two_of_growth {n : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    ∑ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ 2 := by
+  have h1 : ∀ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ 1 / (im k) ^ 2 := by
+    intro k
+    have hk : (1 : Real) ≤ |im k| := by
+      have h0 : (1 : Real) ≤ ((k : Nat) : Real) + 1 := by
+        have : (0 : Real) ≤ ((k : Nat) : Real) := by positivity
+        linarith
+      linarith [hgrowth k]
+    exact inv_quarter_add_sq_le_inv_sq hk
+  have h2 : ∑ k : Fin n, 1 / (1 / 4 + (im k) ^ 2) ≤ ∑ k : Fin n, 1 / (im k) ^ 2 :=
+    Finset.sum_le_sum (fun k _ => h1 k)
+  have h3 : ∑ k : Fin n, 1 / (im k) ^ 2 ≤ 2 := tail_sum_le_two im hgrowth
+  linarith [h2, h3]
+
 end GoldbachAP
