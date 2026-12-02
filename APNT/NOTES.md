@@ -3998,3 +3998,42 @@ BMORExplicit
 
 两条数值假设里，`hbound` 是完全无条件的（不依赖 GRH！），
 `hpsi` 的 `2√x` 由 GRH 链条推出。**这是本轮最硬的成果。**
+---
+
+## 账本字段变成 GRH 推论（`small`、`lowRange`）
+
+### 交付
+
+```lean
+theorem small_of_grh
+    (hpsi : ∀ q a x, 3 ≤ q → q ≤ 30 → … → |ψ(x;q,a) − x/φ(q)| ≤ 2·x^(1/2)) :
+    ∀ q a x, 3 ≤ q → q ≤ 30 → … → |ψ(x;q,a) − x/φ(q)| ≤ x/(840·log x)
+
+theorem lowRange_of_grh
+    (hpsi : ∀ q a x, 3 ≤ q → q ≤ 105 → … → |ψ(x;q,a) − x/φ(q)| ≤ 2·x^(1/2)) :
+    ∀ q a x, 3 ≤ q → q ≤ 105 → … → |ψ(x;q,a) − x/φ(q)| ≤ 4√x + log x
+```
+
+**这两条正是 `DeskLedger.small` 与 `DeskLedger.lowRange` 的字段类型**——
+研究台下发的任务，其数值内容现在由 GRH 推出。
+
+### 怎么做到的
+
+| 字段 | 需要证 | 难度 |
+|---|---|---|
+| `small` | `2√x ≤ x/(840 log x)` | **正是 `bmor_hbound`**（已无条件证明） |
+| `lowRange` | `2√x ≤ 4√x + log x` | 平凡（`0 ≤ 2√x + log x`，x ≥ 1） |
+
+**`small` 的常数 840 与 BMOR 完全相同**，所以 `bmor_hbound` 直接复用，零额外工作。
+
+### 账本 5 个字段的现状
+
+| 字段 | 研究台任务 | 状态 |
+|---|---|---|
+| `buthe` | Büthe 大模数（[10¹⁰,10¹⁹]） | 仍需假设 |
+| `bklnw` | BKLNW Table 8（[e⁴⁰,e¹⁰⁰]） | 仍需假设 |
+| **`deviations`** | 逐类偏差（x ≥ 10¹²，6720） | **下一轮**（需 `13440 log x ≤ √x`） |
+| **`small`** | 小模数（3 ≤ q ≤ 30，840） | ✅ **已由 GRH 推出** |
+| **`lowRange`** | 低段（[8e9, 1e12]） | ✅ **已由 GRH 推出** |
+
+**5 个字段里 2 个已经变成 GRH 的推论。**
