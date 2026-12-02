@@ -5898,4 +5898,29 @@ theorem goldbach_lower_quarter_at_sixteen (hgrh : DirichletLZerosOnLine)
     linarith
   exact goldbach_lower_c_inputs hgrh hN hN2 hC hminor hmain
 
+
+/-- **GRH 接口 40**：增长条件 ⇒ **零点计数上界**。
+
+若 `|im ρ_k| ≥ k+1`，则高度不超过 `T` 的零点至多 `T` 个。
+这把 `hgrowth` 与 `hcard`（接口 21 需要的计数）连了起来——
+**增长条件是一个可检验的计数替代品**。 -/
+theorem count_le_of_growth {n T : Nat} (im : Fin n → Real)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |im k|) :
+    (Finset.univ.filter (fun k : Fin n => |im k| ≤ (T : Real))).card ≤ T := by
+  have hsub : Finset.univ.filter (fun k : Fin n => |im k| ≤ (T : Real))
+      ⊆ Finset.univ.filter (fun k : Fin n => k.val < T) := by
+    intro k hk
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
+    have h1 : ((k : Nat) : Real) + 1 ≤ (T : Real) := le_trans (hgrowth k) hk
+    have h2 : k.val + 1 ≤ T := by exact_mod_cast h1
+    omega
+  have himg : (Finset.univ.filter (fun k : Fin n => k.val < T)).image (fun k => k.val)
+      ⊆ Finset.range T := by
+    intro x hx
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_range.mpr (Finset.mem_filter.mp hk).2
+  have hcard := Finset.card_le_card himg
+  rw [Finset.card_image_of_injective _ (fun a b h => Fin.ext h), Finset.card_range] at hcard
+  exact le_trans (Finset.card_le_card hsub) hcard
+
 end GoldbachAP
