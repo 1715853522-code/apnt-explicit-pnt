@@ -4553,3 +4553,41 @@ theorem rel_error_of_zero_count_pi (hgrh) …
 计数条件从 `2 ≤ ε√x` 变成 `1.645 ≤ ε√x`，门槛降 18%。
 
 **但 `N1 = 0` 不可证**：需要"ζ 在 `|im| < 1` 且 `0 < re < 1` 内无零点"，那是数值事实，Mathlib 没有。
+
+---
+
+## 接口索引（按主题，共 354 条声明）
+
+| 主题 | 条数 | 行号范围 |
+|---|---|---|
+| 哥德巴赫链 | 139 | 151–7035 |
+| 基础与工具 | 78 | 143–6508 |
+| psiAP 理论 | 37 | 57–6938 |
+| 零点和/GRH 接口 | 23 | 3770–7002 |
+| 账本字段 GRH 化 | 18 | 2754–6674 |
+| 一元 psi 显式界 | 14 | 267–6896 |
+| 账本/DeskLedger | 11 | 2826–3398 |
+| 数值常数 | 8 | 6204–6773 |
+| 增长/计数条件 | 7 | 5081–5992 |
+| 奇异级数 | 6 | 3660–4060 |
+| psiTwist 扭结 | 4 | 147–284 |
+| vonMangoldt/AP | 3 | 61–504 |
+| BMOR | 3 | 121–134 |
+| 零点计数 N(T) | 3 | 6739–6748 |
+
+### 各主题的首条与末条（便于定位）
+
+- **哥德巴赫链**（139）：`char_orthogonality`（:151）… `rel_error_of_zero_count_pi`（:7035）
+- **基础与工具**（78）：`complexIsSepClosed`（:143）… `dev_hbound`（:6508）
+- **psiAP 理论**（37）：`psiAP`（:57）… `psiAP_two_sided_pi`（:6938）
+- **零点和/GRH 接口**（23）：`RiemannZetaZerosOnLine`（:3770）… `zero_sum_norm_bounded_pi_tail`（:7002）
+- **账本字段 GRH 化**（18）：`psiExplicit_of_bklnw`（:2754）… `bklnw_of_psi_root_bound`（:6674）
+- **一元 psi 显式界**（14）：`psi_eq_coprime_add_not`（:267）… `psi_abs_sub_le_pi_sqrt'`（:6896）
+- **账本/DeskLedger**（11）：`DeskLedger`（:2826）… `small_odd_of_ledger`（:3398）
+- **数值常数**（8）：`exp_three_gt_twenty`（:6204）… `tail_sum_le_pi`（:6773）
+- **增长/计数条件**（7）：`hmain_of_rel_error`（:5081）… `tail_sum_le_two_div_sq`（:5992）
+- **奇异级数**（6）：`singularFactor`（:3660）… `singularSeriesTrunc_seven_ge_one`（:4060）
+- **psiTwist 扭结**（4）：`psiTwist`（:147）… `psiTwist_one_eq`（:284）
+- **vonMangoldt/AP**（3）：`sum_range_vonMangoldt_eq_psi`（:61）… `exists_prime_pow_of_vonMangoldt_ne_zero`（:504）
+- **BMOR**（3）：`BMORExplicit`（:121）… `cut_task_of_bmor`（:134）
+- **零点计数 N(T)**（3）：`zetaZeroCount`（:6739）… `zetaZeroCount_mono`（:6748）
