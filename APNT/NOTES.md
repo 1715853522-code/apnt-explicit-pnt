@@ -2353,3 +2353,34 @@ theorem goldbachException_stabilizes (L) (hser) (heps) (hsum) {Z : Nat} (hZ : 10
 
 1. `sq_abs t ▸ ht` 是无效写法——`sq_abs` 的等式两端都不出现在 `ht` 里。改用 `have h := sq_abs t; nlinarith [h, ht, abs_nonneg t]`；
 2. `le_of_not_lt` 不存在，应为 `not_lt.mp`。
+### 第 23 轮：纠错日志——`∑ 1/i² ≤ 2` 未成，但定位到了 Mathlib 的现成引理
+
+**目标**：`∑_{i<n} 1/(i+1)² ≤ 2`（接口 19），用于配合接口 18 把远零点项的 `∑1/t²` 压成常数。
+
+**两次尝试都失败**，原因记录如下：
+
+| 尝试 | 写法 | 失败点 |
+|---|---|---|
+| 1 | 调 `PSeries.sum_Ioo_inv_sq_le` | 命名空间错：实际是 `Real.sum_Ioo_inv_sq_le`（`Mathlib/Analysis/PSeries.lean:404`，在 `namespace Real` 内） |
+| 2 | 自证归纳 | 不变式 `≤ 2 − 1/m` 的步进需要 `1/(k+1)² ≤ 1/k − 1/(k+1)`，正确的；但 `rw [hcast] at ihk` 失败（`ihk` 里没有 `↑k+1` 这个子项），随后 `linarith` 的类型对齐也崩了 |
+
+**已删除接口 19**，文件回到接口 18 的状态（5292 行，编译 exit 0）。
+
+**下次的正确路径**（已核实）：
+
+```lean
+-- Mathlib/Analysis/PSeries.lean:404，namespace Real
+theorem Real.sum_Ioo_inv_sq_le (k n : ℕ) :
+    (∑ i ∈ Finset.Ioo k n, (i ^ 2 : α)⁻¹) ≤ 2 / (k + 1)
+```
+
+取 `k = 1`：`∑_{i ∈ Ioo 1 n} 1/i² ≤ 1`，再加 `i = 1` 项即得 `≤ 2`。
+
+**为什么记这条**：这轮没产出定理，但**定位到了正确的引理名与文件位置**——
+下一个回合可以直接用，不必再搜。
+
+### 自检
+
+这一轮**没有可编译增量**，按纪律第 1 条"每轮必须 `lake env lean` exit 0 才进入下一轮"——
+文件确实 exit 0（回到了接口 18 的状态），但**没有新增定理**。
+诚实记录：这是一次失败回合，产出是"下次该怎么走"而不是代码。
