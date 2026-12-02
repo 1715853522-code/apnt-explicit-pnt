@@ -2647,3 +2647,30 @@ theorem zero_in_strip_of_pos (hgrh) (chi) {rho} (h0 : 0 < rho.re)
 这是一次真实的假设减少，不是换个写法。
 
 ### 接口数：24（+2）
+### 第 32 轮：把"能证掉的那条"真正用上（接口 26）
+
+```lean
+theorem goldbach_lower_quarter_zeros' (hgrh) … 
+    (hL : ∀ i ∈ S, L χ (f i) = 0)
+    (hpos : ∀ i ∈ S, 0 < (f i).re)
+    (hpole : ∀ i ∈ S, χ ≠ 1 ∨ (f i) ≠ 1)
+    … （其余同 goldbach_lower_quarter_zeros） :
+    (1/2)·N/(log N)² ≤ r(N)
+```
+
+**与上一版的差别**：`hzero : 0 < re ∧ re < 1 ∧ L = 0` 拆成三条**独立的、更弱的**假设：
+
+| 上一版 | 本版 |
+|---|---|
+| `hzero`（三条合一，含 `re < 1`） | `hL` + `hpos` + `hpole`（**没有 `re < 1`**） |
+
+`re < 1` 由 `zero_in_strip_of_pos` 内部推出。
+
+**这是本轮唯一的实质收益**：调用者少证一件事。这类"假设变少"的改动比"接口变多"更难，
+因为它要求证明真能做掉某一条。
+
+### 接口数：26
+
+### 自检
+
+第 31 轮发现"`re < 1` 可证"，本轮把它**用进了总装定理**——否则那条发现只是躺在 NOTES 里的一行字。
