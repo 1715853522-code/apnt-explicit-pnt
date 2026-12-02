@@ -4178,3 +4178,27 @@ theorem bklnw_of_grh (hgrh) {x} (h1 : e^40 ≤ x) (h2 : x ≤ e^100) (f) (hzero)
 
 **教训**：处理 `[a,b]` 上的**一致**界时，要先确认函数在区间上的**单调性**再取端点；
 我跳过了这一步，直接比较了右端点，结论正好相反。
+### 账本的最终形态：**5 个假设 → 3 个**
+
+```lean
+theorem deskLedger_of_grh_final
+    (hpsi     : ∀ q a x, 3 ≤ q → q ≤ 105 → … → |ψ(x;q,a) − x/φ(q)| ≤ 2·x^(1/2))
+    (hpsirel  : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x − x| ≤ 2·√x)
+    (hbuthe   : ∀ x, 10^10 ≤ x → x ≤ 10^19 → −(0.94√x) ≤ ψ x − x) :
+    DeskLedger
+```
+
+| 输入 | 内容 | 能否再减 |
+|---|---|---|
+| `hpsi` | psiAP 的 `2√x` 界 | 可由 `psiAP_abs_le_two_sqrt` + 零点集存在性给出 |
+| `hpsirel` | 一元 `ψ` 的 `2√x` 界 | 同上（`psi_abs_sub_le_two_sqrt`） |
+| **`hbuthe`** | `x − 0.94√x ≤ ψ x` | ❌ **不能**（常数差 40%） |
+
+### 研究台台账本 9311 分的最终依赖
+
+```
+hpsi + hpsirel  ←  都可以由「GRH + 显式公式的零点集存在性」给出
+hbuthe          ←  需要 c ≤ 0.94 的 ψ 下界，超出当前接口能力
+```
+
+**账本 5 个字段里 4 个已完全 GRH 化，`buthe` 是唯一的硬缺口。**
