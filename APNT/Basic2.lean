@@ -4842,4 +4842,34 @@ theorem explicit_formula_error_bound (hgrh : DirichletLZerosOnLine)
   have h5 : (k : Real) * (4 * x ^ (1 / 2 : Real)) = 4 * (k : Real) * x ^ (1 / 2 : Real) := by ring
   linarith [h1, h2, h3, h5]
 
+
+/-- **GRH 接口 12**：minor arc 预算形态。
+若零点计数 `k ≤ C·√x / log x`，则误差项 `4k√x ≤ 4C·x / log x`，
+即相对误差 `δ = 4C / log x`——**与 `GoldbachLedger''.delta` 的形状一致**。 -/
+theorem minor_arc_budget {k C x : Real} (hx : 0 < x) (hlog : 0 < Real.log x)
+    (hk : k ≤ C * Real.sqrt x / Real.log x) :
+    4 * k * Real.sqrt x ≤ 4 * C * x / Real.log x := by
+  have hs : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
+  have hmul : k * Real.sqrt x ≤ (C * Real.sqrt x / Real.log x) * Real.sqrt x :=
+    mul_le_mul_of_nonneg_right hk (le_of_lt hs)
+  have hsq : Real.sqrt x * Real.sqrt x = x := by
+    rw [← sq, Real.sq_sqrt (le_of_lt hx)]
+  have heq : (C * Real.sqrt x / Real.log x) * Real.sqrt x = C * x / Real.log x := by
+    calc (C * Real.sqrt x / Real.log x) * Real.sqrt x
+        = C * (Real.sqrt x * Real.sqrt x) / Real.log x := by ring
+      _ = C * x / Real.log x := by rw [hsq]
+  calc 4 * k * Real.sqrt x ≤ 4 * ((C * Real.sqrt x / Real.log x) * Real.sqrt x) := by
+        linarith [hmul]
+    _ = 4 * (C * x / Real.log x) := by rw [heq]
+    _ = 4 * C * x / Real.log x := by ring
+
+/-- **接口 12 的 δ 形式**：同一条件下，`δ := 4C/log x` 给出 `4k√x ≤ δ·x`。 -/
+theorem minor_arc_delta_form {k C x : Real} (hx : 0 < x) (hlog : 0 < Real.log x)
+    (hk : k ≤ C * Real.sqrt x / Real.log x) :
+    4 * k * Real.sqrt x ≤ (4 * C / Real.log x) * x := by
+  have h := minor_arc_budget hx hlog hk
+  calc 4 * k * Real.sqrt x ≤ 4 * C * x / Real.log x := h
+    _ = (4 * C / Real.log x) * x := by
+        field_simp
+
 end GoldbachAP
