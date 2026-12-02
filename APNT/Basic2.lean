@@ -4774,4 +4774,46 @@ theorem zero_sum_norm_le (hgrh : DirichletLZerosOnLine)
     _ = (S.card : Real) * x ^ (1 / 2 : Real) := by
         rw [Finset.sum_const, nsmul_eq_mul]
 
+
+/-- **GRH 接口 9**：显式公式单项界 `‖x^ρ / (ρ(1−ρ))‖ ≤ 4·x^(1/2)`。
+分子由接口 7（`= x^(1/2)`），分母由接口 6（`≥ 1/4`）。 -/
+theorem norm_cpow_div_rho_le (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex} {x : Real}
+    (hx : 0 < x) (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    ‖(x : Complex) ^ rho / (rho * (1 - rho))‖ ≤ 4 * x ^ (1 / 2 : Real) := by
+  have hnum := norm_cpow_zero_eq hgrh chi hx h0 h1 hz
+  have hsq := normSq_rho_mul_one_sub_ge hgrh chi h0 h1 hz
+  have hnsq : ‖rho * (1 - rho)‖ ^ 2 = Complex.normSq (rho * (1 - rho)) :=
+    (Complex.normSq_eq_norm_sq _).symm
+  have hden : (1 / 4 : Real) ≤ ‖rho * (1 - rho)‖ := by
+    nlinarith [hsq, hnsq, norm_nonneg (rho * (1 - rho))]
+  have hxhalf : (0 : Real) ≤ x ^ (1 / 2 : Real) := Real.rpow_nonneg (le_of_lt hx) _
+  calc ‖(x : Complex) ^ rho / (rho * (1 - rho))‖
+      = ‖(x : Complex) ^ rho‖ / ‖rho * (1 - rho)‖ := norm_div _ _
+    _ = x ^ (1 / 2 : Real) / ‖rho * (1 - rho)‖ := by rw [hnum]
+    _ ≤ x ^ (1 / 2 : Real) / (1 / 4) :=
+        div_le_div_of_nonneg_left hxhalf (by norm_num : (0 : Real) < 1 / 4) hden
+    _ = 4 * x ^ (1 / 2 : Real) := by ring
+
+/-- **GRH 接口 10**：带分母的有限零点集求和界
+`∑_{ρ∈S} ‖x^ρ/(ρ(1−ρ))‖ ≤ 4|S|·x^(1/2)`。这是显式公式误差项的纯代数形态。 -/
+theorem zero_sum_div_le (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x)
+    (hf : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0) :
+    ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ (S.card : Real) * (4 * x ^ (1 / 2 : Real)) := by
+  have hle : ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ _i ∈ S, 4 * x ^ (1 / 2 : Real) := by
+    apply Finset.sum_le_sum
+    intro i hi
+    obtain ⟨h0, h1, hz⟩ := hf i hi
+    exact norm_cpow_div_rho_le hgrh chi hx h0 h1 hz
+  calc ∑ i ∈ S, ‖(x : Complex) ^ (f i) / ((f i) * (1 - (f i)))‖
+      ≤ ∑ _i ∈ S, 4 * x ^ (1 / 2 : Real) := hle
+    _ = (S.card : Real) * (4 * x ^ (1 / 2 : Real)) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+
 end GoldbachAP
