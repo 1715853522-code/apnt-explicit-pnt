@@ -2529,3 +2529,45 @@ theorem goldbach_final_counted (hgrh) (N0 N1) (eps C : ℝ) …
 ```
 
 这将是**条件最强、最可攻击**的版本：所有输入都是具体的、可代入的。
+### 第 28 轮：总装（计数版）——所有输入都具体
+
+```lean
+theorem goldbach_lower_of_zero_count (hgrh) {N} [NeZero N] (chi) (hN : Even N) (hN2 : 2 ≤ N)
+    (S : Finset ι) (f : ι → ℂ) (N1 : Nat)
+    {eps C : Real} (heps0 : 0 ≤ eps) (heps : eps ≤ 1/4) (hC : 0 ≤ C)
+    (hzero) (hcard : … ≤ N1) (htail : … ≤ 2)
+    (hrepr : |S(N) − N| ≤ ‖∑_{i∈S} N^(f i)/((f i)(1−f i))‖)
+    (hcount : 4·N1 + 2 ≤ eps·N^(1/2))
+    (hminor : 16C ≤ log N) :
+    (1/2)·N/(log N)² ≤ r(N)
+```
+
+**六项输入，没有一个是抽象的**：
+
+| # | 输入 | 性质 |
+|---|---|---|
+| 1 | `hgrh` | GRH（陈述已形式化） |
+| 2 | `hzero`/`hcard`/`htail` | 零点集的三个具体性质 |
+| 3 | `hrepr` | **显式公式**（唯一未形式化） |
+| 4 | `hcount` | 计数条件 `4N1+2 ≤ eps√N` |
+| 5 | `heps`/`heps0` | `0 ≤ eps ≤ 1/4` |
+| 6 | `hminor`/`hC` | `16C ≤ log N`、`0 ≤ C` |
+
+**这比 `goldbach_final` 更强**：`goldbach_final` 的第 2 项是抽象的 `|S(N) − N| ≤ eps·N`；
+现在它被三条具体条件（`hrepr` + `hcard` + `hcount`）替代。
+
+### 合成路径（四层折叠）
+
+```
+hgrh → 接口 22（零点和 ≤ N^{1/2}(4N1+2)）
+     → 接口 23（→ |S−N| ≤ eps·N，用 hcount）
+     → hmain_of_rel_error（→ hmain）
+     → goldbach_lower_half_inputs（→ r(N) ≥ N/(2log²N)）
+```
+
+### 踩坑（三处类型不匹配）
+
+1. `rel_error_of_zero_count` 的 `chi : DirichletCharacter ℂ N` 与定理的 `N` 绑定，
+   传 `(1 : DirichletCharacter ℂ 1)` 会把 `N` 推成 `1`。**必须把 `chi` 提到定理参数**；
+2. `|S − N|` 与 `|S − N*1|` 不是同一表达式，要 `simpa using` 转换；
+3. `goldbach_lower_half_inputs` 要的是带 `−δN` 的 `hmain`，需再减去 `δN ≥ 0`。
