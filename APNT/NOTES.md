@@ -4375,3 +4375,30 @@ theorem psi_abs_sub_le_pi_sqrt' (hgrh) {x} (hx : 0 < x) (f : Fin n → Complex)
 `re < 1` 由接口 25（`zero_in_strip_of_pos`）从 GRH 自动得到。
 
 **与 `goldbach_lower_quarter_zeros'` 的做法一致**：零点在带内不再作为假设，而是推论。
+### `ψ(x;q,a)` 第一次有下界
+
+```lean
+theorem psiAP_abs_le_pi_sqrt (hgrh) {q a x} (hx : 8e9 ≤ x) (f) (hzero) (hgrowth) (hrepr) :
+    |ψ(x;q,a) − x/φ(q)| ≤ (π²/6)·x^(1/2)
+
+theorem psiAP_two_sided_pi (hgrh) … :
+    x/φ(q) − (π²/6)√x ≤ ψ(x;q,a) ∧ ψ(x;q,a) ≤ x/φ(q) + (π²/6)√x
+```
+
+**此前 `psiAP` 只有上界**（`psiAP_le_psi`，来自 `ψ_AP ≤ ψ`），下界完全没有。
+现在有了 `x/φ(q) − 1.645√x`。
+
+### 这是 A 线改进向 C 线的传播
+
+| 量 | 旧 | 新 |
+|---|---|---|
+| `ψ(x;q,a)` 误差常数 | `2` | **`π²/6 ≈ 1.645`** |
+| 下界 | **无** | `x/φ(q) − 1.645√x` |
+
+### 对账本的连带效果
+
+`deviations_of_grh` 要求 `13440·log x ≤ √x`（来自 `2√x ≤ x/(6720 log x)`）。
+若改用 `π²/6`，要求变成 `(π²/6)·6720·log x = 11054·log x ≤ √x`——**更宽松 18%**。
+
+但 `dev_hbound` 已证了更强的 `13440 log x ≤ √x`，所以账本定理**无需改动**，
+只是现在有了更紧的原料备用。
