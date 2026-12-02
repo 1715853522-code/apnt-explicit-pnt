@@ -4359,3 +4359,19 @@ rwa [hasSum_zeta_two.tsum_eq] at h
 - 对大的 `ε`（如 `ε = 0.1`：`400` vs `271`），旧版门槛更低时反而更方便。
 
 **两条并存**：小 `ε` 用新版（阈值低 32%），大 `ε` 用旧版（假设松）。
+### `psi_abs_sub_le_pi_sqrt'`：`hzero` 从三条减到两条
+
+```lean
+theorem psi_abs_sub_le_pi_sqrt' (hgrh) {x} (hx : 0 < x) (f : Fin n → Complex)
+    (hL : ∀ k, L 1 (f k) = 0)
+    (hpos : ∀ k, 0 < (f k).re)
+    (hpole : ∀ k, (1 : DirichletCharacter ℂ 1) ≠ 1 ∨ (f k) ≠ 1)
+    (hgrowth : ∀ k, (k:ℝ)+1 ≤ |(f k).im|)
+    (hrepr : …) :
+    |ψ x − x| ≤ (π²/6)·x^(1/2)
+```
+
+原版要求 `0 < re ∧ re < 1 ∧ L = 0`；新版只要 `0 < re` 与 `L = 0`，
+`re < 1` 由接口 25（`zero_in_strip_of_pos`）从 GRH 自动得到。
+
+**与 `goldbach_lower_quarter_zeros'` 的做法一致**：零点在带内不再作为假设，而是推论。
