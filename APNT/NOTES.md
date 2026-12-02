@@ -4037,3 +4037,45 @@ theorem lowRange_of_grh
 | **`lowRange`** | 低段（[8e9, 1e12]） | ✅ **已由 GRH 推出** |
 
 **5 个字段里 2 个已经变成 GRH 的推论。**
+### `deviations` 也由 GRH 推出 + **账本从 5 个假设降到 3 个**
+
+```lean
+theorem exp_fortyfive_gt : (32768000000000000000 : Real) < Real.exp 45
+theorem log_le_fortyfive {x} (hx : 8e9 ≤ x) (hX : x ≤ 20^15) : Real.log x ≤ 45
+theorem dev_bound_numeric_range {x} (hx : 10^12 ≤ x) (hX : x ≤ 20^15) : 13440·log x ≤ √x
+theorem dev_bound_asymptotic {x} (hx : 20^15 ≤ x) : 13440·log x ≤ √x
+theorem dev_hbound {x} (hx : 10^12 ≤ x) : 13440·log x ≤ √x
+theorem deviations_of_grh (hpsi) : <DeskLedger.deviations 的字段类型>
+```
+
+**分段点 `20¹⁵ = 3.2768·10¹⁹`**：
+- 数值段 `[10¹², 20¹⁵]`：`log x ≤ 45`（由 `e⁴⁵ > 20¹⁵`），`13440×45 = 604800 ≤ √x`（因 `x ≥ 604800² = 3.66·10¹¹`）；余量 **1.65 倍**
+- 渐近段 `[20¹⁵, ∞)`：`log x ≤ 4x^(1/4)`，`53760 ≤ x^(1/4)`（因 `x ≥ 53760⁴ = 8.35·10¹⁸`）；余量 **1.41 倍**
+
+### 账本字段的最终状态
+
+```lean
+theorem deskLedger_of_grh_and_two
+    (hpsi : ∀ q a x, 3 ≤ q → q ≤ 105 → … → |ψ(x;q,a) − x/φ(q)| ≤ 2·x^(1/2))
+    (hbuthe : …) (hbklnw : …) :
+    DeskLedger
+```
+
+| 字段 | 来源 | 状态 |
+|---|---|---|
+| `deviations` | `deviations_of_grh` | ✅ GRH 推出 |
+| `small` | `small_of_grh` | ✅ GRH 推出 |
+| `lowRange` | `lowRange_of_grh` | ✅ GRH 推出 |
+| `buthe` | `-(0.94√x) ≤ ψ x − x` | ❌ 需比 `2√x` 更强的界 |
+| `bklnw` | `\|ψ x − x\| < 1.93·10⁻⁸ x` | ❌ 需零点计数级估计 |
+
+**5 个字段里 3 个由 GRH 推出，2 个不可**（`buthe` 要 `0.94√x` 而我们有 `2√x`；`bklnw` 要 `10⁻⁸x` 而我们有 `2√x`，差距是数量级）。
+
+### 为什么 `buthe`/`bklnw` 推不出来（定量）
+
+| 字段 | 要求 | 我们能给 | 差距 |
+|---|---|---|---|
+| `buthe` | `ψ x ≥ x − 0.94√x` | `ψ x ≥ x − 2√x` | 常数差 2.13 倍 |
+| `bklnw` | `\|ψ x − x\| < 1.93·10⁻⁸ x` | `≤ 2√x` | 在 `x = e⁴⁰` 处 `2√x = 3.1·10⁹` vs `1.93·10⁻⁸x = 4.5·10⁹`，**同量级但方向不利**；在 `x = e¹⁰⁰` 处 `2√x = 5.2·10²¹` vs `1.93·10⁻⁸x = 5.2·10³⁵`，**差 14 个数量级** |
+
+**`bklnw` 需要真正的零点计数与求和**（Riemann–von Mangoldt + 显式公式的精细形式），远超接口 31 的能力。
