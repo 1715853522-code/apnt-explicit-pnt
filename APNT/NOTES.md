@@ -2186,3 +2186,45 @@ S ≥ N𝔖 − eps·N        （由 |S − N𝔖| ≤ eps·N）
 `nlinarith [hN, heps, hs]` 证不出 `(1−ε)N𝔖 ≤ N𝔖 − εN`——三变量乘积超出它的能力。
 显式走 `mul_le_mul_of_nonneg_left`：先 `N·1 ≤ N·𝔖`，再乘 `eps`，最后 `nlinarith [hmono]`。
 **教训**：涉及三个正因子的单调性，先做一次 `mul_le_mul_of_nonneg_left` 把乘积降成二元，再交给 `nlinarith`。
+### 第 16 轮（总装）：完整的输入清单
+
+```lean
+theorem goldbach_final (hgrh : DirichletLZerosOnLine)
+    (N0 : Nat) (hN0 : 2 ≤ N0) {eps C : Real}
+    (heps0 : 0 ≤ eps) (heps : eps ≤ 1/4) (hC : 0 ≤ C)
+    (hmajor : ∀ N, Even N → N0 ≤ N → |goldbachWeight N − N·1| ≤ eps·N)
+    (hminor : ∀ N, Even N → N0 ≤ N → 16·C ≤ Real.log N) :
+    ∀ N, Even N → N0 ≤ N → ∃ p, p ≤ N ∧ Nat.Prime p ∧ Nat.Prime (N − p)
+```
+
+**这就是本工件最终的条件清单——只有四项：**
+
+| # | 输入 | 性质 |
+|---|---|---|
+| 1 | `DirichletLZerosOnLine` | GRH（陈述已形式化，证明 vendored 未构建） |
+| 2 | `\|S(N) − N\| ≤ eps·N` | **major arc 相对误差（圆法，未形式化）** |
+| 3 | `0 ≤ eps ≤ 1/4` | major arc 预算 |
+| 4 | `16C ≤ log N`，`0 ≤ C` | minor arc 预算（计数常数） |
+
+**其他一切（`Q`、`series`、`delta`、`grh` 字段、`c = 1/2`、所有接口）都被折进了定理内部。**
+
+### 折进了什么
+
+| 中间层 | 被哪条定理消化 |
+|---|---|
+| `GoldbachLedger''` 六字段 | `goldbach_lower_half_inputs` |
+| `series = 1`, `Q = 7` | `singularSeriesTrunc_seven_ge_one` |
+| `delta = 4C/log N` | `minor_arc_delta_form` |
+| `eps` 的来源 | `hmain_of_rel_error` |
+| `c = 1/2` | 档位表 |
+| `N0` | 参数化后此处重新固定为变量 |
+| `r(N) > 0 ⇒ 素数对` | `exists_prime_pair_of_rep_pos` |
+
+### 自检
+
+这一轮没有新数学——**它是把 16 轮的所有层折叠成一条定理**。
+价值在于：读者现在只需看这一条就能知道"这个工件到底假设了什么"。
+
+**结论必须诚实**：四项输入里第 2 项（major arc 的相对误差）就是圆法，**本工程没有形式化它**。
+所以 `goldbach_final` 的成立完全依赖一个未被 Lean 检验的数学事实——
+这是这个工件从第一天起就存在的边界，本轮把它写得最清楚。
