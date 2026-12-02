@@ -2871,3 +2871,41 @@ GRH → 零点在线上 → ρ(1−ρ) = 1/4 + t² → |ρ(1−ρ)| ≥ 1/4
 现在 `eps` 有了**显式的数值来源**：`eps = 2/√N`。
 
 ### 接口数：32
+### 第 39 轮：`eps` 从参数变成定义（`heps0`、`heps` 双双消失）
+
+```lean
+theorem goldbach_lower_growth (hgrh) {N} [NeZero N] (chi)
+    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → ℂ) {C : Real} (hC : 0 ≤ C)
+    (hzero) (hgrowth) (hrepr) (hminor : 16·C ≤ log N) :
+    (1/2)·N/(log N)² ≤ r(N)
+```
+
+**`eps` 不再出现在假设里**——它被定义为 `2/√N`，而
+`0 ≤ 2/√N` 与 `2/√N ≤ 1/4`（`⟺ N ≥ 64`）都在定理内部证明。
+
+### 假设表的演变
+
+| 版本 | 假设数 | 关键变化 |
+|---|---|---|
+| `goldbach_lower_quarter_zeros` | 8 | `hzero` 三条 + `heps0` + `heps` + … |
+| `goldbach_lower_quarter_zeros'` | 8 | `hzero` 拆成 `hL`+`hpos`+`hpole` |
+| **`goldbach_lower_growth`** | **7** | **`eps` 变成定义，`heps0`/`heps` 消失** |
+
+### 现在的七项输入
+
+| # | 输入 | 性质 |
+|---|---|---|
+| 1 | `hgrh` | GRH |
+| 2 | `hN`/`hN2`/`hN64` | N 是偶、≥ 2、≥ 64（**纯数值**） |
+| 3 | `hzero` | 零点在带内 |
+| 4 | `hgrowth` | 增长条件（可检验） |
+| 5 | `hrepr` | 显式公式（**唯一未形式化**） |
+| 6 | `hminor`/`hC` | minor arc 预算（**纯数值**） |
+
+### 自检
+
+这一轮把第 38 轮的观察（`2√N ≤ N/4 ⟺ N ≥ 64`）真正用上了。
+`eps` 从"一个必须满足上界的参数"变成"一个由 √N 定义的量"——这是**又一次真实的假设减少**。
+
+### 接口数：33
