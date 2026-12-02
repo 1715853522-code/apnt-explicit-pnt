@@ -1820,3 +1820,23 @@ Lean 的 `Finset ℂ` 不能自动从"零点在线上"得到**离散性**；计�
 `Complex.mul_re` 需要**第二个因子的 `.re` 与 `.im` 两者**，而 `1 - rho` 的 `.im` 要 `Complex.sub_im`。
 只写 `Complex.sub_re` 会留下 `(1 - rho).im` 未化简，`ring` 收不了口——这就是连错三轮的原因。
 把 `Complex.sub_re` 与 `Complex.sub_im` 同时放进 `simp only` 才通过。
+### 第 4 轮（接口轨道）：显式公式被加项的模长与有限零点集求和
+
+| # | 定理 | 输入 | 输出 |
+|---|---|---|---|
+| 7 | `norm_cpow_zero_eq` | GRH + 零点 + `0 < x` | `‖x^ρ‖ = x^(1/2)` |
+| 8 | `zero_sum_norm_le` | GRH + **任意有限**零点集 `S` | `∑_{ρ∈S} ‖x^ρ‖ ≤ |S|·x^(1/2)` |
+
+**接口 7** 是显式公式被加项的核心：`x^ρ` 的**模长不依赖虚部**（因为 `re ρ = 1/2`）。
+Mathlib 的 `Complex.norm_cpow_eq_rpow_re_of_pos` 给 `‖x^z‖ = x^(z.re)`，再代 GRH。
+
+**接口 8** 用"对任意有限零点集成立"代替"零点计数"：
+完全不触碰零点的离散性（那需要 L 函数的解析性 + 孤立零点，本工程未形式化）。
+下游若已知某段虚部区间内有 `k` 个零点，代入 `|S| = k` 即得界；若没有计数，也能直接用。
+
+### 纠错日志（第 4 轮）
+
+`Finset.sum_congr` 在 `∑ i ∈ S, ‖x^(f i)‖ = ∑ _i ∈ S, x^(1/2)` 上反复留下 `calc.step` 未解目标
+（三处尝试：`sum_congr rfl`、`hstep`、加 `ring`）。改用 `Finset.sum_le_sum` 把等式换成不等式后一次通过。
+**教训**：当等式形式的 `calc` 卡在类型对齐上时，换成 `≤` 链往往更快——因为 `sum_le_sum` 的
+参数形状比 `sum_congr` 宽松。
