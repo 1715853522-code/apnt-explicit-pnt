@@ -22,7 +22,7 @@
 | `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
 | `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`F06C9D8EE829F6148B7DCF4C5D6A4013BC1A9443B23F2D137EDA1336864826CA`
+`Basic2.lean` 完整 SHA-256：`1A9B1342FE5D5D4FA3F42F275E1F8FAF4750294CFF5FCE869EEECFA3CBC970AC`
 
 ## 验证记录（2026-11-30）
 
@@ -44,8 +44,8 @@
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 5677 |
-| 声明数 | 295 |
+| 行数 | 5742 |
+| 声明数 | 296 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
 
