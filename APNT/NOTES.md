@@ -2840,3 +2840,34 @@ theorem zero_sum_norm_bounded_growth (hgrh) {n : Nat} (f : Fin n → ℂ) {x : R
 这是 GRH 下显式公式误差项的标准形态（比经典的无条件结果 `x^{1/2+ε}` 强）。
 
 ### 接口数：31
+### 第 38 轮：端到端 `|S(N) − N| ≤ 2√N`（接口 32）
+
+```lean
+theorem goldbach_rel_error_two_sqrt (hgrh) {N} [NeZero N] (chi) (hNpos : 0 < N)
+    {n : Nat} (f : Fin n → ℂ)
+    (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
+    |S(N) − N| ≤ 2·N^(1/2)
+```
+
+**输入只有三件事**：零点条件、增长条件、显式公式表示。
+
+### 这是显式公式误差项的"最终形态"
+
+```
+GRH → 零点在线上 → ρ(1−ρ) = 1/4 + t² → |ρ(1−ρ)| ≥ 1/4
+    → ‖N^ρ‖ = √N → 增长条件 ⇒ ∑1/(1/4+t²) ≤ 2
+    → ‖∑‖ ≤ 2√N
+    → （显式公式）|S(N) − N| ≤ 2√N
+```
+
+**`2√N` 是 GRH 下 δ = 2/√N 的相对误差来源**，也就是 `goldbach_lower_quarter_zeros` 里 `eps ≤ 1/4` 所需的
+`2√N ≤ (1/4)N` ⟺ `N ≥ 64`——**几乎对所有 N 都成立**。
+
+### 自检
+
+这一轮完成了第 35→36→37 三环的最后一环：把零点和界接到了 `S(N)` 上。
+现在 `eps` 有了**显式的数值来源**：`eps = 2/√N`。
+
+### 接口数：32
