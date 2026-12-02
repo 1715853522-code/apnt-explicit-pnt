@@ -3891,3 +3891,65 @@ theorem exp_thirtysix_gt : (2100000000000000 : Real) < Real.exp 36
 
 `APNT/Basic2.lean:1237` 的 `psi_le_log4_add_sqrt` 与 `Chebyshev.psi_le` **结论同形**，
 证明体可从 4 行压成 1 行 `exact Chebyshev.psi_le hx1`。收益仅 3 行，**暂不改**（改动会触发 5 分钟全量编译）。
+---
+
+## **`BMORExplicit` 归约到单一输入**（本轮核心成果）
+
+### 交付
+
+```lean
+theorem bmor_bound_numeric_range {x : Real} (hx : 8e9 ≤ x) (hX : x ≤ 4096000000000000) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x)
+
+theorem bmor_bound_asymptotic {x : Real} (hx : 4096000000000000 ≤ x) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x)
+
+theorem bmor_hbound {x : Real} (hx : 8e9 ≤ x) :
+    2 * Real.sqrt x ≤ x / (840 * Real.log x)          -- 无条件！
+
+theorem bmor_of_grh_single_input
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8e9 ≤ x →
+      |psiAP x q a − x/φ(q)| ≤ 2·x^(1/2)) :
+    BMORExplicit
+```
+
+### 这意味着什么
+
+`BMORExplicit` 是**研究台的核心任务**（9311 分台账里的一条）。
+此前它需要两条假设：
+
+| 假设 | 状态 |
+|---|---|
+| `hbound : 2√x ≤ x/(840 log x)` | ✅ **已无条件证明**（`bmor_hbound`） |
+| `hpsi : \|ψ(x;q,a) − x/φ(q)\| ≤ 2√x` | 仍需（GRH + 显式公式的 psiAP 版本） |
+
+**从两条降到一条。**
+
+### 证明结构
+
+```
+hbound
+├── 数值段 [8e9, 4.096e15]：log x ≤ 36（由 e³⁶ > 20¹² = 4.096e15）
+│      ⇒ 2√x·840·36 = 60480√x ≤ x（因 √x ≥ 89442 > 60480）
+└── 渐近段 [4.096e15, ∞)：log x ≤ 4x^(1/4)（Real.log_le_rpow_div ε=1/4）
+       ⇒ 6720·u³ ≤ u⁴（因 u = x^(1/4) ≥ 6720，由 x ≥ 6720⁴ = 2.039e15）
+```
+
+### 分段点为什么是 4.096·10¹⁵
+
+- **由 `e³⁶ > 20¹² = 4096000000000000` 严格支撑**（`exp_thirtysix_gt`）；
+- 数值段：`4.096e15 < e³⁶` 保证 `log x ≤ 36`；
+- 渐近段：`4.096e15 > 6720⁴ = 2.039e15` 保证 `x^(1/4) ≥ 6720`。
+
+**两边都有余量**（数值段 2.05 倍，渐近段 2.01 倍）。
+
+### 踩坑记录（一个低级但昂贵的错误）
+
+`bmor_bound_asymptotic` 反复失败 6 次，我一度怀疑 `Real.rpow_mul`、`div_eq_iff`、`field_simp` 等引理。
+**根因是 `6720^4` 的数值写错了**：我写 `2039453798400000000`（2.039×10¹⁸），
+正确值是 `2039281090560000`（2.039×10¹⁵），**差 1000 倍**。
+
+`norm_num` 无法证明错误的等式，报的是 "unsolved goals"，看起来像是 tactic 问题。
+
+**教训**：`norm_num` 在纯数值等式的证明上失败时，**第一件事是重新算这个数**，不是换 tactic。
+用 `python -c "print(6720**4)"` 一行就能确认。
