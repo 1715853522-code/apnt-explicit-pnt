@@ -5531,4 +5531,21 @@ theorem goldbach_lower_quarter_zeros' (hgrh : DirichletLZerosOnLine)
   exact goldbach_lower_quarter_zeros hgrh chi hN hN2 S f N1 hC hzero hcard htail
     hrepr hcount hminor
 
+
+/-- **GRH 接口 27**：`|t| ≥ c > 0` 时 `1/t² ≤ 1/c²`。 -/
+theorem inv_sq_le_inv_sq_of_abs_le {t c : Real} (hc : 0 < c) (h : c ≤ |t|) :
+    1 / t ^ 2 ≤ 1 / c ^ 2 := by
+  have ht : c ≤ |t| := h
+  have htpos : 0 < |t| := lt_of_lt_of_le hc ht
+  have hsq : c ^ 2 ≤ t ^ 2 := by
+    have h1 : c ^ 2 ≤ |t| ^ 2 := by nlinarith [hc, ht]
+    rwa [sq_abs] at h1
+  have hc2 : (0 : Real) < c ^ 2 := pow_pos hc 2
+  have ht2 : (0 : Real) < t ^ 2 := by
+    rw [← sq_abs]
+    exact pow_pos htpos 2
+  rw [div_le_div_iff₀ ht2 hc2]
+  nlinarith [hsq]
+
+
 end GoldbachAP
