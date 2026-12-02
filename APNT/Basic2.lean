@@ -5237,4 +5237,54 @@ theorem norm_cpow_div_exact (hgrh : DirichletLZerosOnLine)
     ‖(x : Complex) ^ rho / (rho * (1 - rho))‖ = x ^ (1 / 2 : Real) / (1 / 4 + rho.im ^ 2) := by
   rw [norm_div, norm_cpow_zero_eq hgrh chi hx h0 h1 hz, norm_rho_mul_one_sub_eq hgrh chi h0 h1 hz]
 
+
+/-- **GRH 接口 16**：被加项的**朴素上界** `1/(1/4 + t²) ≤ 4`（所有 `t`）。 -/
+theorem inv_quarter_add_sq_le_four (t : Real) :
+    1 / (1 / 4 + t ^ 2) ≤ 4 := by
+  have hpos : (0 : Real) < 1 / 4 + t ^ 2 := by positivity
+  rw [div_le_iff₀ hpos]
+  nlinarith [sq_nonneg t]
+
+/-- **GRH 接口 17**：`|t| ≥ 1` 时被加项的**尾项上界** `1/(1/4 + t²) ≤ 1/t²`。 -/
+theorem inv_quarter_add_sq_le_inv_sq {t : Real} (ht : 1 ≤ |t|) :
+    1 / (1 / 4 + t ^ 2) ≤ 1 / t ^ 2 := by
+  have ht2 : (1 : Real) ≤ t ^ 2 := by
+    have h := sq_abs t
+    nlinarith [h, ht, abs_nonneg t]
+  have hpos : (0 : Real) < 1 / 4 + t ^ 2 := by positivity
+  have htpos : (0 : Real) < t ^ 2 := by linarith
+  rw [div_le_div_iff₀ hpos htpos]
+  nlinarith [ht2]
+
+/-- **GRH 接口 18**：零点和的**分裂界**——
+把「`|im ρ| < 1` 的近零点」按 `4` 逐个控制，把「`|im ρ| ≥ 1` 的远零点」换成 `1/t²`。
+
+```
+∑_{ρ∈S} 1/(1/4 + t_ρ²) ≤ 4·#{ρ∈S : |t_ρ| < 1} + ∑_{ρ : |t_ρ| ≥ 1} 1/t_ρ²
+```
+这样近零点只有计数代价，远零点进入可求和的 `∑1/t²`。 -/
+theorem sum_inv_split {ι : Type*} (S : Finset ι) (t : ι → Real) :
+    ∑ i ∈ S, 1 / (1 / 4 + (t i) ^ 2)
+      ≤ 4 * ((S.filter (fun i => |t i| < 1)).card : Real)
+        + ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (t i) ^ 2 := by
+  rw [← Finset.sum_filter_add_sum_filter_not S (fun i => |t i| < 1)
+    (f := fun i => 1 / (1 / 4 + (t i) ^ 2))]
+  have h1 : ∑ i ∈ S.filter (fun i => |t i| < 1), 1 / (1 / 4 + (t i) ^ 2)
+      ≤ 4 * ((S.filter (fun i => |t i| < 1)).card : Real) := by
+    calc ∑ i ∈ S.filter (fun i => |t i| < 1), 1 / (1 / 4 + (t i) ^ 2)
+        ≤ ∑ _i ∈ S.filter (fun i => |t i| < 1), (4 : Real) := by
+          apply Finset.sum_le_sum
+          intro i _
+          exact inv_quarter_add_sq_le_four (t i)
+      _ = 4 * ((S.filter (fun i => |t i| < 1)).card : Real) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+          ring
+  have h2 : ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (1 / 4 + (t i) ^ 2)
+      ≤ ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (t i) ^ 2 := by
+    apply Finset.sum_le_sum
+    intro i hi
+    have hmem := Finset.mem_filter.mp hi
+    exact inv_quarter_add_sq_le_inv_sq (not_lt.mp hmem.2)
+  linarith [h1, h2]
+
 end GoldbachAP
