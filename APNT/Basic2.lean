@@ -6888,4 +6888,26 @@ theorem psi_grh_two_sided_pi (hgrh : DirichletLZerosOnLine)
     nlinarith [h1, hsq, heps, hge2]
   constructor <;> nlinarith [hlo, hhi, hkey]
 
+
+/-- **`psi_abs_sub_le_pi_sqrt` 的假设放宽**：`hzero` 的三条减为两条。
+
+只需 `L(ρ) = 0` 与 `0 < re ρ`（外加极点条件）——`re ρ < 1` 由 GRH 自动得到
+（接口 25 `zero_in_strip_of_pos`）。 -/
+theorem psi_abs_sub_le_pi_sqrt' (hgrh : DirichletLZerosOnLine)
+    {x : Real} (hx : 0 < x) {n : Nat} (f : Fin n → Complex)
+    (hL : ∀ k : Fin n, DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hpos : ∀ k : Fin n, 0 < (f k).re)
+    (hpole : ∀ k : Fin n, (1 : DirichletCharacter Complex 1) ≠ 1 ∨ (f k) ≠ 1)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |Chebyshev.psi x - x|
+      ≤ ‖∑ k : Fin n, (x : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |Chebyshev.psi x - x| ≤ (Real.pi ^ 2 / 6) * x ^ (1 / 2 : Real) := by
+  have hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0 := by
+    intro k
+    obtain ⟨h1, h2⟩ := zero_in_strip_of_pos hgrh (1 : DirichletCharacter Complex 1)
+      (hpos k) (hL k) (hpole k)
+    exact ⟨h1, h2, hL k⟩
+  exact psi_abs_sub_le_pi_sqrt hgrh hx f hzero hgrowth hrepr
+
 end GoldbachAP
