@@ -1920,3 +1920,28 @@ GRH 部分只贡献误差。下一个接口应该是把两者拼成
 **更现实的下一个接口**：把 11 条打包成一个 `GRHInput` 结构（**只含定理，不含假设**），
 作为下游 `GoldbachLedger` 中 `delta` 的来源说明，并写一条"若 `k ≤ C·x^(1/2)/log x` 则
 误差 ≤ 4C·x/log x"的推论——这直接对应 minor arc 预算的形态。
+### 第 7 轮（接口轨道 → 轨道 ② 交接）：minor arc 预算形态
+
+| # | 定理 | 输入 | 输出 |
+|---|---|---|---|
+| 12 | `minor_arc_budget` | `k ≤ C√x/log x` | `4k√x ≤ 4C·x/log x` |
+| 13 | `minor_arc_delta_form` | 同上 | `4k√x ≤ (4C/log x)·x` |
+
+**接口 13 就是 `GoldbachLedger''.delta` 的形状**：`δ = 4C/log x`，
+误差 `≤ δ·x`。这是轨道 ① 与轨道 ② 的**第一个交接点**——
+接口层第一次产出账本字段可直接消费的形态。
+
+### 账本来源表（轨道 ② 起点）
+
+| 账本字段 | 来源 | 接口 | 状态 |
+|---|---|---|---|
+| `delta` | GRH + 零点计数 `k ≤ C√x/log x` | 12、13 | **形状已备**，数值待定 |
+| `eps` | major arc 主项误差 | — | 未开始 |
+| `series` | `𝔖(N)` 截断 | 已有 `singularSeriesTrunc` | 已有定义与 `𝔖_7 ≥ 1` |
+| `hmain` | 圆法主项 | — | **未形式化**（唯一实质缺口） |
+
+### 踩坑（第 7 轮）
+
+`rw [Real.sq_sqrt]` 找不到 `√x ^ 2` 模式——目标里出现的是 `√x / log x * √x`。
+先把 `√x * √x = x` 单独证出来（`← sq` 再 `Real.sq_sqrt`），再用 `calc` 重排乘法，才通过。
+另：`field_simp` 已闭合目标时不要再跟 `ring`，否则 `No goals to be solved`。
