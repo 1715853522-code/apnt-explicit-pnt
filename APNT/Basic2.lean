@@ -4940,4 +4940,44 @@ theorem goldbach_lower_half_inputs (hgrh : DirichletLZerosOnLine)
   rw [div_le_iff₀ hsq] at hbase ⊢
   nlinarith [hbase, hcoef, hNpos]
 
+
+/-- **轨道 ③：`c` 参数化**。只要"major arc 相对误差 + minor arc 相对误差 ≤ 1 − c"，
+即得 `r(N) ≥ c·N/(log N)²`。收紧 `c` 从此只需代入不同的两个上界，不必重证。 -/
+theorem goldbach_lower_c_inputs (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C c : Real}
+    (hC : 0 ≤ C)
+    (hbudget : eps + 4 * C / Real.log (N : Real) ≤ 1 - c)
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    c * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hbase := goldbach_lower_series_one hgrh hN hN2 hC hmain
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hNpos : (0 : Real) < (N : Real) := by linarith
+  have hsq : 0 < (Real.log (N : Real)) ^ 2 := by positivity
+  have hcoef : c ≤ (1 - eps) * 1 - 4 * C / Real.log (N : Real) := by
+    have := hbudget
+    linarith
+  rw [div_le_iff₀ hsq] at hbase ⊢
+  nlinarith [hbase, hcoef, hNpos]
+
+/-- **`c = 3/4`**：只需 `eps ≤ 1/8` 与 `32C ≤ log N`（即 `4C/log N ≤ 1/8`）。 -/
+theorem goldbach_lower_three_quarters (hgrh : DirichletLZerosOnLine)
+    {N : Nat} (hN : Even N) (hN2 : 2 ≤ N) {eps C : Real}
+    (hC : 0 ≤ C) (heps : eps ≤ 1 / 8) (hlogC : 32 * C ≤ Real.log (N : Real))
+    (hmain : (1 - eps) * (N : Real) * 1 - (4 * C / Real.log (N : Real)) * (N : Real)
+      ≤ goldbachWeight N) :
+    (3 / 4 : Real) * (N : Real) / (Real.log (N : Real)) ^ 2 ≤ (goldbachRep N : Real) := by
+  have hN1 : (1 : Real) < (N : Real) := by
+    have : 1 < N := by omega
+    exact_mod_cast this
+  have hlog : 0 < Real.log (N : Real) := Real.log_pos hN1
+  have hminor : 4 * C / Real.log (N : Real) ≤ 1 / 8 := by
+    rw [div_le_iff₀ hlog]
+    linarith [hlogC]
+  refine goldbach_lower_c_inputs hgrh hN hN2 hC ?_ hmain
+  linarith [heps, hminor]
+
 end GoldbachAP
