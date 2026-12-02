@@ -5965,4 +5965,21 @@ theorem zero_sum_inv_bounded_of_growth {n : Nat} (im : Fin n → Real) (N1 : Nat
     exact tail_sum_le_two im hgrowth
   exact zero_sum_inv_bounded (Finset.univ : Finset (Fin n)) im N1 hcard htail
 
+
+/-- **增长条件是非空的**：给出一个具体模型 `im k = k + 1`（`n = 3`）。
+
+这说明 `hgrowth` 不是"不可满足的强条件"——它至少有一个模型，
+因此接口 30/40/41/42/43 都不是空洞定理。 -/
+theorem growth_satisfiable :
+    ∃ im : Fin 3 → Real, ∀ k : Fin 3, ((k : Nat) : Real) + 1 ≤ |im k| := by
+  refine ⟨fun k => ((k : Nat) : Real) + 1, ?_⟩
+  intro k
+  have hnn : (0 : Real) ≤ ((k : Nat) : Real) + 1 := by positivity
+  rw [abs_of_nonneg hnn]
+
+/-- 同上，`n = 0` 的平凡情形。 -/
+theorem growth_satisfiable_zero :
+    ∃ im : Fin 0 → Real, ∀ k : Fin 0, ((k : Nat) : Real) + 1 ≤ |im k| := by
+  exact ⟨fun k => k.elim0, fun k => k.elim0⟩
+
 end GoldbachAP
