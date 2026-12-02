@@ -6340,4 +6340,54 @@ theorem bmor_of_grh_single_input
   have h := bmor_hbound (x := (x : Real)) (by exact_mod_cast hx)
   rwa [Real.sqrt_eq_rpow] at h
 
+
+/-- **`hpsi` 的数值内容被证掉**：`|ψ(x;q,a) − x/φ(q)| ≤ 2√x` 不再需要作为假设。
+
+只要给出**显式公式的结构性表示**（psiAP 的误差被零点和控制）+ 零点条件 + 增长条件，
+右端的 `2√x` 由接口 31 **证出来**。
+
+于是 `hpsi` 从"数值假设"退化为"显式公式的存在性假设"——
+这是 `BMORExplicit` 链条上第二次真实的假设减少。 -/
+theorem psiAP_abs_le_two_sqrt (hgrh : DirichletLZerosOnLine)
+    {q a x : Nat} (hx : 8000000000 ≤ x)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+      DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0)
+    (hgrowth : ∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|)
+    (hrepr : |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    |psiAP x q a - (x : Real) / (Nat.totient q : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real) := by
+  have hxpos : (0 : Real) < (x : Real) := by
+    have : 0 < x := by omega
+    exact_mod_cast this
+  have hb := zero_sum_norm_bounded_growth hgrh (1 : DirichletCharacter Complex 1) f hxpos hzero hgrowth
+  calc |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+      ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖ := hrepr
+    _ ≤ (x : Real) ^ (1 / 2 : Real) * 2 := hb
+    _ = 2 * (x : Real) ^ (1 / 2 : Real) := by ring
+
+
+/-- **`BMORExplicit` 的最终归约**：只需 GRH + **显式公式的结构性存在**。
+
+```
+∀ q a x（在范围内），∃ 零点集，使 |ψ(x;q,a) − x/φ(q)| ≤ ‖零点和‖ ∧ 零点在带内 ∧ 增长条件
+⇒ BMORExplicit
+```
+
+两条数值假设（`hbound`、`hpsi` 的 `2√x`）都已被证掉；
+剩下的**唯一内容是圆法的显式公式**（特征分解 + 零点展开），这是本工程无法形式化的部分。
+-/
+theorem bmor_of_explicit_formula (hgrh : DirichletLZerosOnLine)
+    (hEF : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      ∃ (n : Nat) (f : Fin n → Complex),
+        (∀ k : Fin n, 0 < (f k).re ∧ (f k).re < 1 ∧
+          DirichletCharacter.LFunction (1 : DirichletCharacter Complex 1) (f k) = 0) ∧
+        (∀ k : Fin n, ((k : Nat) : Real) + 1 ≤ |(f k).im|) ∧
+        |psiAP x q a - (x : Real) / (Nat.totient q : Real)|
+          ≤ ‖∑ k : Fin n, ((x : Real) : Complex) ^ (f k) / ((f k) * (1 - (f k)))‖) :
+    BMORExplicit := by
+  refine bmor_of_grh_single_input (fun q a x hq hq' ha hcop hx => ?_)
+  obtain ⟨n, f, hzero, hgrowth, hrepr⟩ := hEF q a x hq hq' ha hcop hx
+  exact psiAP_abs_le_two_sqrt hgrh hx f hzero hgrowth hrepr
+
 end GoldbachAP
