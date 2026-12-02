@@ -10,14 +10,14 @@
 ## 哥德巴赫的当前最强形态
 
 ```lean
-theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
+theorem goldbach_lower_sharp_c (hgrh : DirichletLZerosOnLine)
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
     {n : Nat} (f : Fin n → Complex)
     (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
     (hgrowth : ∀ k, (k : ℝ) + 1 ≤ |(f k).im|)
     (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
-    (1/2)·N/(log N)² ≤ r(N)
+    (3/4 − 2/√N)·N/(log N)² ≤ r(N)
 ```
 
 **五项输入**：
@@ -30,7 +30,7 @@ theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
 | 4 | `hgrowth` | 增长条件 `|im ρ_k| ≥ k+1` |
 | 5 | `hrepr` | **显式公式（唯一实质缺口）** |
 
-`eps = 2/√N` 与 `c = 1/2` 都是**定义**，不是假设。
+`eps = 2/√N` 与 `c = 3/4 − 2/√N` 都是**定义**，不是假设。
 
 ## 四次真实的假设减少
 
@@ -40,6 +40,7 @@ theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
 | 35 | `htail : ∑1/t² ≤ 2` | 换成可检验的**增长条件** |
 | 39 | `heps0` / `heps` | `eps` 定义为 `2/√N`，上界自动成立 |
 | 42 | `hC` / `hminor` | `C` 定义为 `log N/16`，`16C = log N` 取等 |
+| 44 | `c = 1/2` | `eps = 2/√N` 使 `c` 自动升到 `3/4 − 2/√N` |
 
 ## 36 条 GRH 接口（分段）
 
