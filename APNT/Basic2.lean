@@ -6177,4 +6177,26 @@ theorem psi_grh_two_sided (hgrh : DirichletLZerosOnLine)
     nlinarith [h1, hsq, heps, hge2]
   constructor <;> nlinarith [hlo, hhi, hkey]
 
+
+/-! ### 把 `BMORExplicit` 归约到两条可分别攻击的命题
+
+`BMORExplicit` 是研究台的核心任务（`|ψ(x;q,a) − x/φ(q)| ≤ x/(840 log x)`）。
+下面把它**拆成两条**：
+
+1. `hpsi`：GRH 型的**绝对误差** `|ψ(x;q,a) − x/φ(q)| ≤ 2√x`
+   （由接口 31 + 显式公式的 psiAP 版本得到，见 `psi_abs_sub_le_two_sqrt` 的同一套路）；
+2. `hbound`：**纯算术** `2√x ≤ x/(840 log x)`（`x ≥ 8·10⁹`）。
+
+第二条**不含任何解析内容**，可以在纯 ℝ 上验证。 -/
+
+/-- `BMORExplicit` 由两条具名命题推出。 -/
+theorem bmor_of_grh_interface
+    (hpsi : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8000000000 ≤ x →
+      |psiAP x q a - (x : Real) / (Nat.totient q : Real)| ≤ 2 * (x : Real) ^ (1 / 2 : Real))
+    (hbound : ∀ x : Nat, 8000000000 ≤ x →
+      2 * (x : Real) ^ (1 / 2 : Real) ≤ (x : Real) / ((840 : Real) * Real.log (x : Real))) :
+    BMORExplicit := by
+  intro q a x hq hq' ha hcop hx
+  exact le_trans (hpsi q a x hq hq' ha hcop hx) (hbound x hx)
+
 end GoldbachAP
