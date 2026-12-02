@@ -2090,3 +2090,31 @@ theorem goldbach_lower_three_quarters (hgrh) … (heps : eps ≤ 1/8) (hlogC : 3
 
 这一轮把"收紧 `c`"从"重写一条定理"变成"代入一次参数"——这是轨道 ③ 的**方法论改进**，
 比单纯提高一个数字更重要。下一档 `c = 7/8` 只需再加一条三行定理。
+### 第 13 轮（轨道 ③）：档位表填满
+
+```lean
+theorem goldbach_lower_seven_eighths (heps : eps ≤ 1/16) (hlogC : 64*C ≤ log N) :
+    (7/8) * N / (log N)^2 ≤ goldbachRep N
+
+theorem goldbach_lower_fifteen_sixteenths (heps : eps ≤ 1/32) (hlogC : 128*C ≤ log N) :
+    (15/16) * N / (log N)^2 ≤ goldbachRep N
+```
+
+### 档位表（已填满）
+
+| `c` | `eps ≤` | `4C/log N ≤` | 等价条件 | 定理 |
+|---|---|---|---|---|
+| 1/2 | 1/4 | 1/4 | `16C ≤ log N` | `goldbach_lower_half_inputs` |
+| 3/4 | 1/8 | 1/8 | `32C ≤ log N` | `goldbach_lower_three_quarters` |
+| **7/8** | **1/16** | **1/16** | **`64C ≤ log N`** | **`goldbach_lower_seven_eighths`** |
+| **15/16** | **1/32** | **1/32** | **`128C ≤ log N`** | **`goldbach_lower_fifteen_sixteenths`** |
+
+`c → 1` 的极限形式由参数化的 `goldbach_lower_c_inputs` 覆盖（`c` 任意小于 `1 − eps − δ`）。
+
+### 自检
+
+这一轮没有新数学，只是把参数化定理的档位补齐——**三次三行，全部一次编译通过**。
+这正是参数化的价值：`c` 的每一档都是代入，不是重证。
+
+**但必须记住天花板**：`c` 无论多高，`hmain` 仍是假设。档位表的意义是
+"若圆法给出 `eps`、`C` 的具体值，则 `c` 立刻可读"——把条件与结论的对应关系**表格化**。
