@@ -2268,3 +2268,27 @@ GRH ──→ 零点和 ≤ 4k√N ──→ 显式公式 ──→ |S(N) − N|
 两处参数形状不匹配：
 1. `explicit_formula_error_bound` 的 `x` 是 `ℝ`，直接传 `(N:ℝ)` 会被推断成 `↑↑N`，必须写 `(x := (N : Real))`；
 2. 接口 11 的结论里是 `x ^ (1/2 : ℝ)`（rpow），而我假设里写成了 `Real.sqrt`，必须对齐成 rpow。
+### 第 19 轮：重试此前失败的「例外集冻结」
+
+第 31 轮（旧目标）曾尝试 `goldbachException_stabilizes`，因 `Finset.ext` + `congr 1`
+触发 `maximum recursion depth` 而删除。**本轮用不同结构重试，通过。**
+
+```lean
+theorem goldbachException_stabilizes (L) (hser) (heps) (hsum) {Z : Nat} (hZ : 10^12 ≤ Z) :
+    goldbachException Z = |{n < 10^12 + 1 : Even n ∧ r(n) = 0}|
+```
+
+### 关键差别
+
+| 旧写法 | 新写法 | 结果 |
+|---|---|---|
+| `unfold` + `congr 1` | `unfold` + 显式 `Finset.ext` | 旧：递归深度爆炸；新：通过 |
+| `simp only [mem_filter, mem_range]` | `Finset.mem_filter.mp` / `.mpr` | 旧：simp 展开失控；新：可控 |
+
+**教训**：`congr` 在含 lambda 的 `filter` 表达式上会递归展开定义；
+**显式 `Finset.ext` + `mem_filter.mp` 是更可靠的结构**。这条值得写进踩坑清单。
+
+### 意义
+
+这条定理说明：账本成立时，**例外集完全落在 `[0, 10¹²]` 内且不再增长**——
+配合 `goldbachException_le_const`（例外数 ≤ `10¹²+1`），例外集的两个性质（有限、冻结）现在都是定理。
