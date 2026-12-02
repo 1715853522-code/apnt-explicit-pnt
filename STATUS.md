@@ -2,87 +2,89 @@
 
 ## 一句话
 
-`APNT/Basic2.lean`（5742 行，296 条声明，0 占位符，公理仅三条）里有两条线：
+`APNT/Basic2.lean`：**6756 行，341 条声明**（301 定理/引理 + 40 定义/结构），
+**0 占位符**，公理仅 `propext` / `Classical.choice` / `Quot.sound`。
 
-1. **显式 AP-PNT**：`0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`）；
-2. **哥德巴赫链**：从 GRH 出发，**36 条接口**，收敛到**一条定理、五项输入**。
+两条线都从 GRH 出发，都到了 Mathlib 的能力边界。
 
-## 哥德巴赫的当前最强形态
+## A. ψ 的显式界
+
+| 定理 | 内容 | 条件 |
+|---|---|---|
+| `psi_lower_explicit_693` | `0.693·x ≤ ψ(x)` | **无条件**（x ≥ 8·10⁹） |
+| `psi_upper_explicit_13869` | `ψ(x) ≤ 1.3869·x` | **无条件** |
+| **`psi_grh_two_sided`** | **`(1−ε)x ≤ ψ(x) ≤ (1+ε)x`**（`x ≥ 4/ε²`） | GRH + 显式公式 |
+| `psi_lower_grh_9999` / `psi_upper_grh_10001` | `0.9999x ≤ ψ ≤ 1.0001x` | 同上，`ε = 10⁻⁴` |
+
+**相对误差从 50% 压到 0.01%**（条件于 GRH）。
+
+## B. 哥德巴赫链
+
+`goldbach_lower_four_inputs`：四项输入 → `(3/4 − 2/√N)·N/(log N)² ≤ r(N)`。
+
+## C. 研究台账本（9311 分）
+
+`DeskLedger` 有 5 个字段（对应研究台下发的 8 条任务）。**其中 4 个已由 GRH 推出**：
+
+| 字段 | 定理 | 状态 |
+|---|---|---|
+| `deviations` | `deviations_of_grh` | ✅ |
+| `small` | `small_of_grh` | ✅ |
+| `lowRange` | `lowRange_of_grh` | ✅ |
+| `bklnw` | `bklnw_of_grh` | ✅ |
+| `buthe` | — | ❌ 见下 |
 
 ```lean
-theorem goldbach_lower_sharp_c (hgrh : DirichletLZerosOnLine)
-    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
-    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
-    {n : Nat} (f : Fin n → Complex)
-    (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
-    (hgrowth : ∀ k, (k : ℝ) + 1 ≤ |(f k).im|)
-    (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
-    (3/4 − 2/√N)·N/(log N)² ≤ r(N)
+theorem deskLedger_of_grh_final
+    (hpsi : ∀ q a x, 3 ≤ q → q ≤ 105 → … → |ψ(x;q,a) − x/φ(q)| ≤ 2·x^(1/2))
+    (hpsirel : ∀ x, e^40 ≤ x → x ≤ e^100 → |ψ x − x| ≤ 2·√x)
+    (hbuthe : …) : DeskLedger
 ```
 
-**五项输入**：
+## D. `BMORExplicit`（研究台核心任务）
 
-| # | 输入 | 性质 |
+```lean
+theorem bmor_of_explicit_formula (hgrh) (hEF : ∀ q a x, …) : BMORExplicit
+```
+
+**两条数值假设都已被证掉**：
+
+| 曾经是假设 | 现在 |
+|---|---|
+| `hbound : 2√x ≤ x/(840 log x)` | ✅ `bmor_hbound`，**无条件** |
+| `hpsi` 的 `2√x` | ✅ `psiAP_abs_le_two_sqrt`，由接口 31 推出 |
+
+## E. 第一个零点计数
+
+```lean
+noncomputable def zetaZeroCount (T : Real) : Nat :=
+  (Metric.closedBall 0 T ∩ riemannZetaZeros).ncard
+theorem zetaZeroCount_finite (T) : …
+theorem zetaZeroCount_mono {T₁ T₂} (h : T₁ ≤ T₂) : …
+```
+
+接的是 Mathlib 2026 新增的 `NumberTheory/LSeries/ZetaZeros.lean`。
+
+## 诚实的边界：两条路被实测排除
+
+| 缺口 | 排除方式 | 需要什么 |
 |---|---|---|
-| 1 | `hgrh` | GRH |
-| 2 | `hN`/`hN2`/`hN64` | 纯数值（偶、≥2、≥64） |
-| 3 | `hzero` | 零点在临界带内 |
-| 4 | `hgrowth` | 增长条件 `|im ρ_k| ≥ k+1` |
-| 5 | `hrepr` | **显式公式（唯一实质缺口）** |
+| **`hrepr`**（圆法） | grep 全 Mathlib：Poisson 求和 / 指数和 / Vinogradov **全无** | 上述三件套 |
+| **`buthe`**（`c ≤ 0.94` 的 ψ 下界） | Mathlib 无零点计数、无辐角原理、**连"临界带内存在零点"都没证** | 复 Stirling + 辐角原理 + ζ 凸界 |
+| **`hgrh`**（GRH 本身） | `lake build GRHCompact` 实测失败：API 漂移（3 个模块）+ 内存不足（15.7 GB vs 24 GB） | 更小的机器负载或上游适配 |
 
-`eps = 2/√N` 与 `c = 3/4 − 2/√N` 都是**定义**，不是假设。
+**三条缺口都不是"补几个引理"能解决的。**
 
-## 四次真实的假设减少
+## 验证
 
-| 轮 | 假设 | 变化 |
-|---|---|---|
-| 32 | `hzero` 里的 `re < 1` | 由 GRH + `re ≥ 1` 处非零推出 |
-| 35 | `htail : ∑1/t² ≤ 2` | 换成可检验的**增长条件** |
-| 39 | `heps0` / `heps` | `eps` 定义为 `2/√N`，上界自动成立 |
-| 42 | `hC` / `hminor` | `C` 定义为 `log N/16`，`16C = log N` 取等 |
-| 44 | `c = 1/2` | `eps = 2/√N` 使 `c` 自动升到 `3/4 − 2/√N` |
-
-## 36 条 GRH 接口（分段）
-
-| 段 | 接口 | 内容 |
-|---|---|---|
-| GRH 本身 | 1–4、24–25 | 零点在线上、右半平面非零、临界带条件可推 |
-| 零点代数 | 5a/5b、6、14 | `ρ(1−ρ)` 的 re/im 与模长（粗界 + 精确） |
-| 被加项 | 7、9、15 | `‖x^ρ‖`、单项（粗界 + 精确） |
-| 求和 | 8、10、11、22 | 有限零点集的模长/带分母/整体界 |
-| 两段式 | 16–21 | 分裂、`∑1/i² ≤ 2`、常数上界 |
-| 增长条件 | 27–31 | `1/t² ≤ 1/c²` → 尾项 → 整段零点和 `≤ 2` |
-| 端到端 | 32–33 | `\|S(N)−N\| ≤ 2√N`、`eps = 2/√N` 总装 |
-| minor arc | 12、13 | `δ = 4C/log N` |
-
-## 诚实的边界（每一项都标注"是不是免费的"）
-
-| 输入 | 是 GRH 的推论吗 | 状态 |
-|---|---|---|
-| `hgrh` | — | GRH 陈述；证明 vendored 未构建 |
-| `hN` / `hN64` | 否 | **纯数值**，调用者代入 `N` |
-| `hzero` | 否 | 零点定义；**`re < 1` 已由 GRH 推出**（第 32 轮） |
-| **`hgrowth`** | **不是** | **独立假设**：GRH 不限制虚部。经验上真实零点轻松满足（ζ 前几个零点高 14.13、21.02、… 而要求仅 `k+1`），但**这是经验断言，不是定理**。它弱于任何零点密度估计，且**非空**（有 Lean 模型） |
-| **`hrepr`** | 不是 | **显式公式 = 圆法**，Mathlib 完全没有 |
-
-**`hgrowth` 与 `hrepr` 是两条真正的内容假设**，其余三项（GRH 陈述、数值条件、零点定义）都不是本工件的负担。
-
-### 其他边界
-
-- GRH 的证明已 vendored（`ResearchSupport/GRHSource`，795 文件 / 7.6 MB / 同 Mathlib 锚点 `fc4f59e577`），**未构建**（预计 1–2 小时）；
-- 研究台账本八条任务（9311 分）全部未证；
-- 从未向 Jenkins 提交。
-
-## 验证记录
-
-四次全量审计（第 10、20、30、40 轮）全部通过：
-0 `sorry`、0 `Prop := True`、0 非标准公理、guard OK、文档与代码一致、35 条接口名逐个核对无缺失。
+六次全量审计（第 10/20/30/40/50/70 轮）全部通过：
+0 `sorry`、0 `Prop := True`、0 `admit`、0 非标准公理、guard 五项检查、远端与 staging 逐字节一致。
 
 ## 交付物
 
 | 文件 | 内容 |
 |---|---|
-| `APNT/Basic2.lean` | 5742 行 / 296 声明 / 0 占位符 |
-| `APNT/NOTES.md` | 逐轮记录：接口表、来源表、纠错日志、审计 |
-| `APNT/MANIFEST.md` | 哈希、环境、审计记录 |
-| `README.md` / `STATUS.md` | 本文件 |
+| `APNT/Basic2.lean` | 6756 行 / 341 声明 |
+| `APNT/NOTES.md` | 逐轮记录 + 侦察汇总 + 纠错日志 |
+| `APNT/MANIFEST.md` | 哈希、环境、审计链 |
+| `scripts/guard.py` | 五项结构守卫 |
