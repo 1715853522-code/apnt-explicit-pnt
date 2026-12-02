@@ -2013,3 +2013,21 @@ theorem goldbach_lower_series_one (hgrh) (hN : Even N) (hN2 : 2 ≤ N) {eps C : 
 
 按轨道 ④，第 10 轮做全量审计：0 sorry、0 非标准 axiom、guard OK、
 远端与本地字节一致、NOTES/MANIFEST 与代码一致。审计完再继续轨道 ②（`eps`）。
+### 第 10 轮：全量审计（轨道 ④）
+
+| 检查项 | 结果 |
+|---|---|
+| `sorry` | **0** |
+| `Prop := True` | **0** |
+| `axiom` 关键字 | **0** |
+| `admit` | **0** |
+| `guard.py` | OK |
+| 远端 = 本地（3 文件） | ✅ 字节数一致 |
+| MANIFEST 数字 = 实际 | ✅ 4910 行 / 262 声明 |
+| `#print axioms` | 216 条标准三条、**0 条非标准**、46 条无公理 |
+
+**一个误报要记下来**：审计脚本用 `Select-String 'error'` 统计编译错误时，
+命中了两个**定理名**——`psiAP_error_eventually` 和 `explicit_formula_error_bound`。
+实际编译 `exit 0`。以后统计错误应该用 `error\(` 或 `: error` 而不是裸 `error`。
+
+审计通过，无偏差需要修复。
