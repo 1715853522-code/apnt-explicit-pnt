@@ -6019,4 +6019,21 @@ theorem tail_sum_le_two_div_sq {n : Nat} (t : Fin n → Real) {c : Real} (hc : 0
         apply mul_le_mul_of_nonneg_left hbase (by positivity)
     _ = 2 / c ^ 2 := by ring
 
+
+/-- **GRH 接口 47**：接口 21 的 `c`-参数版本——
+`∑ 1/(1/4+t²) ≤ 4·N1 + 2/c²`。
+
+接口 21 是 `c = 1` 的特例。允许 `c < 1` 时尾项界变大，但假设变弱。 -/
+theorem zero_sum_inv_bounded_div_sq {ι : Type*} (S : Finset ι) (t : ι → Real) (N1 : Nat)
+    {c : Real} (hc : 0 < c)
+    (hcard : (S.filter (fun i => |t i| < 1)).card ≤ N1)
+    (htail : ∑ i ∈ S.filter (fun i => ¬ |t i| < 1), 1 / (t i) ^ 2 ≤ 2 / c ^ 2) :
+    ∑ i ∈ S, 1 / (1 / 4 + (t i) ^ 2) ≤ 4 * (N1 : Real) + 2 / c ^ 2 := by
+  have h := sum_inv_split S t
+  have hc' : ((S.filter (fun i => |t i| < 1)).card : Real) ≤ (N1 : Real) := by exact_mod_cast hcard
+  have h4 : (0 : Real) ≤ 4 := by norm_num
+  have h4c : 4 * ((S.filter (fun i => |t i| < 1)).card : Real) ≤ 4 * (N1 : Real) :=
+    mul_le_mul_of_nonneg_left hc' h4
+  linarith [h, htail, h4c]
+
 end GoldbachAP
