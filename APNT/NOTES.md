@@ -3953,3 +3953,48 @@ hbound
 
 **教训**：`norm_num` 在纯数值等式的证明上失败时，**第一件事是重新算这个数**，不是换 tactic。
 用 `python -c "print(6720**4)"` 一行就能确认。
+### **`BMORExplicit` 的最终归约**（本轮第三项成果）
+
+```lean
+theorem bmor_of_explicit_formula (hgrh : DirichletLZerosOnLine)
+    (hEF : ∀ (q a x : Nat), 3 ≤ q → q ≤ 105 → a < q → Nat.Coprime a q → 8e9 ≤ x →
+      ∃ (n : Nat) (f : Fin n → Complex),
+        (∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L 1 (f k) = 0) ∧
+        (∀ k, (k:ℝ)+1 ≤ |(f k).im|) ∧
+        |psiAP x q a − x/φ(q)| ≤ ‖∑_{k<n} x^(f k)/((f k)(1−f k))‖) :
+    BMORExplicit
+```
+
+### 完整链条（全部已编译、公理干净）
+
+```
+GRH + 显式公式的结构性存在
+  │
+  ├─→ psiAP_abs_le_two_sqrt : |ψ(x;q,a) − x/φ(q)| ≤ 2√x
+  │     （用接口 31 的零点和界 ‖∑‖ ≤ 2√x）
+  │
+  └─→ bmor_hbound : 2√x ≤ x/(840 log x)        ← 无条件证明！
+        （数值段 log x ≤ 36；渐近段 log x ≤ 4x^(1/4)）
+  │
+  ▼
+BMORExplicit
+```
+
+### 研究台的核心任务现在依赖什么
+
+| 项 | 状态 |
+|---|---|
+| `hbound : 2√x ≤ x/(840 log x)` | ✅ **无条件定理** |
+| `hpsi` 的数值内容 `2√x` | ✅ **由接口 31 证出** |
+| GRH | 陈述已形式化；证明 vendored 但构建失败（已记录） |
+| **显式公式的结构性存在 `hEF`** | ❌ **唯一剩余内容** |
+
+**`hEF` 就是圆法**：特征分解（ψ_AP 展开成 φ(q) 个 L 函数）+ 单特征零点展开。
+这是本工程从第一天起就无法形式化的部分，现在它的形状被写成了**一个精确的存在命题**。
+
+### 意义
+
+`BMORExplicit` 从"两条数值假设 + 圆法"变成"**只有圆法**"。
+
+两条数值假设里，`hbound` 是完全无条件的（不依赖 GRH！），
+`hpsi` 的 `2√x` 由 GRH 链条推出。**这是本轮最硬的成果。**
