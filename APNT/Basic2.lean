@@ -6953,4 +6953,39 @@ theorem psiAP_two_sided_pi (hgrh : DirichletLZerosOnLine)
 
 
 
+
+/-- **把 `hcard`（近零点计数）接到 `N(T)` 上**：`|im ρ| < 1` 且在带内的零点
+都落在 `|z| < √2 < 2` 内，故个数不超过 `N(2)`。
+
+这是 `rel_error_of_zero_count` / `goldbach_lower_of_zero_count` 里那个抽象
+`N1` 的**具体化**：`N1 = zetaZeroCount 2`（无条件有限）。 -/
+theorem near_zero_card_le_zetaZeroCount (S : Finset Complex)
+    (hS : ∀ i ∈ S, i ∈ riemannZetaZeros)
+    (him : ∀ i ∈ S, |i.im| < 1) (hre : ∀ i ∈ S, 0 < i.re ∧ i.re < 1) :
+    S.card ≤ zetaZeroCount 2 := by
+  unfold zetaZeroCount
+  have hfin : (Metric.closedBall (0 : Complex) 2 ∩ riemannZetaZeros).Finite :=
+    zetaZeroCount_finite 2
+  have hsub : (S : Set Complex) ⊆ Metric.closedBall (0 : Complex) 2 ∩ riemannZetaZeros := by
+    intro z hz
+    have hzS : z ∈ S := hz
+    refine ⟨?_, hS z hzS⟩
+    rw [Metric.mem_closedBall, dist_zero_right]
+    obtain ⟨h1, h2⟩ := hre z hzS
+    have h3 : |z.im| < 1 := him z hzS
+    have hsq : Complex.normSq z < 4 := by
+      rw [Complex.normSq_apply]
+      have h4 : -(1 : Real) < z.im := (abs_lt.mp h3).1
+      have h5 : z.im < 1 := (abs_lt.mp h3).2
+      nlinarith [h1, h2, h4, h5]
+    have hlt : ‖z‖ < 2 := by
+      calc ‖z‖ = Real.sqrt (Complex.normSq z) := Complex.norm_def z
+        _ < Real.sqrt 4 := Real.sqrt_lt_sqrt (Complex.normSq_nonneg z) hsq
+        _ = 2 := by norm_num
+    linarith
+  have hcoe : (S : Set Complex).ncard = S.card := by simp [Set.ncard]
+  calc S.card = (S : Set Complex).ncard := hcoe.symm
+    _ ≤ (Metric.closedBall (0 : Complex) 2 ∩ riemannZetaZeros).ncard :=
+        Set.ncard_le_ncard hsub hfin
+
 end GoldbachAP
