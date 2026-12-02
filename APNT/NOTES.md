@@ -2975,3 +2975,42 @@ theorem goldbach_lower_five_inputs (hgrh) {N} [NeZero N] (chi)
 四条假设（`re<1`、`htail`、`eps`、`C`）已逐个变成定理或定义。
 
 ### 接口数：36
+### 第 44 轮（轨道 ③）：`c` 从 `1/2` 收到 `3/4 − 2/√N`
+
+```lean
+theorem goldbach_lower_sharp_c (hgrh) {N} [NeZero N] (chi)
+    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → ℂ) (hzero) (hgrowth) (hrepr) :
+    (3/4 - 2/√N) * N / (log N)² ≤ r(N)
+```
+
+**算术**：`c = 1 − eps − delta = 1 − 2/√N − 1/4 = 3/4 − 2/√N`。
+
+| `N` | `c` |
+|---|---|
+| `10¹²` | **0.749998** |
+| `10¹⁸` | 0.749999998 |
+| `→∞` | → **0.75** |
+
+**此前是 `c = 1/2`**——因为那时候 `eps` 被粗估为 `1/4`。
+现在 `eps = 2/√N` 精确已知，`1/4` 只是 `delta` 的贡献，所以 `c` 跳到 `3/4` 附近。
+
+### 轨道 ③ 的成果曲线
+
+| 版本 | `c` | 依赖 |
+|---|---|---|
+| `goldbach_lower_half_inputs` | `1/2` | `eps ≤ 1/4` |
+| `goldbach_lower_three_quarters` | `3/4` | `eps ≤ 1/8` |
+| `goldbach_lower_seven_eighths` | `7/8` | `eps ≤ 1/16` |
+| `goldbach_lower_fifteen_sixteenths` | `15/16` | `eps ≤ 1/32` |
+| **`goldbach_lower_sharp_c`** | **`3/4 − 2/√N`** | **真实 `eps = 2/√N`，无需假设** |
+
+前四档需要**假设** `eps` 很小；最后一档**不需要假设**——`eps` 由 GRH 链条实际给出。
+所以 `3/4 − 2/√N` 是**条件最弱、数值最实**的一档。
+
+### 自检
+
+这是轨道 ③ 第一次在**不增加假设**的前提下提高 `c`。此前四档都靠 `heps : eps ≤ 1/k`，
+而这一轮用的是真实误差 `2/√N`。
+
+### 接口数：37
