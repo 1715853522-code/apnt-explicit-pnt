@@ -4295,3 +4295,67 @@ theorem zetaZeroCount_mono {T₁ T₂} (h : T₁ ≤ T₂) : zetaZeroCount T₁ 
 `zetaZeroCount` 的三条性质（**有定义 / 有限 / 单调**）现在可用了。
 虽然拿不到定量估计，但它把「零点计数」这个量**形式化落地**了——
 将来若有人补上辐角原理，可以直接接在这三条之上。
+---
+
+## 常数从 2 降到 `π²/6`：ψ 的阈值降 32%
+
+### 链条（六条新定理，全部编译通过）
+
+```lean
+theorem sum_range_inv_succ_sq_le_pi (n : Nat) :
+    ∑ i ∈ Finset.range n, 1 / ((i : Real) + 1) ^ 2 ≤ Real.pi ^ 2 / 6
+
+theorem tail_sum_le_pi {n} (t : Fin n → Real) (hgrowth) :
+    ∑ k, 1 / (t k) ^ 2 ≤ Real.pi ^ 2 / 6
+
+theorem zero_sum_inv_le_pi_of_growth {n} (im : Fin n → Real) (hgrowth) :
+    ∑ k, 1 / (1/4 + (im k) ^ 2) ≤ Real.pi ^ 2 / 6
+
+theorem zero_sum_norm_bounded_pi (hgrh) … :
+    ‖∑ k, x^(f k)/((f k)(1−f k))‖ ≤ (π²/6)·x^(1/2)
+
+theorem psi_abs_sub_le_pi_sqrt (hgrh) … :
+    |ψ x − x| ≤ (π²/6)·x^(1/2)
+
+theorem psi_grh_two_sided_pi (hgrh) {eps} (heps : 0 < eps)
+    (hx : (π²/6)²/eps² ≤ x) … :
+    (1 − eps)·x ≤ ψ x ∧ ψ x ≤ (1 + eps)·x
+```
+
+### 怎么做到的
+
+Mathlib 有 **Basel 问题**：`hasSum_zeta_two : HasSum (fun n => 1/(n:ℝ)^2) (π^2/6)`
+（`Mathlib/NumberTheory/LSeries/ZetaValues.lean:448`）。
+
+用 `Summable.sum_le_tsum` 把有限和压到 `tsum = π²/6`：
+
+```lean
+have h := hasSum_zeta_two.summable.sum_le_tsum (Finset.range (n+1)) (fun i _ => by positivity)
+rwa [hasSum_zeta_two.tsum_eq] at h
+```
+
+（`∑_{i<n} 1/(i+1)²` 经 `sum_range_succ'` 变成 `∑_{j<n+1} 1/j²`，`j=0` 项为 `1/0 = 0`。）
+
+### 数值效果
+
+| 量 | 旧 | 新 | 改进 |
+|---|---|---|---|
+| 常数 `C` | `2` | **`π²/6 ≈ 1.6449`** | **18%** |
+| 阈值 `x ≥ C²/ε²` | `4/ε²` | **`2.706/ε²`** | **32%** |
+| `ε = 10⁻⁴` 时阈值 | `4·10⁸` | **`2.71·10⁸`** | 32% |
+
+### 这条为什么值得做
+
+`π²/6` 是 `∑1/i²` 的**真实极限**——在这条路线上**不可能再紧**。
+所以这不是"又一个档位"，而是**这条链的终点常数**。
+
+要再降，必须换估计方式（例如用零点按高度分层的加权和，而非 `1/(k+1)²` 的一致界），
+那需要零点分布的更进一步信息。
+
+### 保留旧定理的理由
+
+`psi_grh_two_sided`（常数 2）**保留不删**：
+- 它的假设更弱（`4/ε²` 比 `2.71/ε²` 宽松）；
+- 对大的 `ε`（如 `ε = 0.1`：`400` vs `271`），旧版门槛更低时反而更方便。
+
+**两条并存**：小 `ε` 用新版（阈值低 32%），大 `ε` 用旧版（假设松）。
