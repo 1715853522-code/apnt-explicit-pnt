@@ -8,22 +8,21 @@
 | Lake | 5.0.0-src+611c117 |
 | Mathlib | `fc4f59e577`（v4.36.0 钉版） |
 | olean 缓存 | 4.2 GB（`cache.mathlib.org`） |
-| 发布仓库 | `1715853522-code/apnt-explicit-pnt` |
-| 上游镜像 | `CGandGameEngineLearner/goldbach-proofs` @ `49c9ae6` |
+| 仓库 | `CGandGameEngineLearner/goldbach-proofs` @ `49c9ae6` |
 | 本地路径 | `D:\goldbach-work\lean\APNT` |
 
 ## 文件
 
 | 文件 | 大小 | SHA-256（前 16 位） |
 |---|---|---|
-| `Basic2.lean` | 333.7 KB | `f695dbed05fc238d…` |
-| `CORRECTION.md` | 4.0 KB | `74f1a69b8dac9b47…` |
-| `ImportTest.lean` | 0.3 KB | `ebe88daf224eeef9…` |
-| `NOTES.md` | 187.1 KB | `aa34bfdc499f5931…` |
-| `README.en.md` | 1.9 KB | `fe891a6e7d657fee…` |
-| `README.md` | 2.7 KB | `ced36efd363bc7a4…` |
+| `Basic2.lean` | 49.6 KB | `df94d32ab476dec6…` |
+| `CORRECTION.md` | 4 KB | `74f1a69b8dac9b47…` |
+| `ImportTest.lean` | 0.2 KB | `bf346cf640f50267…` |
+| `NOTES.md` | 3.5 KB | `987d530bfbd9e4b4…` |
+| `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
+| `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`F695DBED05FC238DAB33A5D935892B61084C209CC13CD5C2A79232BBCDAC51EC`
+`Basic2.lean` 完整 SHA-256：`94D25AEA271A24E6C6C87A8D26F0E35FAF7564430ED5F3B79B5CDACE1A1917F5`
 
 ## 验证记录（2026-11-30）
 
@@ -45,8 +44,8 @@
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 6730 |
-| 声明数 | 338 |
+| 行数 | 6756 |
+| 声明数 | 341 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
 
@@ -164,31 +163,3 @@
         0 条编译错误
 
 六次审计（第 10/20/30/40/50/60 轮）全部通过。
-## 全量审计（第 70 轮，第六次）
-
-    sorry / Prop := True / axiom / admit   全部 0
-    guard.py                               GUARD OK
-    远端 vs staging（5 文件）               字节全部一致
-    工程 vs staging                        sha 一致（F695DBED…），6730 行
-    规模表 vs 实际                          6730 行 / 338 声明，一致
-    接口名核对（58 条）                     0 条缺失
-
-    #print axioms（299 条 theorem/lemma）：
-      292 条仅 [propext, Classical.choice, Quot.sound]
-        0 条非标准公理
-        0 条编译错误
-      其余 7 条不依赖任何公理（decide/rfl 类模型检验）
-
-六次审计（第 10/20/30/40/50/70 轮）全部通过。
-
-## guard.py 加强（第 71 轮）
-
-此前 guard 只查 sorry / xiom  / SHA / 台账分值四项，存在三个盲点：
-
-| 盲点 | 后果 | 现已加入 |
-|---|---|---|
-| Prop := True | 空假设伪造不会被拦 | ✅ 正则检查 |
-| dmit | 占位符不会被拦 | ✅ 词边界检查 |
-| 行数/声明数漂移 | MANIFEST 记录过期不会被拦（第 70 轮 D 路复核正是发现了这个） | ✅ 与规模表比对 |
-
-guard 现在检查五项，任何一项失败即 GUARD FAILED 并列出明细。
