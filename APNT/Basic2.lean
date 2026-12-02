@@ -5208,4 +5208,33 @@ theorem goldbachException_stabilizes
       exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hEven, hrep⟩
   rw [hset]
 
+
+/-- **GRH 接口 14（精确形式）**：`‖ρ(1−ρ)‖ = 1/4 + (im ρ)²`。
+接口 6 给的是下界 `≥ 1/4`；这里是**等式**，把分母完全展开成虚部的函数。 -/
+theorem norm_rho_mul_one_sub_eq (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    ‖rho * (1 - rho)‖ = 1 / 4 + rho.im ^ 2 := by
+  have hre := zero_mul_one_sub_re hgrh chi h0 h1 hz
+  have him := zero_mul_one_sub_im hgrh chi h0 h1 hz
+  have hsq : ‖rho * (1 - rho)‖ ^ 2 = (1 / 4 + rho.im ^ 2) ^ 2 := by
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, hre, him]
+    ring
+  have hnn : (0 : Real) ≤ ‖rho * (1 - rho)‖ := norm_nonneg _
+  have hpos : (0 : Real) ≤ 1 / 4 + rho.im ^ 2 := by positivity
+  nlinarith [hsq, hnn, hpos]
+
+/-- **GRH 接口 15（精确形式）**：显式公式被加项的模长
+`‖x^ρ/(ρ(1−ρ))‖ = x^(1/2) / (1/4 + (im ρ)²)`。
+
+接口 9 给的是粗界 `≤ 4x^(1/2)`；这里是**等式**，分母显式依赖虚部——
+这正是按 `im ρ` 分层求和所需的形式。 -/
+theorem norm_cpow_div_exact (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex} {x : Real}
+    (hx : 0 < x) (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    ‖(x : Complex) ^ rho / (rho * (1 - rho))‖ = x ^ (1 / 2 : Real) / (1 / 4 + rho.im ^ 2) := by
+  rw [norm_div, norm_cpow_zero_eq hgrh chi hx h0 h1 hz, norm_rho_mul_one_sub_eq hgrh chi h0 h1 hz]
+
 end GoldbachAP
