@@ -15,14 +15,14 @@
 
 | 文件 | 大小 | SHA-256（前 16 位） |
 |---|---|---|
-| `Basic2.lean` | 366.4 KB | `239de1ea2ca72f05…` |
+| `Basic2.lean` | 371.4 KB | `e24011ebfc1757d8…` |
 | `CORRECTION.md` | 4 KB | `74f1a69b8dac9b47…` |
 | `ImportTest.lean` | 0.2 KB | `bf346cf640f50267…` |
-| `NOTES.md` | 213.8 KB | `258de1d3cfaf0aa4…` |
+| `NOTES.md` | 217.8 KB | `306b0dc8db9068ab…` |
 | `README.en.md` | 2.6 KB | `7ca42785b8df31e5…` |
 | `README.md` | 1.2 KB | `95b75766bf23d7fe…` |
 
-`Basic2.lean` 完整 SHA-256：`239DE1EA2CA72F053E509EE08ACB6A6446ACBD7C777279D84BF9B83F53E59E95`
+`Basic2.lean` 完整 SHA-256：`E24011EBFC1757D80D6A4BF1D4B0BB57B60F210C6CF9FDA56DECAF536B858488`
 
 ## 验证记录（2026-11-30）
 
@@ -44,8 +44,8 @@
 
 | 指标 | 值 |
 |---|---|
-| 行数 | 7348 |
-| 声明数 | 361 |
+| 行数 | 7440 |
+| 声明数 | 367 |
 | 占位符 | 0 |
 | 公理 | 仅 Lean 标准三条 |
 
