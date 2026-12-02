@@ -4742,4 +4742,36 @@ theorem normSq_rho_mul_one_sub_ge (hgrh : DirichletLZerosOnLine)
   rw [Complex.normSq_apply, h1', h2']
   nlinarith [sq_nonneg rho.im]
 
+
+/-- **GRH 接口 7**：零点上的被加项模长。`x > 0` 时
+`‖x^ρ‖ = x^(re ρ) = x^(1/2)`——GRH 让显式公式的被加项**与虚部无关**。 -/
+theorem norm_cpow_zero_eq (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {rho : Complex}
+    {x : Real} (hx : 0 < x)
+    (h0 : 0 < rho.re) (h1 : rho.re < 1)
+    (hz : DirichletCharacter.LFunction chi rho = 0) :
+    ‖(x : Complex) ^ rho‖ = x ^ (1 / 2 : Real) := by
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos hx, hgrh N chi rho h0 h1 hz]
+
+/-- **GRH 接口 8**：**任意有限**零点集上的求和一致界
+`∑_{ρ∈S} ‖x^ρ‖ ≤ |S| · x^(1/2)`。
+
+用"对任意有限集成立"代替"零点计数"——这样完全绕开零点的离散性
+（离散性需要 L 函数的解析性，本工程未形式化）。 -/
+theorem zero_sum_norm_le (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    {ι : Type*} (S : Finset ι) (f : ι → Complex) {x : Real} (hx : 0 < x)
+    (hf : ∀ i ∈ S, 0 < (f i).re ∧ (f i).re < 1 ∧
+      DirichletCharacter.LFunction chi (f i) = 0) :
+    ∑ i ∈ S, ‖(x : Complex) ^ (f i)‖ ≤ (S.card : Real) * x ^ (1 / 2 : Real) := by
+  have hle : ∑ i ∈ S, ‖(x : Complex) ^ (f i)‖ ≤ ∑ _i ∈ S, x ^ (1 / 2 : Real) := by
+    apply Finset.sum_le_sum
+    intro i hi
+    obtain ⟨h0, h1, hz⟩ := hf i hi
+    rw [norm_cpow_zero_eq hgrh chi hx h0 h1 hz]
+  calc ∑ i ∈ S, ‖(x : Complex) ^ (f i)‖
+      ≤ ∑ _i ∈ S, x ^ (1 / 2 : Real) := hle
+    _ = (S.card : Real) * x ^ (1 / 2 : Real) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+
 end GoldbachAP
