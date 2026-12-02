@@ -5067,4 +5067,29 @@ theorem goldbach_large_even_of_threshold (N0 : Nat) (hN0 : 2 ≤ N0)
     nlinarith [hfinal, hposnum, hc, hsq]
   exact exists_prime_pair_of_rep_pos (by exact_mod_cast hr)
 
+
+/-- **轨道 ② 收尾：`eps` 的来源**。
+
+`GoldbachLedger''.hmain` 里的 `eps` 此前没有来源。这里给出它的**自然来源**：
+major arc 的相对误差形态 `|S(N) − N·𝔖| ≤ eps·N`。
+
+由 `𝔖 ≥ 1`、`eps ≥ 0`：
+```
+S(N) ≥ N𝔖 − eps·N ≥ N𝔖 − eps·N𝔖 = (1 − eps)·N·𝔖
+```
+即 `hmain`（取 `delta = 0`）。 -/
+theorem hmain_of_rel_error {N : Nat} {series eps : Real}
+    (hN : (0 : Real) ≤ (N : Real)) (hs : (1 : Real) ≤ series) (heps : 0 ≤ eps)
+    (h : |(goldbachWeight N : Real) - (N : Real) * series| ≤ eps * (N : Real)) :
+    (1 - eps) * (N : Real) * series ≤ goldbachWeight N := by
+  have h1 : (N : Real) * series - eps * (N : Real) ≤ goldbachWeight N := by
+    have hlow := (abs_le.mp h).1
+    linarith
+  have h2 : (1 - eps) * (N : Real) * series ≤ (N : Real) * series - eps * (N : Real) := by
+    have hNs : (N : Real) * 1 ≤ (N : Real) * series := mul_le_mul_of_nonneg_left hs hN
+    have hmono : eps * ((N : Real) * 1) ≤ eps * ((N : Real) * series) :=
+      mul_le_mul_of_nonneg_left hNs heps
+    nlinarith [hmono]
+  exact le_trans h2 h1
+
 end GoldbachAP
