@@ -1,64 +1,72 @@
-# apnt-explicit-pnt
+# APNT — 显式 AP-PNT 与条件化哥德巴赫链（Lean 4）
 
-显式 AP-PNT 与**条件化哥德巴赫链**的 Lean 4 工件。
+单文件 `APNT/Basic2.lean`：**5763 行，297 条声明**（0 占位符），
+公理仅 `propext` / `Classical.choice` / `Quot.sound`。
 
-两条主线，都在一个文件 `APNT/Basic2.lean` 里：
+## 五分钟入口
 
-1. **ψ 的显式双侧界**：`0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`），以及九条到 `BMORExplicit` 的归约路径；
-2. **哥德巴赫链**：从 `r(N)`/`S(N)` 的定义到"大偶数是两素数之和"（条件于圆法输入），
-   外加**无条件**的 `r(N) ≤ 2.89·N·log N`。
+读 [`STATUS.md`](STATUS.md)。它给出当前最强定理的完整签名、五项输入、以及诚实的边界。
 
-## 60 秒上手
+## 两条线
 
-```bash
-git clone https://github.com/1715853522-code/apnt-explicit-pnt
-cd apnt-explicit-pnt
-python scripts/guard.py           # 秒级自检：0 占位符 / 指纹一致 / 工单一致
+### A. 显式 AP-PNT
+
+`0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`），九条归约到 `BMORExplicit`。
+
+### B. 哥德巴赫链（从 GRH 出发）
+
+**36 条接口**，收敛到一条定理、**五项输入**：
+
+```lean
+theorem goldbach_lower_five_inputs (hgrh : DirichletLZerosOnLine)
+    {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
+    (hN : Even N) (hN2 : 2 ≤ N) (hN64 : 64 ≤ N)
+    {n : Nat} (f : Fin n → Complex)
+    (hzero : ∀ k, 0 < (f k).re ∧ (f k).re < 1 ∧ L χ (f k) = 0)
+    (hgrowth : ∀ k, (k : ℝ) + 1 ≤ |(f k).im|)
+    (hrepr : |S(N) − N| ≤ ‖∑_{k<n} N^(f k)/((f k)(1−f k))‖) :
+    (1/2)·N/(log N)² ≤ r(N)
 ```
 
-（编译需要 Lean 4.36.0 + Mathlib `fc4f59e577`；本仓库不含 olean，只含源文件。）
-
-## 现在有什么
-
-| 项 | 数值 |
-|---|---|
-| 主文件 | `APNT/Basic2.lean`，**4607 行**，**241 条声明**（202 定理/引理、29 定义、9 结构） |
-| 占位符 | **0** |
-| 公理 | 逐条核验：仅 `propext` / `Classical.choice` / `Quot.sound` |
-| ψ 显式界 | `0.693 ≤ ψ(x)/x ≤ 1.3869`（`x ≥ 8·10⁹`） |
-| 归约路径 | 九条到 `BMORExplicit`（三路 / 二路 / 预算 / `q ≤ 10` 前沿） |
-| 哥德巴赫 | `r(N)`/`S(N)` 定义、奇异级数、条件下界、**无条件上界**、例外集 |
-
-## 哥德巴赫部分（新增）
-
-| 定理 | 陈述 | 条件 |
+| # | 输入 | 性质 |
 |---|---|---|
-| `goldbachWeight_nonneg` | `0 ≤ S(N)` | 无 |
-| `goldbachRep_mul_log2_sq_le_weight` | `r(N)·(log 2)² ≤ S(N)` | 无 |
-| `goldbachWeight_le_rep_mul_log_sq` | `S(N) ≤ r(N)·(log N)²` | 无 |
-| `singularSeriesTrunc_two` | `𝔖_2(N) = 2`（`N` 偶） | 无 |
-| `singularSeriesTrunc_seven_ge_one` | `𝔖_7(N) ≥ 1`（`N` 偶） | 无 |
-| `singularSeriesTrunc_eq_zero_of_odd` | `𝔖_Q(N) = 0`（`N` 奇） | 无 |
-| `goldbachRep_ten` | `r(10) = 3` | 无（`decide`） |
-| `goldbachRep_le_13869` | `r(N) ≤ 2.89·N·log N` | **无** |
-| `goldbach_lower_of_ledger''` | `r(N) ≥ N((1−ε)𝔖 − δ)/(log N)²` | `GoldbachLedger''` |
-| `goldbach_large_even_relaxed` | 偶数 `N ≥ 10¹²` 是两素数之和 | `GoldbachLedger''`，`ε+δ ≤ 1/2` |
-| `goldbachException_le_const` | 例外数 `≤ 10¹² + 1` | `GoldbachLedger''` |
-| `almost_all_goldbach` | 例外数 `≤ εX`（最终） | 例外数 `≤ X/log X` |
+| 1 | `hgrh` | GRH |
+| 2 | `hN`/`hN2`/`hN64` | 纯数值 |
+| 3 | `hzero` | 零点在带内 |
+| 4 | `hgrowth` | 增长条件（可检验） |
+| 5 | `hrepr` | **显式公式（唯一实质缺口）** |
 
-## 还差什么
+`eps = 2/√N` 与 `c = 1/2` 都是**定义**，不是假设。
 
-**一个缺口**：`GoldbachLedger''` 的 `hmain`（major arc 主项 `S(N) ≥ (1−ε)N𝔖 − δN`）。
-这是圆法输入，Mathlib 里没有；文献：Hardy–Wright Ch. 19、Montgomery–Vaughan Ch. 9。
+## 四次真实的假设减少
 
-**GRH**：`RiemannZetaZerosOnLine` / `DirichletLZerosOnLine` 等四个陈述逐字抄自
-`lsernau/grh-lean` 的 `grh-compact`（783 字节），**只引用陈述，不引用证明**
-（其 toolchain 为 Lean 4.35.0 + Mathlib `56a00585`，与本工程 4.36.0 + `fc4f59e5` 不兼容）。
-GRH 只支撑"几乎所有偶数"，**推不出**"每个偶数"。
+| 轮 | 假设 | 变化 |
+|---|---|---|
+| 32 | `hzero` 的 `re < 1` | 由 GRH + `re ≥ 1` 非零推出 |
+| 35 | `htail : ∑1/t² ≤ 2` | 换成增长条件 |
+| 39 | `heps0`/`heps` | `eps` 定义为 `2/√N` |
+| 42 | `hC`/`hminor` | `C` 定义为 `log N/16` |
 
-## 研究台账本（编译期锁定）
+## 诚实的边界
 
-八条任务、合计 **8023 分**，`ledger_total : ledgerPoints = 8023 := by decide`。
-`DeskLedger` 六字段填满后，`ledger_bmor_full` 给出完整定义域上的 BMOR。
+- **`hrepr` 就是圆法**，本工程没有形式化它；
+- GRH 的证明已 vendored（`ResearchSupport/GRHSource`，795 文件 / 7.6 MB / 同 Mathlib 锚点），**未构建**；
+- 研究台账本八条任务全部未证；
+- 从未向 Jenkins 提交。
 
-详见 [`STATUS.md`](STATUS.md) 与 [`APNT/NOTES.md`](APNT/NOTES.md)。
+## 构建
+
+    cd <repo>/lean
+    lake env lean APNT\Basic2.lean     # ~45 s
+
+Lean 4.36.0 + Mathlib `fc4f59e577`。
+
+## 文件
+
+| 文件 | 内容 |
+|---|---|
+| `APNT/Basic2.lean` | 全部内容（5763 行） |
+| `APNT/NOTES.md` | 逐轮记录：接口表、纠错日志、审计 |
+| `APNT/MANIFEST.md` | 哈希、环境、验证记录 |
+| `STATUS.md` | 五分钟概览 |
+| `ci/guard.yml` + `scripts/guard.py` | 结构守卫 |
