@@ -7498,4 +7498,52 @@ theorem goldbachWeight_lower_of_minor_budget {N : Nat} (h : CircleMethodSplit N)
   have hlow := goldbachWeight_lower_of_split h hmain hminor
   linarith
 
+
+/-- **M1 完成：`840` 的数值实例**。
+
+`goldbachWeight_lower_of_split` 的结论是 `A − M ≤ goldbachWeight N`，
+**加性常数的唯一槽位是 `M`**——所以 `840` 不需要任何新解析数论，从 `M` 进即可。
+
+```
+1 ≤ 𝔖_Q(N)  ∧  M ≤ 840  ∧  (1−ε)N𝔖_Q(N) ≤ major  ∧  −M ≤ minor
+  ⟹  (1−ε)·N − 840 ≤ goldbachWeight N
+``` -/
+theorem majorArc_main_term_840 {N : Nat} (h : CircleMethodSplit N) {Q : Nat} {eps M : Real}
+    (heps : eps ≤ 1) (hS : 1 ≤ singularSeriesTrunc Q N) (hM : M ≤ 840)
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc Q N ≤ h.major)
+    (hminor : -M ≤ h.minor) :
+    (1 - eps) * (N : Real) - 840 ≤ goldbachWeight N := by
+  have hN0 : (0 : Real) ≤ (N : Real) := by positivity
+  have h1m : (0 : Real) ≤ 1 - eps := by linarith
+  have hfac : (0 : Real) ≤ (1 - eps) * (N : Real) := mul_nonneg h1m hN0
+  have h1 : (1 - eps) * (N : Real) ≤ (1 - eps) * (N : Real) * singularSeriesTrunc Q N := by
+    have hle := mul_le_mul_of_nonneg_left hS hfac
+    linarith [hle]
+  have h2 : -(840 : Real) ≤ -M := neg_le_neg hM
+  have h4 := goldbachWeight_lower_of_split h hmain hminor
+  linarith
+
+/-- **M1 完成（Q = 7 实例）**：用 `singularSeriesTrunc_seven_ge_one` 消去 `hS`。 -/
+theorem majorArc_main_term_840_seven {N : Nat} (hN : Even N) (h : CircleMethodSplit N)
+    {eps M : Real} (heps : eps ≤ 1) (hM : M ≤ 840)
+    (hmain : (1 - eps) * (N : Real) * singularSeriesTrunc 7 N ≤ h.major)
+    (hminor : -M ≤ h.minor) :
+    (1 - eps) * (N : Real) - 840 ≤ goldbachWeight N :=
+  majorArc_main_term_840 h heps (singularSeriesTrunc_seven_ge_one hN) hM hmain hminor
+
+/-- **M1 完成（阈值形式）**：`N ≥ 1682` 的偶数的加权表示数为正。
+
+`(N:Real)/2 − 840 > 0 ⟺ N > 1680`，故 `even N ≥ 1682` 时 `goldbachWeight N > 0`。
+**这就是 840 换回来的具体阈值。** -/
+theorem goldbachWeight_pos_of_1682 {N : Nat} (hN : Even N) (h : CircleMethodSplit N)
+    (hNge : 1682 ≤ N)
+    (hmain : (1 - 1 / 2) * (N : Real) * singularSeriesTrunc 7 N ≤ h.major)
+    (hminor : -(840 : Real) ≤ h.minor) :
+    0 < goldbachWeight N := by
+  have h := majorArc_main_term_840_seven hN h (by norm_num : (1 / 2 : Real) ≤ 1)
+    (by norm_num : (840 : Real) ≤ 840) hmain hminor
+  have hN' : (1682 : Real) ≤ (N : Real) := by exact_mod_cast hNge
+  have : (1 - 1 / 2) * (1682 : Real) - 840 = 1 := by norm_num
+  nlinarith [h, hN']
+
 end GoldbachAP
